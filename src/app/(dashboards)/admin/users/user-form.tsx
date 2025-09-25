@@ -205,7 +205,7 @@ export function UserForm({
           </>
         )}
 
-        {isFaculty && (
+        {(isFaculty || isAdmin) && (
           <>
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -223,48 +223,34 @@ export function UserForm({
               />
               <FormField
                 control={form.control}
-                name="department"
+                name="designation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
+                    <FormLabel>Designation</FormLabel>
                     <FormControl>
-                      <Input placeholder="Computer Science" {...field} />
+                      <Input placeholder={"e.g., HOD, Professor"} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-            <FormField
-              control={form.control}
-              name="designation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Designation</FormLabel>
-                  <FormControl>
-                    <Input placeholder={"e.g., HOD, Professor"} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+             {isFaculty && (
+                 <FormField
+                    control={form.control}
+                    name="department"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Department</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Computer Science" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
           </>
-        )}
-        
-        {isAdmin && isEditing && (
-          <FormField
-              control={form.control}
-              name="designation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Designation</FormLabel>
-                  <FormControl>
-                    <Input placeholder={"e.g., Transport Manager"} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-          />
         )}
         
         {isDriver && (
@@ -398,6 +384,38 @@ export function UserForm({
             )}
           />
         </div>
+
+        {isEditing && isStudent && (
+             <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="busId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Bus ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="stopId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Stop ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+        )}
+
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {buttonText}

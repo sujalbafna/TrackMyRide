@@ -12,6 +12,7 @@ import {
   query,
   where,
   Timestamp,
+  setDoc,
 } from 'firebase/firestore';
 import { format, startOfToday, parseISO } from 'date-fns';
 import { CalendarIcon, Loader2, XCircle } from 'lucide-react';
@@ -34,7 +35,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -118,7 +118,7 @@ export default function BookingPage() {
   const bookingsQuery = useMemoFirebase(
     () =>
       user && firestore
-        ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid), where('status', '==', 'Booked'))
+        ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid))
         : null,
     [user, firestore]
   );
@@ -150,7 +150,7 @@ export default function BookingPage() {
 
     // Check for existing booking on the same date
     const existingBooking = bookings?.find(
-      (b) => b.bookingDate === bookingDateStr
+      (b) => b.bookingDate === bookingDateStr && b.status === 'Booked'
     );
     if (existingBooking) {
       toast({
