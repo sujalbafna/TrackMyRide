@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -16,7 +17,7 @@ import {
 import { format, startOfToday } from 'date-fns';
 import { CalendarIcon, Loader2, XCircle } from 'lucide-react';
 
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import {
   Booking,
   Bus,
@@ -83,11 +84,8 @@ export default function BookingPage() {
     () => (user ? doc(firestore, 'users', user.uid) : null),
     [firestore, user]
   );
-  // We don't have useDoc yet, so we'll use useCollection with a query
-  const { data: userProfileData, isLoading: isUserLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null), [user, firestore])
-  );
-  const userProfile = userProfileData?.[0];
+  
+  const { data: userProfile, isLoading: isUserLoading } = useDoc<UserProfile>(userProfileQuery);
 
   const today = startOfToday();
 
