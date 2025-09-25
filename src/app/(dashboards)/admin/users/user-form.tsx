@@ -36,7 +36,7 @@ export const userSchema = z.object({
   year: z.coerce.number().optional(),
   busId: z.string().optional(),
   stopId: z.string().optional(),
-  // Faculty specific
+  // Faculty & Admin & Driver specific
   employeeCode: z.string().optional(),
   designation: z.string().optional(),
   // Driver specific
@@ -71,6 +71,7 @@ export function UserForm({
   const isStudent = userType === 'student';
   const isFaculty = userType === 'faculty';
   const isDriver = userType === 'driver';
+  const isAdmin = userType === 'admin';
   
   return (
     <Form {...form}>
@@ -137,7 +138,7 @@ export function UserForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Role</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing || isRegistering}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a role" />
@@ -372,6 +373,37 @@ export function UserForm({
                 )}
                 />
             </div>
+          </>
+        )}
+        
+        {isAdmin && (
+          <>
+            <FormField
+              control={form.control}
+              name="employeeCode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Admin ID / Employee Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., ADM-001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="designation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Designation</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Transport Manager, Super Admin" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </>
         )}
 

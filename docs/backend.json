@@ -66,11 +66,11 @@
         },
         "employeeCode": {
           "type": "string",
-          "description": "The faculty's or driver's employee code or ID."
+          "description": "The employee code or ID for faculty, drivers, or admins."
         },
         "designation": {
           "type": "string",
-          "description": "The faculty's designation (e.g., Lecturer, HOD)."
+          "description": "The user's designation (e.g., Lecturer, HOD, Transport Manager)."
         },
         "licenseNumber": {
           "type": "string",
