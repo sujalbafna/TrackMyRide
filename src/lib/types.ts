@@ -1,3 +1,4 @@
+
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';
@@ -64,4 +65,16 @@ export type Booking = {
   };
   status: 'Booked' | 'Cancelled';
   bookingDate: string; // Storing as ISO date string e.g., "2024-10-28"
+};
+
+export type Attendance = {
+    id: string;
+    userId: string;
+    bookingId: string;
+    busId: string;
+    routeId: string;
+    attendanceDate: string; // "YYYY-MM-DD"
+    status: 'Present' | 'Absent';
+    markedBy: string; // UID of faculty/admin
+    markedAt: any; // Firestore Timestamp
 };

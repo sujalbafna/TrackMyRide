@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -246,7 +247,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Attendance",
       "type": "object",
-      "description": "Represents the attendance record of a student on a specific bus route.",
+      "description": "Represents the attendance record for a booking.",
       "properties": {
         "id": {
           "type": "string",
@@ -254,32 +255,50 @@
         },
         "userId": {
           "type": "string",
-          "description": "Reference to UserProfile (Student). (Relationship: Attendance 1:N UserProfile)"
+          "description": "Reference to UserProfile."
+        },
+        "bookingId": {
+          "type": "string",
+          "description": "Reference to the Booking."
+        },
+        "busId": {
+          "type": "string",
+          "description": "Reference to the Bus."
         },
         "routeId": {
           "type": "string",
-          "description": "Reference to Route. (Relationship: Attendance 1:N Route)"
+          "description": "Reference to the Route."
         },
         "attendanceDate": {
           "type": "string",
-          "description": "The date for which the attendance is recorded.",
-          "format": "date-time"
+          "description": "The date of attendance ('YYYY-MM-DD').",
+          "format": "date"
         },
-        "isPresent": {
-          "type": "boolean",
-          "description": "Indicates whether the student was present on the bus route."
+        "status": {
+          "type": "string",
+          "description": "The attendance status.",
+          "enum": ["Present", "Absent"]
         },
         "markedBy": {
           "type": "string",
-          "description": "Reference to UserProfile (Faculty/Driver) who marked the attendance. (Relationship: Attendance 1:N UserProfile)"
+          "description": "UID of the faculty or admin who marked the attendance."
+        },
+        "markedAt": {
+            "type": "string",
+            "description": "The timestamp when the attendance was marked.",
+            "format": "date-time"
         }
       },
       "required": [
         "id",
         "userId",
+        "bookingId",
+        "busId",
         "routeId",
         "attendanceDate",
-        "isPresent"
+        "status",
+        "markedBy",
+        "markedAt"
       ]
     },
     "Notification": {
