@@ -132,30 +132,35 @@ export function UserForm({
             )}
           />
         )}
-        <FormField
-          control={form.control}
-          name="userType"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Role</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing || isRegistering}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="student">Student</SelectItem>
-                  <SelectItem value="faculty">Faculty</SelectItem>
-                  <SelectItem value="driver">Driver</SelectItem>
-                  {/* Do not allow creating new admins from the user management form */}
-                  {isAdmin && isEditing && <SelectItem value="admin">Admin</SelectItem>}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        
+        {/* Do not show role selection during registration. It's set by the context of the login page. */}
+        {(isAddingUser || isEditing) && (
+            <FormField
+            control={form.control}
+            name="userType"
+            render={({ field }) => (
+                <FormItem>
+                <FormLabel>Role</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing || isRegistering}>
+                    <FormControl>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                    <SelectItem value="student">Student</SelectItem>
+                    <SelectItem value="faculty">Faculty</SelectItem>
+                    <SelectItem value="driver">Driver</SelectItem>
+                    {/* Do not allow creating new admins from the user management form */}
+                    {isAdmin && isEditing && <SelectItem value="admin">Admin</SelectItem>}
+                    </SelectContent>
+                </Select>
+                <FormMessage />
+                </FormItem>
+            )}
+            />
+        )}
+        
         
         {isStudent && (
           <>
@@ -200,37 +205,42 @@ export function UserForm({
                 )}
               />
             </div>
-            <FormField
-              control={form.control}
-              name="busId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bus ID (Optional)</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Auto-assigned or choose" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="stopId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Pickup Stop</FormLabel>
-                  <FormControl>
-                     {/* This should be a dropdown of available stops */}
-                    <Input placeholder="Select a stop" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
+            {(isEditing) && (
+                <>
+                <FormField
+                control={form.control}
+                name="busId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Bus ID (Optional)</FormLabel>
+                    <FormControl>
+                        <Input placeholder="Auto-assigned or choose" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="stopId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Pickup Stop</FormLabel>
+                    <FormControl>
+                        {/* This should be a dropdown of available stops */}
+                        <Input placeholder="Select a stop" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </>
+            )}
           </>
         )}
 
-        {isFaculty && (
+        {(isFaculty || isAdmin) && (
           <>
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -267,39 +277,44 @@ export function UserForm({
                   <FormItem>
                     <FormLabel>Designation</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., HOD, Professor" {...field} />
+                      <Input placeholder={isAdmin ? "e.g., Transport Manager" : "e.g., HOD, Professor"} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            <FormField
-              control={form.control}
-              name="stopId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Preferred Pickup Stop</FormLabel>
-                  <FormControl>
-                     {/* This should be a dropdown of available stops */}
-                    <Input placeholder="Select a stop" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="busId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bus ID (Allocated by Admin)</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Bus not yet assigned" {...field} disabled />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
+            {(isEditing) && (
+                <>
+                <FormField
+                control={form.control}
+                name="stopId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Preferred Pickup Stop</FormLabel>
+                    <FormControl>
+                        {/* This should be a dropdown of available stops */}
+                        <Input placeholder="Select a stop" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="busId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Bus ID (Allocated by Admin)</FormLabel>
+                    <FormControl>
+                        <Input placeholder="Bus not yet assigned" {...field} disabled />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </>
+            )}
           </>
         )}
 
@@ -346,69 +361,39 @@ export function UserForm({
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-2 gap-4">
-                <FormField
-                control={form.control}
-                name="busId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Assigned Bus ID</FormLabel>
-                    <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="routeId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Assigned Route ID</FormLabel>
-                    <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled={!isEditing} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </div>
+             {(isEditing) && (
+                <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                    control={form.control}
+                    name="busId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Assigned Bus ID</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Assigned by admin" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="routeId"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Assigned Route ID</FormLabel>
+                        <FormControl>
+                            <Input placeholder="Assigned by admin" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                </div>
+            )}
           </>
         )}
         
-        {isAdmin && (
-          <>
-            <FormField
-              control={form.control}
-              name="employeeCode"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Admin ID / Employee Code</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., ADM-001" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="designation"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Designation</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Transport Manager, Super Admin" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </>
-        )}
-
-
         <FormField
           control={form.control}
           name="phoneNumber"

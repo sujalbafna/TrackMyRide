@@ -54,9 +54,9 @@ export default function Page() {
           <div className="flex items-center justify-between mb-6">
             <DashboardHeader
               title="User Management"
-              description="Add, update, and remove students, faculty, and drivers."
+              description="View registered students, faculty, and drivers."
             />
-            <AddUserDialog />
+            {/* The "Add User" button has been removed to facilitate self-registration. */}
           </div>
           
           {usersLoading || isUserLoading ? (
@@ -72,13 +72,13 @@ export default function Page() {
                 <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
               </TabsList>
               <TabsContent value="students">
-                <UserTable columns={columns} data={students} emptyMessage="No students found." />
+                <UserTable columns={columns} data={students} emptyMessage="No students have registered yet." />
               </TabsContent>
               <TabsContent value="faculty">
-                <UserTable columns={columns} data={faculty} emptyMessage="No faculty members found." />
+                <UserTable columns={columns} data={faculty} emptyMessage="No faculty members have registered yet." />
               </TabsContent>
               <TabsContent value="drivers">
-                <UserTable columns={columns} data={drivers} emptyMessage="No drivers found." />
+                <UserTable columns={columns} data={drivers} emptyMessage="No drivers have registered yet." />
               </TabsContent>
               <TabsContent value="admins">
                 <UserTable columns={columns} data={admins} emptyMessage="No admins found." />
