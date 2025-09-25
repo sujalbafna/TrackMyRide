@@ -13,6 +13,8 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -67,7 +69,15 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   const handleSignIn = async (values: z.infer<typeof formSchema>) => {
     setIsLoading(true);
     try {
-      const userCredential = await auth.signInWithEmailAndPassword(values.email, values.password);
+      if (!auth || !firestore) {
+        toast({
+          variant: 'destructive',
+          title: 'Firebase not initialized',
+          description: 'Please try again later.',
+        });
+        return;
+      }
+      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
       
       const userDocRef = doc(firestore, 'users', user.uid);
@@ -110,7 +120,15 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
     }
     setIsLoading(true);
     try {
-      const userCredential = await auth.createUserWithEmailAndPassword(values.email, values.password);
+       if (!auth || !firestore) {
+        toast({
+          variant: 'destructive',
+          title: 'Firebase not initialized',
+          description: 'Please try again later.',
+        });
+        return;
+      }
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
       const userDocRef = doc(firestore, 'users', user.uid);
@@ -168,7 +186,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
           <Button onClick={form.handleSubmit(handleSignIn)} type="button" disabled={isLoading} className="w-full">
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
           </Button>
-          {role !== 'default' && (
+          {role !== 'default' && role !== 'admin' && (
             <Button onClick={form.handleSubmit(handleSignUp)} type="button" variant="outline" disabled={isLoading} className="w-full">
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign Up'}
             </Button>
