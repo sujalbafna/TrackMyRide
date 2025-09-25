@@ -1,4 +1,4 @@
-import { Bus, User, UserCog, UserCheck, Wrench } from "lucide-react";
+import { Bus, User, UserCog, UserCheck, CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
@@ -7,7 +7,7 @@ export default function Home() {
     { name: "Admin", href: "/admin", icon: <UserCog className="w-10 h-10" />, description: "Manage buses, routes, users, and view analytics." },
     { name: "Student", href: "/student", icon: <User className="w-10 h-10" />, description: "Track your bus, book seats, and manage your profile." },
     { name: "Faculty", href: "/faculty", icon: <UserCheck className="w-10 h-10" />, description: "Mark attendance, manage bookings, and communicate." },
-    { name: "Driver", href: "/driver", icon: <Wrench className="w-10 h-10" />, description: "View your route, manage passengers, and send alerts." },
+    { name: "Driver", href: "/driver", icon: <CircleUserRound className="w-10 h-10" />, description: "View your route, manage passengers, and send alerts." },
   ];
 
   return (
