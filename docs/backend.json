@@ -47,6 +47,22 @@
         "stopId": {
           "type": "string",
           "description": "Reference to Stop. (Relationship: UserProfile 1:N Stop)"
+        },
+        "rollNumber": {
+            "type": "string",
+            "description": "The student's roll number or ID."
+        },
+        "department": {
+            "type": "string",
+            "description": "The student's course or department."
+        },
+        "year": {
+            "type": "number",
+            "description": "The student's year of study."
+        },
+        "busId": {
+            "type": "string",
+            "description": "The ID of the bus allocated to the student."
         }
       },
       "required": [
@@ -369,3 +385,4 @@
     }
   }
 }
+    

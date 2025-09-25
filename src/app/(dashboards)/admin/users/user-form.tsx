@@ -30,6 +30,12 @@ export const userSchema = z.object({
   address: z.string().optional(),
   emergencyContactName: z.string().optional(),
   emergencyContactNumber: z.string().optional(),
+  // Student specific
+  rollNumber: z.string().optional(),
+  department: z.string().optional(),
+  year: z.coerce.number().optional(),
+  busId: z.string().optional(),
+  stopId: z.string().optional(),
 });
 
 interface UserFormProps {
@@ -45,9 +51,13 @@ export function UserForm({
 }: UserFormProps) {
   const {
     formState: { isSubmitting },
+    watch,
   } = form;
 
+  const userType = watch('userType');
   const isRegistering = buttonText.toLowerCase() === 'register';
+  const isStudent = userType === 'student';
+  const isEditing = !isRegistering;
 
   return (
     <Form {...form}>
@@ -87,7 +97,7 @@ export function UserForm({
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input placeholder="john.doe@example.com" {...field} type="email" disabled={!isRegistering} />
+                <Input placeholder="john.doe@example.com" {...field} type="email" disabled={isEditing} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -114,7 +124,7 @@ export function UserForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Role</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isRegistering}>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a role" />
@@ -131,6 +141,80 @@ export function UserForm({
             </FormItem>
           )}
         />
+        
+        {isStudent && (
+          <>
+            <FormField
+              control={form.control}
+              name="rollNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Roll Number / Student ID</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., 21CS123" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Department</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Computer Science" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="year"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Year</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="3" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="busId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bus ID (Optional)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Auto-assigned or choose" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="stopId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Pickup Stop</FormLabel>
+                  <FormControl>
+                     {/* This should be a dropdown of available stops */}
+                    <Input placeholder="Select a stop" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
+
         <FormField
           control={form.control}
           name="phoneNumber"
@@ -193,3 +277,5 @@ export function UserForm({
     </Form>
   );
 }
+
+    
