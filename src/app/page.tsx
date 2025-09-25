@@ -1,6 +1,7 @@
-import { Bus, User, UserCog, UserCheck, CircleUserRound } from "lucide-react";
+import { Bus, User, UserCog, UserCheck, CircleUserRound, LogIn } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
   const roles = [
@@ -12,6 +13,13 @@ export default function Home() {
 
   return (
     <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
+      <div className="absolute top-8 right-8">
+        <Button asChild>
+          <Link href="/login">
+            <LogIn className="mr-2 h-4 w-4" /> Login
+          </Link>
+        </Button>
+      </div>
       <div className="text-center mb-12">
         <Bus className="w-24 h-24 text-primary mx-auto mb-4" />
         <h1 className="text-5xl font-bold font-headline text-foreground">
