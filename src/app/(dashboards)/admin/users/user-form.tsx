@@ -39,6 +39,10 @@ export const userSchema = z.object({
   // Faculty specific
   employeeCode: z.string().optional(),
   designation: z.string().optional(),
+  // Driver specific
+  licenseNumber: z.string().optional(),
+  yearsOfExperience: z.coerce.number().optional(),
+  routeId: z.string().optional(),
 });
 
 interface UserFormProps {
@@ -61,6 +65,7 @@ export function UserForm({
   const isRegistering = buttonText.toLowerCase() === 'register';
   const isStudent = userType === 'student';
   const isFaculty = userType === 'faculty';
+  const isDriver = userType === 'driver';
   const isEditing = !isRegistering;
 
   return (
@@ -292,6 +297,80 @@ export function UserForm({
           </>
         )}
 
+        {isDriver && (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="employeeCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Driver ID / Employee Code</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., D-5678" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="licenseNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>License Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., DL12345" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="yearsOfExperience"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Years of Experience</FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="5" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+                <FormField
+                control={form.control}
+                name="busId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Assigned Bus ID</FormLabel>
+                    <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} disabled={isRegistering} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="routeId"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Assigned Route ID</FormLabel>
+                    <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} disabled={isRegistering} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
+          </>
+        )}
+
 
         <FormField
           control={form.control}
@@ -355,5 +434,3 @@ export function UserForm({
     </Form>
   );
 }
-
-    

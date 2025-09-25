@@ -66,11 +66,23 @@
         },
         "employeeCode": {
           "type": "string",
-          "description": "The faculty's employee code or ID."
+          "description": "The faculty's or driver's employee code or ID."
         },
         "designation": {
           "type": "string",
           "description": "The faculty's designation (e.g., Lecturer, HOD)."
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "The driver's license number."
+        },
+        "yearsOfExperience": {
+          "type": "number",
+          "description": "The driver's years of experience."
+        },
+        "routeId": {
+          "type": "string",
+          "description": "The ID of the route assigned to the driver."
         }
       },
       "required": [
@@ -393,4 +405,3 @@
     }
   }
 }
-    

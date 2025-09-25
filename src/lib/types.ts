@@ -17,6 +17,8 @@ export type UserProfile = {
   // Faculty specific
   employeeCode?: string;
   designation?: string;
+  // Driver Specific
+  licenseNumber?: string;
+  yearsOfExperience?: number;
+  routeId?: string;
 };
-
-    
