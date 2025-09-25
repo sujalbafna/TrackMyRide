@@ -1,17 +1,73 @@
-import { SidebarInset } from "@/components/ui/sidebar";
-import { DashboardHeader } from "@/components/dashboard-header";
-import { PlaceholderContent } from "@/components/placeholder-content";
+'use client';
+import {
+  useCollection,
+  useFirestore,
+  useMemoFirebase,
+  useUser,
+} from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { SidebarInset } from '@/components/ui/sidebar';
+import { DashboardHeader } from '@/components/dashboard-header';
+import { BusTable } from './bus-table';
+import { columns } from './columns';
+import { Loader2 } from 'lucide-react';
+import { AddBusDialog } from './add-bus-dialog';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { UserProfile } from '@/lib/types';
 
 export default function Page() {
+  const firestore = useFirestore();
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+
+  const busesRef = useMemoFirebase(
+    () => (firestore && user ? collection(firestore, 'buses') : null),
+    [firestore, user]
+  );
+  const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
+  
+  const driversQuery = useMemoFirebase(
+    () => (firestore ? query(collection(firestore, 'users'), where('userType', '==', 'driver')) : null),
+    [firestore]
+  );
+  const { data: drivers, isLoading: driversLoading } = useCollection<UserProfile>(driversQuery);
+
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  const isLoading = busesLoading || driversLoading || isUserLoading;
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Bus Management"
-            description="Assign buses, edit bus details, and view maintenance records."
+            description="Add, edit, remove buses, and assign them to drivers."
           />
-          <PlaceholderContent />
+          <div className="flex justify-end mb-4">
+            <AddBusDialog drivers={drivers || []} />
+          </div>
+          {isLoading ? (
+            <div className="flex justify-center items-center h-96">
+              <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            </div>
+          ) : (
+            <BusTable columns={columns(drivers || [])} data={buses || []} />
+          )}
         </div>
       </main>
     </SidebarInset>

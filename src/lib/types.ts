@@ -22,3 +22,12 @@ export type UserProfile = {
   yearsOfExperience?: number;
   routeId?: string;
 };
+
+export type Bus = {
+  id: string;
+  licensePlate: string;
+  capacity: number;
+  driverId?: string;
+  currentLatitude?: number;
+  currentLongitude?: number;
+};
