@@ -30,6 +30,7 @@ export type Bus = {
   licensePlate: string;
   capacity: number;
   driverId?: string;
+  routeId?: string;
   currentLatitude?: number;
   currentLongitude?: number;
 };
@@ -39,6 +40,7 @@ export type Route = {
     name: string;
     description?: string;
     busId?: string;
+    driverId?: string;
     stopOrder?: string[];
 };
 
