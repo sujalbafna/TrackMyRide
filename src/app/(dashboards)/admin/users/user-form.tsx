@@ -62,15 +62,19 @@ export function UserForm({
   } = form;
 
   const userType = watch('userType');
+  const isAddingUser = buttonText.toLowerCase() === 'add user';
   const isRegistering = buttonText.toLowerCase() === 'register';
+
+  // "Editing" is when we are not adding or registering
+  const isEditing = !isAddingUser && !isRegistering;
+
   const isStudent = userType === 'student';
   const isFaculty = userType === 'faculty';
   const isDriver = userType === 'driver';
-  const isEditing = !isRegistering;
-
+  
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-h-[80vh] overflow-y-auto p-1 pr-4">
         <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
@@ -112,7 +116,7 @@ export function UserForm({
             </FormItem>
           )}
         />
-        {isRegistering && (
+        {(isAddingUser || isRegistering) && (
            <FormField
             control={form.control}
             name="password"
@@ -348,7 +352,7 @@ export function UserForm({
                     <FormItem>
                     <FormLabel>Assigned Bus ID</FormLabel>
                     <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled={isRegistering} />
+                        <Input placeholder="Assigned by admin" {...field} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -361,7 +365,7 @@ export function UserForm({
                     <FormItem>
                     <FormLabel>Assigned Route ID</FormLabel>
                     <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled={isRegistering} />
+                        <Input placeholder="Assigned by admin" {...field} disabled={!isEditing} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>

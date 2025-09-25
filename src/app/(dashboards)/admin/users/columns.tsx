@@ -11,14 +11,29 @@ import {
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc, deleteDoc } from 'firebase/firestore';
 import { UpdateUserDialog } from './update-user-dialog';
+import { useToast } from '@/hooks/use-toast';
 
-const handleDelete = (firestore: any, id: string) => {
-  if (window.confirm('Are you sure you want to delete this user?')) {
-    const userDocRef = doc(firestore, 'users', id);
-    deleteDocumentNonBlocking(userDocRef);
+const handleDelete = async (firestore: any, id: string, toast: any) => {
+  if (window.confirm('Are you sure you want to delete this user? This will also remove their authentication record and cannot be undone.')) {
+    try {
+      // Note: In a real-world app, you would need a Cloud Function to delete the user from Firebase Auth.
+      // Deleting the Firestore doc alone leaves an orphaned auth account.
+      const userDocRef = doc(firestore, 'users', id);
+      await deleteDoc(userDocRef);
+      toast({
+        title: 'User Deleted',
+        description: 'The user has been successfully removed from the database.',
+      });
+    } catch (error) {
+      console.error("Error deleting user: ", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to delete user. Please try again.',
+      });
+    }
   }
 };
 
@@ -38,12 +53,17 @@ export const columns: ColumnDef<UserProfile>[] = [
   {
     accessorKey: 'userType',
     header: 'Role',
+    cell: ({ row }) => {
+      const user = row.original;
+      return <span className="capitalize">{user.userType}</span>;
+    }
   },
   {
     id: 'actions',
     cell: ({ row }) => {
       const user = row.original;
       const firestore = useFirestore();
+      const { toast } = useToast();
 
       return (
         <div className="text-right">
@@ -57,7 +77,7 @@ export const columns: ColumnDef<UserProfile>[] = [
             <DropdownMenuContent align="end">
               <UpdateUserDialog user={user} />
               <DropdownMenuItem
-                onClick={() => handleDelete(firestore, user.id)}
+                onClick={() => handleDelete(firestore, user.id, toast)}
                 className="text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />

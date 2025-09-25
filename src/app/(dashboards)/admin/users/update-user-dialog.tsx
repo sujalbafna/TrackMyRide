@@ -14,8 +14,7 @@ import {
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { UserForm, userSchema } from './user-form';
 import { useFirestore } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 import { Pencil } from 'lucide-react';
@@ -24,20 +23,27 @@ interface UpdateUserDialogProps {
   user: UserProfile;
 }
 
+// Create a schema for updates that makes password optional
+const updateUserSchema = userSchema.omit({ password: true });
+
 export function UpdateUserDialog({ user }: UpdateUserDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof userSchema>>({
-    resolver: zodResolver(userSchema),
+  const form = useForm<z.infer<typeof updateUserSchema>>({
+    resolver: zodResolver(updateUserSchema),
     defaultValues: user,
   });
 
-  const onSubmit = async (values: z.infer<typeof userSchema>) => {
+  const onSubmit = async (values: z.infer<typeof updateUserSchema>) => {
     try {
+      if (!firestore) {
+        throw new Error('Firestore not available');
+      }
       const userDocRef = doc(firestore, 'users', user.id);
-      await setDocumentNonBlocking(userDocRef, values, { merge: true });
+      // Use setDoc with merge to avoid overwriting fields not in the form
+      await setDoc(userDocRef, values, { merge: true });
       toast({
         title: 'Success',
         description: 'User has been updated successfully.',
@@ -65,7 +71,7 @@ export function UpdateUserDialog({ user }: UpdateUserDialogProps) {
         <DialogHeader>
           <DialogTitle>Edit User</DialogTitle>
         </DialogHeader>
-        <UserForm form={form} onSubmit={onSubmit} buttonText="Save Changes" />
+        <UserForm form={form as any} onSubmit={onSubmit} buttonText="Save Changes" />
       </DialogContent>
     </Dialog>
   );

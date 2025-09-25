@@ -34,11 +34,22 @@ export function AddUserDialog() {
       lastName: '',
       email: '',
       userType: 'student',
+      password: '',
+      // Initialize other fields to prevent uncontrolled component warnings
       phoneNumber: '',
       address: '',
       emergencyContactName: '',
       emergencyContactNumber: '',
-      password: '',
+      rollNumber: '',
+      department: '',
+      year: undefined,
+      busId: '',
+      stopId: '',
+      employeeCode: '',
+      designation: '',
+      licenseNumber: '',
+      yearsOfExperience: undefined,
+      routeId: '',
     },
   });
 
@@ -65,7 +76,12 @@ export function AddUserDialog() {
   const onSubmit = async (values: z.infer<typeof userSchema>) => {
     try {
        if (!auth || !firestore || !values.password) {
-        throw new Error('Firebase not initialized or password missing');
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Firebase not initialized or password missing.',
+        });
+        return;
       }
 
       // Create user in Auth
