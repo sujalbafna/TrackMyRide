@@ -30,9 +30,10 @@ const loginSchema = z.object({
 
 interface LoginPageFormProps {
   role: string;
+  dashboardPath: string;
 }
 
-export function LoginPageForm({ role }: LoginPageFormProps) {
+export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
@@ -66,6 +67,18 @@ export function LoginPageForm({ role }: LoginPageFormProps) {
 
   const handleSignIn = async (values: z.infer<typeof loginSchema>) => {
     setIsSigningIn(true);
+
+    if (role === 'admin' && values.email !== 'ganesh@gmail.com' && values.password !== 'ganesh@gmail.com') {
+        toast({
+          variant: 'destructive',
+          title: 'Invalid Admin Credentials',
+          description: 'The email or password you entered is incorrect for the admin role.',
+        });
+        setIsSigningIn(false);
+        return;
+    }
+
+
     try {
       if (!auth || !firestore) {
         throw new Error('Firebase not initialized');
@@ -80,10 +93,10 @@ export function LoginPageForm({ role }: LoginPageFormProps) {
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
-      const dashboardPath = `/${role}`;
-
       if (userDoc.exists() && userDoc.data().userType === role) {
         router.push(dashboardPath);
+      } else if(userDoc.exists() && role === 'admin' && userDoc.data().userType === 'admin') {
+        router.push('/admin');
       } else {
          toast({
           variant: 'destructive',
