@@ -11,7 +11,6 @@ import { DashboardHeader } from '@/components/dashboard-header';
 import { UserTable } from './user-table';
 import { columns } from './columns';
 import { Loader2 } from 'lucide-react';
-import { AddUserDialog } from './add-user-dialog';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { UserProfile } from '@/lib/types';
@@ -28,6 +27,13 @@ export default function Page() {
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersRef);
 
+  const adminsRef = useMemoFirebase(
+    () => (firestore && user ? collection(firestore, 'admin') : null),
+    [firestore, user]
+  );
+  const { data: admins, isLoading: adminsLoading } = useCollection<UserProfile>(adminsRef);
+
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
@@ -37,7 +43,6 @@ export default function Page() {
   const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
   const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
   const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
-  const admins = useMemo(() => users?.filter(u => u.userType === 'admin') || [], [users]);
 
   if (isUserLoading || !user) {
     return (
@@ -59,7 +64,7 @@ export default function Page() {
             {/* The "Add User" button has been removed to facilitate self-registration. */}
           </div>
           
-          {usersLoading || isUserLoading ? (
+          {usersLoading || isUserLoading || adminsLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
@@ -69,7 +74,7 @@ export default function Page() {
                 <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
                 <TabsTrigger value="faculty">Faculty ({faculty.length})</TabsTrigger>
                 <TabsTrigger value="drivers">Drivers ({drivers.length})</TabsTrigger>
-                <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
+                <TabsTrigger value="admins">Admins ({admins?.length || 0})</TabsTrigger>
               </TabsList>
               <TabsContent value="students">
                 <UserTable columns={columns} data={students} emptyMessage="No students have registered yet." />
@@ -81,7 +86,7 @@ export default function Page() {
                 <UserTable columns={columns} data={drivers} emptyMessage="No drivers have registered yet." />
               </TabsContent>
               <TabsContent value="admins">
-                <UserTable columns={columns} data={admins} emptyMessage="No admins found." />
+                <UserTable columns={columns} data={admins || []} emptyMessage="No admins found." />
               </TabsContent>
             </Tabs>
           )}
