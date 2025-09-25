@@ -19,7 +19,7 @@ export default function DriverDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Your Route for Today</CardTitle>
-                  <CardDescription>Route 5 - Morning Shift</CardDescription>
+                  <CardDescription>No route assigned</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
@@ -49,7 +49,7 @@ export default function DriverDashboard() {
                 <CardContent>
                   <div className="flex items-center gap-4">
                     <Users className="w-8 h-8 text-primary" />
-                    <p className="text-3xl font-bold">28 / 40</p>
+                    <p className="text-3xl font-bold">0 / 0</p>
                   </div>
                 </CardContent>
               </Card>

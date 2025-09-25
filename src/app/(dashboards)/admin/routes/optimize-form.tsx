@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Loader2, Wand2 } from "lucide-react";
+import { Loader2, Wand2, Siren } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const formSchema = z.object({
@@ -28,10 +28,10 @@ export function OptimizeForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      trafficPatterns: "Heavy traffic on Main St from 8-9 AM. Moderate congestion on 1st Ave during afternoons. School zone on Elm St is 15mph.",
-      studentLocations: "10 students at Oak Ave & 3rd St. 5 students at Pine Ln & 5th St. 12 students near Central Park. 8 students in the West End residential area.",
-      currentRoutes: "Route 1: Stop A (Oak Ave) -> Stop B (Pine Ln) -> Stop C (Central Park) -> School. Route 2: Stop D (West End) -> School.",
-      optimizationPreferences: "Minimize travel time and reduce fuel consumption.",
+      trafficPatterns: "",
+      studentLocations: "",
+      currentRoutes: "",
+      optimizationPreferences: "Minimize travel time and fuel consumption.",
     },
   });
 
@@ -56,7 +56,7 @@ export function OptimizeForm() {
       <Card>
         <CardHeader>
           <CardTitle>Route Optimization Input</CardTitle>
-          <CardDescription>Provide the necessary data for the AI to generate optimized routes. Pre-filled with sample data.</CardDescription>
+          <CardDescription>Provide the necessary data for the AI to generate optimized routes.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>

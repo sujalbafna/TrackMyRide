@@ -19,7 +19,7 @@ export default function StudentDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Your Bus Location</CardTitle>
-                  <CardDescription>Live tracking for Route 5.</CardDescription>
+                  <CardDescription>No active trip</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
@@ -38,14 +38,14 @@ export default function StudentDashboard() {
                     <Clock className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Estimated Arrival</p>
-                      <p className="text-lg font-bold">8:15 AM</p>
+                      <p className="text-lg font-bold">--:--</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <MapPin className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Your Stop</p>
-                      <p className="text-lg font-bold">Oak Avenue & 3rd St</p>
+                      <p className="text-lg font-bold">Not available</p>
                     </div>
                   </div>
                 </CardContent>
@@ -59,14 +59,14 @@ export default function StudentDashboard() {
                     <Bus className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Bus Number</p>
-                      <p className="text-lg font-bold">B-12</p>
+                      <p className="text-lg font-bold">N/A</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <User className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Driver</p>
-                      <p className="text-lg font-bold">Mr. Smith</p>
+                      <p className="text-lg font-bold">N/A</p>
                     </div>
                   </div>
                 </CardContent>

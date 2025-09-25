@@ -70,14 +70,17 @@ const navItems = {
 
 const UserMenu = () => {
     const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+    const pathname = usePathname();
+    const currentRole = pathname.split('/')[1];
+
     return (
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
                 <Avatar className="size-8">
                     <AvatarImage src={userAvatar?.imageUrl} alt="User" data-ai-hint={userAvatar?.imageHint} />
-                    <AvatarFallback>U</AvatarFallback>
+                    <AvatarFallback>{currentRole?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <span className="text-sm font-medium">User Name</span>
+                <span className="text-sm font-medium capitalize">{currentRole}</span>
             </div>
             <Link href="/">
                 <Button variant="ghost" size="icon" className="size-8">

@@ -20,8 +20,8 @@ export default function AdminDashboard() {
                 <Bus className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">15</div>
-                <p className="text-xs text-muted-foreground">+2 since last month</p>
+                <div className="text-2xl font-bold">0</div>
+                <p className="text-xs text-muted-foreground">No buses added yet</p>
               </CardContent>
             </Card>
             <Card>
@@ -30,8 +30,8 @@ export default function AdminDashboard() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">1250</div>
-                <p className="text-xs text-muted-foreground">+150 since last month</p>
+                <div className="text-2xl font-bold">0</div>
+                <p className="text-xs text-muted-foreground">No users registered yet</p>
               </CardContent>
             </Card>
             <Card>
@@ -40,8 +40,8 @@ export default function AdminDashboard() {
                 <Milestone className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">12</div>
-                <p className="text-xs text-muted-foreground">All routes on schedule</p>
+                <div className="text-2xl font-bold">0</div>
+                <p className="text-xs text-muted-foreground">No active routes</p>
               </CardContent>
             </Card>
             <Card>
@@ -50,8 +50,8 @@ export default function AdminDashboard() {
                 <Siren className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-destructive">1</div>
-                <p className="text-xs text-muted-foreground">Active alert from Bus B-07</p>
+                <div className="text-2xl font-bold">0</div>
+                <p className="text-xs text-muted-foreground">No active alerts</p>
               </CardContent>
             </Card>
           </div>
@@ -63,7 +63,7 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-muted-foreground">Map Placeholder</p>
+                <p className="text-muted-foreground">Map will be displayed here</p>
               </div>
             </CardContent>
           </Card>
