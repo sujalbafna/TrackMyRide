@@ -76,7 +76,7 @@ export default function NotificationPage() {
     formState: { isSubmitting },
   } = form;
 
-  async function onSubmit(values: z.infer<typeof notificationSchema>>) {
+  async function onSubmit(values: z.infer<typeof notificationSchema>) {
     if (!firestore || !user || !users || users.length === 0) {
       toast({
         variant: 'destructive',
@@ -252,5 +252,3 @@ export default function NotificationPage() {
     </SidebarInset>
   );
 }
-
-    

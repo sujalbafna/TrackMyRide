@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Bus, Route } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -13,7 +14,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { Bus, Users, Milestone, Siren, Loader2 } from 'lucide-react';
+import { Bus as BusIcon, Users, Milestone, Siren, Loader2 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 
 export default function AdminDashboard() {
@@ -32,6 +33,23 @@ export default function AdminDashboard() {
     useCollection<UserProfile>(userProfileQuery);
   const userProfile = userProfileData?.[0];
 
+  // Fetch all users
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+  );
+  // Fetch all admins
+  const { data: admins, isLoading: adminsLoading } = useCollection<UserProfile>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'admin') : null), [firestore])
+  );
+   // Fetch all buses
+  const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
+  );
+  // Fetch all routes
+  const { data: routes, isLoading: routesLoading } = useCollection<Route>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+  );
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login/admin');
@@ -41,7 +59,7 @@ export default function AdminDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading;
+  const isLoading = isUserLoading || isProfileLoading || usersLoading || adminsLoading || busesLoading || routesLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'admin') {
     return (
@@ -50,6 +68,8 @@ export default function AdminDashboard() {
       </div>
     );
   }
+
+  const totalUsers = (users?.length || 0) + (admins?.length || 0);
 
   return (
     <SidebarInset>
@@ -64,12 +84,12 @@ export default function AdminDashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Buses</CardTitle>
-                <Bus className="h-4 w-4 text-muted-foreground" />
+                <BusIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                <div className="text-2xl font-bold">{buses?.length || 0}</div>
                 <p className="text-xs text-muted-foreground">
-                  No buses added yet
+                  {buses?.length === 1 ? '1 bus added' : `${buses?.length || 0} buses added`}
                 </p>
               </CardContent>
             </Card>
@@ -79,9 +99,9 @@ export default function AdminDashboard() {
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
+                <div className="text-2xl font-bold">{totalUsers}</div>
                 <p className="text-xs text-muted-foreground">
-                  No users registered yet
+                  {totalUsers === 1 ? '1 user registered' : `${totalUsers} users registered`}
                 </p>
               </CardContent>
             </Card>
@@ -91,8 +111,10 @@ export default function AdminDashboard() {
                 <Milestone className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
-                <p className="text-xs text-muted-foreground">No active routes</p>
+                <div className="text-2xl font-bold">{routes?.length || 0}</div>
+                 <p className="text-xs text-muted-foreground">
+                  {routes?.length === 1 ? '1 active route' : `${routes?.length || 0} active routes`}
+                </p>
               </CardContent>
             </Card>
             <Card>
