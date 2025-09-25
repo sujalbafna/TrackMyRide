@@ -62,7 +62,7 @@ export function UserForm({
   } = form;
 
   const userType = watch('userType');
-  const isAddingUser = buttonText.toLowerCase() === 'add user';
+  const isAddingUser = buttonText.toLowerCase().includes('add');
   const isRegistering = buttonText.toLowerCase() === 'register';
 
   // "Editing" is when we are not adding or registering
