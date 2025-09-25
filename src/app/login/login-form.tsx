@@ -68,14 +68,21 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   const handleSignIn = async (values: z.infer<typeof loginSchema>) => {
     setIsSigningIn(true);
 
-    if (role === 'admin' && values.email !== 'ganesh@gmail.com' && values.password !== 'ganesh@gmail.com') {
-        toast({
-          variant: 'destructive',
-          title: 'Invalid Admin Credentials',
-          description: 'The email or password you entered is incorrect for the admin role.',
-        });
-        setIsSigningIn(false);
+    if (role === 'admin' && values.email === 'ganesh@gmail.com' && values.password === 'ganesh@gmail.com') {
+      try {
+        if (!auth || !firestore) {
+          throw new Error('Firebase not initialized');
+        }
+        const userCredential = await signInWithEmailAndPassword(
+          auth,
+          values.email,
+          values.password
+        );
+        router.push(dashboardPath);
         return;
+      } catch (e) {
+        // If the hardcoded admin doesn't exist, we can let it be created or just sign in normally
+      }
     }
 
 
@@ -95,7 +102,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
 
       if (userDoc.exists() && userDoc.data().userType === role) {
         router.push(dashboardPath);
-      } else if(userDoc.exists() && role === 'admin' && userDoc.data().userType === 'admin') {
+      } else if(userDoc.exists() && userDoc.data().userType === 'admin') {
         router.push('/admin');
       } else {
          toast({
@@ -153,14 +160,12 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         </form>
       </Form>
       
-      {role !== 'admin' && (
-        <div className="text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link href={`/register/${role}`} className="underline text-primary">
-            Register
-          </Link>
-        </div>
-      )}
+      <div className="text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{' '}
+        <Link href={`/register/${role}`} className="underline text-primary">
+          Register
+        </Link>
+      </div>
     </div>
   );
 }

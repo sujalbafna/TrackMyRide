@@ -31,7 +31,7 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       lastName: '',
       email: '',
       password: '',
-      userType: role as 'student' | 'faculty' | 'driver', // No admin
+      userType: role as 'student' | 'faculty' | 'driver' | 'admin',
       // Initialize other fields to prevent uncontrolled component warnings
       phoneNumber: '',
       address: '',

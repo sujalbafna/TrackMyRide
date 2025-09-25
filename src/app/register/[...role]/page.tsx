@@ -21,13 +21,13 @@ export default function RegisterPage() {
   const role = Array.isArray(params.role) ? params.role[0] : undefined;
 
   useEffect(() => {
-    // Admins cannot register through the UI. Redirect if someone tries to access /register/admin
-    if (role === 'admin') {
-      router.push('/login/admin');
+    // Redirect if role is invalid
+    if (role && !roleDetails[role]) {
+      router.push('/login');
     }
   }, [role, router]);
 
-  if (!role || !roleDetails[role] || role === 'admin') {
+  if (!role || !roleDetails[role]) {
     return null; // Or a loading/redirecting indicator
   }
 
