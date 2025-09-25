@@ -209,11 +209,16 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
 
       const { password, ...userData } = values;
       
+      let finalUserType = role;
+      if (values.email === 'ganesh@gmail.com') {
+        finalUserType = 'admin';
+      }
+
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, {
         ...userData,
         id: user.uid,
-        userType: role, // Assign role from context
+        userType: finalUserType, 
       });
       
       toast({ title: "Registration Successful", description: "You can now sign in." });
@@ -270,17 +275,19 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         </form>
       </Form>
       
-      <>
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
+      {role !== 'admin' && (
+        <>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Or</span>
+            </div>
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">Or</span>
-          </div>
-        </div>
-        <SignUpDialog role={role} handleSignUp={handleSignUp} />
-      </>
+          <SignUpDialog role={role} handleSignUp={handleSignUp} />
+        </>
+      )}
 
     </div>
   );

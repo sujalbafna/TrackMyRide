@@ -148,7 +148,8 @@ export function UserForm({
                   <SelectItem value="student">Student</SelectItem>
                   <SelectItem value="faculty">Faculty</SelectItem>
                   <SelectItem value="driver">Driver</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  {/* Do not allow creating new admins from the user management form */}
+                  {isAdmin && isEditing && <SelectItem value="admin">Admin</SelectItem>}
                 </SelectContent>
               </Select>
               <FormMessage />
