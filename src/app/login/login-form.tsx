@@ -64,15 +64,12 @@ function SignUpDialog({
       address: '',
       emergencyContactName: '',
       emergencyContactNumber: '',
-      // Student specific
       rollNumber: '',
       department: '',
       busId: '',
       stopId: '',
-      // Faculty specific
       employeeCode: '',
       designation: '',
-      // Driver specific
       licenseNumber: '',
       routeId: '',
     },
@@ -111,7 +108,6 @@ function SignUpDialog({
 
 export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [isSigningUp, setIsSigningUp] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -168,7 +164,11 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
 
       if (userDoc.exists() && userDoc.data().userType === role) {
         router.push(dashboardPath);
-      } else if (userDoc.exists()) {
+      } else if (userDoc.exists() && userDoc.data().userType === 'admin') {
+        // Allow admin to log into any role dashboard
+        router.push(dashboardPath);
+      }
+      else if (userDoc.exists()) {
         toast({
           variant: 'destructive',
           title: 'Role Mismatch',
@@ -195,34 +195,34 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   };
 
   const handleSignUp = async (values: z.infer<typeof userSchema>) => {
-    setIsSigningUp(true);
     try {
       if (!auth || !firestore || !values.password) {
         throw new Error('Firebase not initialized or password missing');
       }
+      
+      let finalValues = { ...values };
+      if (values.email === 'ganesh@gmail.com') {
+        finalValues.userType = 'admin';
+      } else {
+        finalValues.userType = role as 'student' | 'faculty' | 'driver';
+      }
+
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        values.email,
-        values.password
+        finalValues.email,
+        finalValues.password
       );
       const user = userCredential.user;
 
-      const { password, ...userData } = values;
+      const { password, ...userData } = finalValues;
       
-      let finalUserType = role;
-      if (values.email === 'ganesh@gmail.com') {
-        finalUserType = 'admin';
-      }
-
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, {
         ...userData,
         id: user.uid,
-        userType: finalUserType, 
       });
       
       toast({ title: "Registration Successful", description: "You can now sign in." });
-      // Don't auto-login, let them sign in manually
       await auth.signOut();
 
     } catch (error) {
@@ -231,12 +231,11 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       } else {
          toast({ variant: 'destructive', title: 'Error', description: (error as Error).message });
       }
-      // Re-throw to prevent dialog from closing on error
       throw error;
-    } finally {
-      setIsSigningUp(false);
     }
   };
+  
+  const isSigningUp = form.formState.isSubmitting;
 
   return (
     <div className="space-y-4">
@@ -277,15 +276,15 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       
       {role !== 'admin' && (
         <>
-          <div className="relative">
+        <div className="relative">
             <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-background px-2 text-muted-foreground">Or</span>
             </div>
-          </div>
-          <SignUpDialog role={role} handleSignUp={handleSignUp} />
+        </div>
+        <SignUpDialog role={role} handleSignUp={handleSignUp} />
         </>
       )}
 

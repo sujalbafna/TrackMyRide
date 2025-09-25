@@ -130,18 +130,17 @@ export function UserForm({
                 <FormMessage />
               </FormItem>
             )}
-          />
         )}
         
         {/* Do not show role selection during registration. It's set by the context of the login page. */}
-        {(isAddingUser || isEditing) && (
+        {(isAddingUser || (isEditing && isAdmin)) && (
             <FormField
             control={form.control}
             name="userType"
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Role</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing || isRegistering}>
+                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing && !isAdmin}>
                     <FormControl>
                     <SelectTrigger>
                         <SelectValue placeholder="Select a role" />
@@ -151,8 +150,7 @@ export function UserForm({
                     <SelectItem value="student">Student</SelectItem>
                     <SelectItem value="faculty">Faculty</SelectItem>
                     <SelectItem value="driver">Driver</SelectItem>
-                    {/* Do not allow creating new admins from the user management form */}
-                    {isAdmin && isEditing && <SelectItem value="admin">Admin</SelectItem>}
+                    {isAddingUser && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -320,8 +318,7 @@ export function UserForm({
 
         {isDriver && (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
+            <FormField
                 control={form.control}
                 name="employeeCode"
                 render={({ field }) => (
@@ -334,6 +331,7 @@ export function UserForm({
                   </FormItem>
                 )}
               />
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="licenseNumber"
@@ -347,8 +345,7 @@ export function UserForm({
                   </FormItem>
                 )}
               />
-            </div>
-            <FormField
+              <FormField
               control={form.control}
               name="yearsOfExperience"
               render={({ field }) => (
@@ -361,6 +358,8 @@ export function UserForm({
                 </FormItem>
               )}
             />
+            </div>
+            
              {(isEditing) && (
                 <div className="grid grid-cols-2 gap-4">
                     <FormField
