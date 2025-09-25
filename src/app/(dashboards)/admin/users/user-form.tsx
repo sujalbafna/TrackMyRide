@@ -133,14 +133,14 @@ export function UserForm({
         )}
         
         {/* Do not show role selection during registration. It's set by the context of the login page. */}
-        {(isAddingUser || (isEditing && isAdmin)) && (
+        {isAddingUser && (
             <FormField
             control={form.control}
             name="userType"
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Role</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing && !isAdmin}>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                     <SelectTrigger>
                         <SelectValue placeholder="Select a role" />
@@ -150,7 +150,6 @@ export function UserForm({
                     <SelectItem value="student">Student</SelectItem>
                     <SelectItem value="faculty">Faculty</SelectItem>
                     <SelectItem value="driver">Driver</SelectItem>
-                    {isAddingUser && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -204,7 +203,7 @@ export function UserForm({
               />
             </div>
             
-            {(isEditing) && (
+            {isEditing && (
                 <>
                 <FormField
                 control={form.control}
@@ -282,7 +281,7 @@ export function UserForm({
                 )}
               />
             
-            {(isEditing) && (
+            {isEditing && (
                 <>
                 <FormField
                 control={form.control}
@@ -360,7 +359,7 @@ export function UserForm({
             />
             </div>
             
-             {(isEditing) && (
+             {isEditing && (
                 <div className="grid grid-cols-2 gap-4">
                     <FormField
                     control={form.control}
