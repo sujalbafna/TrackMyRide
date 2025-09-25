@@ -1,5 +1,6 @@
 
 
+
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';

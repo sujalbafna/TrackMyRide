@@ -45,6 +45,7 @@ import { Notification as NotificationType, UserProfile, WithId } from '@/lib/typ
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
+import { useMemo } from 'react';
 
 const notificationSchema = z.object({
   message: z.string().min(10, 'Message must be at least 10 characters.'),
@@ -56,10 +57,20 @@ export default function NotificationPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
+  const { data: usersData, isLoading: usersLoading } = useCollection<UserProfile>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
   );
   
+  const { data: adminsData, isLoading: adminsLoading } = useCollection<UserProfile>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'admin') : null), [firestore])
+  );
+  
+  const allUsers = useMemo(() => {
+    const users = usersData || [];
+    const admins = adminsData || [];
+    return [...users, ...admins];
+  }, [usersData, adminsData]);
+
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
     useMemoFirebase(() => (firestore ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore])
   );
@@ -77,7 +88,7 @@ export default function NotificationPage() {
   } = form;
 
   async function onSubmit(values: z.infer<typeof notificationSchema>) {
-    if (!firestore || !user || !users || users.length === 0) {
+    if (!firestore || !user || !allUsers || allUsers.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Failed to Send',
@@ -89,37 +100,35 @@ export default function NotificationPage() {
     try {
       const batch = writeBatch(firestore);
 
-      users.forEach((targetUser) => {
+      allUsers.forEach((targetUser) => {
         const notificationRef = doc(collection(firestore, 'notifications'));
-        const newNotification: Omit<NotificationType, 'id'> = {
+        const newNotification: Omit<NotificationType, 'id' | 'sentAt'> = {
           userId: targetUser.id,
           message: values.message,
           type: values.type,
-          sentAt: Timestamp.now(),
           isRead: false,
           sentBy: user.uid,
         };
-        batch.set(notificationRef, newNotification);
+        batch.set(notificationRef, { ...newNotification, sentAt: Timestamp.now() });
       });
       
       // also save one for the admin themselves to see in history
        const adminNotificationRef = doc(collection(firestore, 'notifications'));
-        const adminNotification: Omit<NotificationType, 'id'> = {
+        const adminNotification: Omit<NotificationType, 'id' | 'sentAt'> = {
           userId: 'all', // special id for broadcast message record
           message: values.message,
           type: values.type,
-          sentAt: Timestamp.now(),
           isRead: true, // admin already read it
           sentBy: user.uid,
         };
-        batch.set(adminNotificationRef, adminNotification);
+        batch.set(adminNotificationRef, { ...adminNotification, sentAt: Timestamp.now() });
 
 
       await batch.commit();
 
       toast({
         title: 'Notification Sent!',
-        description: 'Your message has been broadcast to all users.',
+        description: `Your message has been broadcast to ${allUsers.length} users.`,
       });
       form.reset();
     } catch (error) {
@@ -133,6 +142,7 @@ export default function NotificationPage() {
   }
   
   const sentNotifications = notifications?.filter(n => n.userId === 'all');
+  const isLoading = usersLoading || adminsLoading;
 
   return (
     <SidebarInset>
@@ -192,13 +202,13 @@ export default function NotificationPage() {
                         </FormItem>
                     )}
                     />
-                    <Button type="submit" disabled={isSubmitting || usersLoading}>
+                    <Button type="submit" disabled={isSubmitting || isLoading}>
                     {isSubmitting ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
                         <Bell className="mr-2 h-4 w-4" />
                     )}
-                    Send to All Users
+                    Send to All ({allUsers.length}) Users
                     </Button>
                 </form>
                 </Form>
@@ -228,14 +238,14 @@ export default function NotificationPage() {
                                 {sentNotifications && sentNotifications.length > 0 ? (
                                     sentNotifications.map((n) => (
                                         <TableRow key={n.id}>
-                                            <TableCell>{format(n.sentAt.toDate(), 'PPP p')}</TableCell>
+                                            <TableCell>{n.sentAt ? format(n.sentAt.toDate(), 'PPP p') : 'No date'}</TableCell>
                                             <TableCell className="max-w-[200px] truncate">{n.message}</TableCell>
                                             <TableCell>
                                                 <Badge variant={n.type === 'emergency' ? 'destructive' : 'secondary'}>{n.type}</Badge>
                                             </TableCell>
                                         </TableRow>
                                     ))
-                                ) : (
+                                 ) : (
                                     <TableRow>
                                         <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                                             No notifications have been sent yet.
