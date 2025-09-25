@@ -31,3 +31,37 @@ export type Bus = {
   currentLatitude?: number;
   currentLongitude?: number;
 };
+
+export type Route = {
+    id: string;
+    name: string;
+    description?: string;
+    busId?: string;
+    stopOrder?: string[];
+};
+
+export type Stop = {
+    id: string;
+    name: string;
+    latitude: number;
+    longitude: number;
+    routeId?: string;
+    address?: string;
+    placeId?: string;
+    stopOrder?: number;
+};
+
+export type Booking = {
+  id: string;
+  userId: string;
+  busId: string;
+  routeId: string;
+  boarding_stop: {
+    stop_id: string;
+    place_id?: string;
+    stop_name: string;
+    address?: string;
+  };
+  status: 'Booked' | 'Cancelled';
+  bookingDate: string; // Storing as ISO date string e.g., "2024-10-28"
+};

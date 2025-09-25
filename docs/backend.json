@@ -13,7 +13,12 @@
         "userType": {
           "type": "string",
           "description": "The type of user: student, faculty, driver, or admin.",
-          "format": "string"
+          "enum": [
+            "student",
+            "faculty",
+            "driver",
+            "admin"
+          ]
         },
         "firstName": {
           "type": "string",
@@ -115,9 +120,9 @@
           "type": "string",
           "description": "Reference to Bus. (Relationship: Route 1:N Bus)"
         },
-        "stopIds": {
+        "stopOrder": {
           "type": "array",
-          "description": "References to Stops. (Relationship: Route 1:N Stop)",
+          "description": "Ordered list of stop IDs for the route.",
           "items": {
             "type": "string"
           }
@@ -181,32 +186,60 @@
         },
         "userId": {
           "type": "string",
-          "description": "Reference to UserProfile. (Relationship: Booking 1:N UserProfile)"
+          "description": "Reference to UserProfile."
+        },
+        "busId": {
+          "type": "string",
+          "description": "Reference to Bus."
         },
         "routeId": {
           "type": "string",
-          "description": "Reference to Route. (Relationship: Booking 1:N Route)"
+          "description": "Reference to Route."
+        },
+        "boarding_stop": {
+          "type": "object",
+          "description": "Details of the boarding stop for the booking.",
+          "properties": {
+            "stop_id": {
+              "type": "string"
+            },
+            "place_id": {
+              "type": "string"
+            },
+            "stop_name": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "stop_id",
+            "stop_name"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the booking (e.g., Booked, Cancelled).",
+          "enum": [
+            "Booked",
+            "Cancelled"
+          ]
         },
         "bookingDate": {
           "type": "string",
           "description": "The date for which the booking is made.",
-          "format": "date-time"
-        },
-        "seatNumber": {
-          "type": "number",
-          "description": "The seat number reserved for the booking."
-        },
-        "status": {
-          "type": "string",
-          "description": "The status of the booking (e.g., booked, cancelled, confirmed)."
+          "format": "date"
         }
       },
       "required": [
         "id",
         "userId",
+        "busId",
         "routeId",
-        "bookingDate",
-        "seatNumber"
+        "boarding_stop",
+        "status",
+        "bookingDate"
       ]
     },
     "Attendance": {
@@ -350,6 +383,22 @@
         "longitude": {
           "type": "number",
           "description": "The longitude coordinate of the bus stop."
+        },
+        "routeId": {
+          "type": "string",
+          "description": "The ID of the route this stop belongs to."
+        },
+        "address": {
+          "type": "string",
+          "description": "The formatted address of the stop."
+        },
+        "placeId": {
+          "type": "string",
+          "description": "The Google Places ID for the stop."
+        },
+        "stopOrder": {
+          "type": "number",
+          "description": "The order of this stop within its route."
         }
       },
       "required": [
