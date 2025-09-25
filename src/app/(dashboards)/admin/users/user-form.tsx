@@ -116,8 +116,9 @@ export function UserForm({
             </FormItem>
           )}
         />
+        
         {(isAddingUser || isRegistering) && (
-           <FormField
+            <FormField
             control={form.control}
             name="password"
             render={({ field }) => (
@@ -405,5 +406,3 @@ export function UserForm({
     </Form>
   );
 }
-
-    
