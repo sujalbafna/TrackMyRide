@@ -1,195 +1,215 @@
-/**
- * @fileoverview Firestore Security Rules for Track My Ride application.
- *
- * Core Philosophy:
- * This ruleset employs a hybrid security model. User profiles are private and
- * accessible only to the owner. Public collections (routes, buses, stops) are
- * readable by all users, but writes are restricted. Bookings, Attendance,
- * Notifications and EmergencyAlerts are private.
- *
- * Data Structure:
- * - /users/{userId}: User profiles, accessible only to the owning user.
- * - /routes/{routeId}: Bus route information, publicly readable, owner-restricted writes.
- * - /buses/{busId}: Bus information, publicly readable, owner-restricted writes.
- * - /bookings/{bookingId}: Booking information, owner-restricted.
- * - /attendance/{attendanceId}: Attendance records, owner-restricted.
- * - /notifications/{notificationId}: Notifications, owner-restricted.
- * - /stops/{stopId}: Bus stop information, publicly readable, owner-restricted writes.
- *
- * Key Security Decisions:
- * - User listing is allowed for authenticated users.
- * - Public read access is granted to routes, buses and stops for general app usability.
- * - Administrator role is currently not implemented.
- *
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Secures user profiles, allowing only the owner to read and write.
+     * @description Allows users to read and write their own profile data.
      * @path /users/{userId}
-     * @allow (create) User with UID 'user123' creates their profile.
-     * @deny (update) User with UID 'user456' tries to update 'user123' profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Authenticated user can create their own profile if the userId matches their auth.uid.
+     * @allow (get, update, delete) - Authenticated user can get, update, or delete their profile if the userId matches their auth.uid.
+     * @deny (create) - User attempts to create a profile with a userId that doesn't match their auth.uid.
+     * @deny (list) - Listing users is not allowed.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
       function isSignedIn() {
         return request.auth != null;
       }
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
       allow get: if isOwner(userId);
-      allow list: if isSignedIn();
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId) && resource.data.id == request.resource.data.id;
-      allow delete: if isOwner(userId) && resource != null;
+      allow list: if false;
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
-       /**
-     * @description Secures admin profiles, allowing only the owner to read and write.
+
+      /**
+     * @description Allows admins to read and write their own profile data.
      * @path /admin/{adminId}
-     * @allow (create) admin with UID 'admin123' creates their profile.
-     * @deny (update) admin with UID 'admin456' tries to update 'admin123' profile.
-     * @principle Enforces document ownership for all operations.
+     * @allow (create) - Authenticated user can create their own profile if the adminId matches their auth.uid.
+     * @allow (get, update, delete) - Authenticated user can get, update, or delete their profile if the adminId matches their auth.uid.
+     * @deny (create) - User attempts to create a profile with a adminId that doesn't match their auth.uid.
+     * @deny (list) - Listing users is not allowed.
+     * @principle Enforces document ownership for writes.
      */
-        match /admin/{adminId} {
-          function isOwner(adminId) {
-            return request.auth.uid == adminId;
-          }
-          function isSignedIn() {
-            return request.auth != null;
-          }
-          allow get: if isOwner(adminId);
-          allow list: if isSignedIn();
-          allow create: if isOwner(adminId);
-          allow update: if isOwner(adminId) && resource.data.id == request.resource.data.id;
-          allow delete: if isOwner(adminId) && resource != null;
+       match /admin/{adminId} {
+            function isSignedIn() {
+              return request.auth != null;
+            }
+            function isOwner(adminId) {
+              return request.auth.uid == adminId;
+            }
+             function isExistingOwner(adminId) {
+              return isOwner(adminId) && resource != null;
+            }
+
+            allow get: if isOwner(adminId);
+            allow list: if false;
+            allow create: if isSignedIn() && request.auth.uid == adminId;
+            allow update: if isExistingOwner(adminId);
+            allow delete: if isExistingOwner(adminId);
         }
 
     /**
-     * @description Secures bus routes, allowing public read access but restricting writes.
+     * @description Allows public read access to routes, but restricts writes to the owner.
      * @path /routes/{routeId}
-     * @allow (get) Any user can read a route.
-     * @allow (list) Any user can list routes.
-     * @allow (create) Only the owner can create a route with the correct authorId.
-     * @deny (update) Non-owner tries to update a route.
-     * @deny (delete) Non-owner tries to delete a route.
-     * @principle Public read access with owner-only writes.
+     * @allow (get, list) - Anyone can read the route data.
+     * @allow (create) - Authenticated user can create a route if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the route creator can update or delete it.
+     * @deny (create) - User attempts to create a route with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /routes/{routeId} {
       function isSignedIn() {
         return request.auth != null;
       }
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      function isOwner(creatorId) {
+        return request.auth.uid == creatorId;
+      }
+      function isExistingOwner(creatorId) {
+        return isOwner(creatorId) && resource.data.creatorId == creatorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.creatorId);
+      allow delete: if isExistingOwner(resource.data.creatorId);
     }
 
     /**
-     * @description Secures buses, allowing public read access but restricting writes.
+     * @description Allows public read access to buses, but restricts writes to the owner.
      * @path /buses/{busId}
-     * @allow (get) Any user can read a bus.
-     * @allow (list) Any user can list buses.
-     * @allow (create) Only the owner can create a bus with the correct authorId.
-     * @deny (update) Non-owner tries to update a bus.
-     * @deny (delete) Non-owner tries to delete a bus.
-     * @principle Public read access with owner-only writes.
+     * @allow (get, list) - Anyone can read the bus data.
+     * @allow (create) - Authenticated user can create a bus if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the bus creator can update or delete it.
+     * @deny (create) - User attempts to create a bus with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /buses/{busId} {
       function isSignedIn() {
         return request.auth != null;
       }
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      function isOwner(creatorId) {
+        return request.auth.uid == creatorId;
+      }
+      function isExistingOwner(creatorId) {
+        return isOwner(creatorId) && resource.data.creatorId == creatorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.creatorId);
+      allow delete: if isExistingOwner(resource.data.creatorId);
     }
 
     /**
-     * @description Secures bookings, allowing only the owner to read and write.
+     * @description Allows public read access to bookings, but restricts writes to the owner.
      * @path /bookings/{bookingId}
-     * @allow (create) User with UID 'user123' creates a booking.
-     * @deny (update) User with UID 'user456' tries to update 'user123' booking.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get, list) - Anyone can read the booking data.
+     * @allow (create) - Authenticated user can create a booking if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the booking creator can update or delete it.
+     * @deny (create) - User attempts to create a booking with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /bookings/{bookingId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
       function isSignedIn() {
         return request.auth != null;
       }
-      allow get: if isOwner(request.auth.uid);
-      allow list: if isOwner(request.auth.uid);
-      allow create: if isSignedIn();
-      allow update: if isOwner(request.auth.uid) && resource != null;
-      allow delete: if isOwner(request.auth.uid) && resource != null;
+      function isOwner(creatorId) {
+        return request.auth.uid == creatorId;
+      }
+      function isExistingOwner(creatorId) {
+        return isOwner(creatorId) && resource.data.creatorId == creatorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.creatorId);
+      allow delete: if isExistingOwner(resource.data.creatorId);
     }
 
     /**
-     * @description Secures attendance records, allowing only the owner to read and write.
+     * @description Allows public read access to attendance records, but restricts writes to the owner.
      * @path /attendance/{attendanceId}
-     * @allow (create) User with UID 'user123' creates an attendance record.
-     * @deny (update) User with UID 'user456' tries to update 'user123' attendance record.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get, list) - Anyone can read the attendance data.
+     * @allow (create) - Authenticated user can create an attendance record if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the attendance creator can update or delete it.
+     * @deny (create) - User attempts to create an attendance record with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /attendance/{attendanceId} {
-      function isOwner(userId) {
-        return request.auth.uid == userId;
-      }
       function isSignedIn() {
         return request.auth != null;
       }
-      allow get: if isOwner(request.auth.uid);
-      allow list: if isOwner(request.auth.uid);
-      allow create: if isSignedIn();
-      allow update: if isOwner(request.auth.uid) && resource != null;
-      allow delete: if isOwner(request.auth.uid) && resource != null;
+      function isOwner(creatorId) {
+        return request.auth.uid == creatorId;
+      }
+      function isExistingOwner(creatorId) {
+        return isOwner(creatorId) && resource.data.creatorId == creatorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.creatorId);
+      allow delete: if isExistingOwner(resource.data.creatorId);
     }
 
     /**
-     * @description Secures bus stops, allowing public read access but restricting writes.
+     * @description Allows public read access to stop data, but restricts writes to the owner.
      * @path /stops/{stopId}
-     * @allow (get) Any user can read a stop.
-     * @allow (list) Any user can list stops.
-     * @allow (create) Only the owner can create a stop with the correct authorId.
-     * @deny (update) Non-owner tries to update a stop.
-     * @deny (delete) Non-owner tries to delete a stop.
-     * @principle Public read access with owner-only writes.
+     * @allow (get, list) - Anyone can read the stop data.
+     * @allow (create) - Authenticated user can create a stop if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the stop creator can update or delete it.
+     * @deny (create) - User attempts to create a stop with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /stops/{stopId} {
       function isSignedIn() {
         return request.auth != null;
       }
-      allow get: if true;
-      allow list: if true;
-      allow create: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
-      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      function isOwner(creatorId) {
+        return request.auth.uid == creatorId;
+      }
+      function isExistingOwner(creatorId) {
+        return isOwner(creatorId) && resource.data.creatorId == creatorId;
+      }
+
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.creatorId);
+      allow delete: if isExistingOwner(resource.data.creatorId);
     }
-    /**
-     * @description Secures notifications, allowing only the owner to read and write.
+
+     /**
+     * @description Allows public read access to notification data, but restricts writes to the owner.
      * @path /notifications/{notificationId}
-     * @allow (create) User with UID 'user123' creates a notification.
-     * @deny (update) User with UID 'user456' tries to update 'user123' notification.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get, list) - Anyone can read the notification data.
+     * @allow (create) - Authenticated user can create a notification if request.auth.uid == request.resource.data.creatorId.
+     * @allow (update, delete) - Only the notification creator can update or delete it.
+     * @deny (create) - User attempts to create a notification with mismatched creatorId.
+     * @principle Public read with owner-only writes.
      */
     match /notifications/{notificationId} {
-          function isOwner(userId) {
-            return request.auth.uid == userId;
-          }
-          function isSignedIn() {
-            return request.auth != null;
-          }
-          allow get: if isOwner(request.auth.uid);
-          allow list: if isOwner(request.auth.uid);
-          allow create: if isSignedIn();
-          allow update: if isOwner(request.auth.uid) && resource != null;
-          allow delete: if isOwner(request.auth.uid) && resource != null;
-        }
+            function isSignedIn() {
+              return request.auth != null;
+            }
+            function isOwner(creatorId) {
+              return request.auth.uid == creatorId;
+            }
+             function isExistingOwner(creatorId) {
+              return isOwner(creatorId) && resource.data.creatorId == creatorId;
+            }
+
+            allow get, list: if true;
+            allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+            allow update: if isExistingOwner(resource.data.creatorId);
+            allow delete: if isExistingOwner(resource.data.creatorId);
+    }
   }
 }
