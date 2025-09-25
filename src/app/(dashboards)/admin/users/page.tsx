@@ -13,7 +13,9 @@ import { columns } from './columns';
 import { Loader2 } from 'lucide-react';
 import { AddUserDialog } from './add-user-dialog';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { UserProfile } from '@/lib/types';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -24,13 +26,18 @@ export default function Page() {
     () => (firestore && user ? collection(firestore, 'users') : null),
     [firestore, user]
   );
-  const { data: users, isLoading: usersLoading } = useCollection(usersRef);
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersRef);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login');
     }
   }, [isUserLoading, user, router]);
+
+  const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+  const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
+  const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
+  const admins = useMemo(() => users?.filter(u => u.userType === 'admin') || [], [users]);
 
   if (isUserLoading || !user) {
     return (
@@ -44,19 +51,39 @@ export default function Page() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <DashboardHeader
-            title="User Management"
-            description="Add, update, and remove students, faculty, and drivers."
-          />
-          <div className="flex justify-end mb-4">
+          <div className="flex items-center justify-between mb-6">
+            <DashboardHeader
+              title="User Management"
+              description="Add, update, and remove students, faculty, and drivers."
+            />
             <AddUserDialog />
           </div>
+          
           {usersLoading || isUserLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
           ) : (
-            <UserTable columns={columns} data={users || []} />
+             <Tabs defaultValue="students">
+              <TabsList>
+                <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
+                <TabsTrigger value="faculty">Faculty ({faculty.length})</TabsTrigger>
+                <TabsTrigger value="drivers">Drivers ({drivers.length})</TabsTrigger>
+                <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
+              </TabsList>
+              <TabsContent value="students">
+                <UserTable columns={columns} data={students} emptyMessage="No students found." />
+              </TabsContent>
+              <TabsContent value="faculty">
+                <UserTable columns={columns} data={faculty} emptyMessage="No faculty members found." />
+              </TabsContent>
+              <TabsContent value="drivers">
+                <UserTable columns={columns} data={drivers} emptyMessage="No drivers found." />
+              </TabsContent>
+              <TabsContent value="admins">
+                <UserTable columns={columns} data={admins} emptyMessage="No admins found." />
+              </TabsContent>
+            </Tabs>
           )}
         </div>
       </main>
