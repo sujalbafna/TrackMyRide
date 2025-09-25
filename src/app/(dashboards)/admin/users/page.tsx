@@ -1,5 +1,5 @@
 'use client';
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
@@ -10,7 +10,10 @@ import { AddUserDialog } from './add-user-dialog';
 
 export default function Page() {
   const firestore = useFirestore();
-  const usersRef = collection(firestore, 'users');
+  const usersRef = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'users') : null),
+    [firestore]
+  );
   const { data: users, isLoading } = useCollection(usersRef);
 
   return (
