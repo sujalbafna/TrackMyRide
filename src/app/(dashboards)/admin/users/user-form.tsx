@@ -207,49 +207,45 @@ export function UserForm({
 
         {(isFaculty || isAdmin) && (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
+            <FormField
+              control={form.control}
+              name="employeeCode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{isFaculty ? 'Faculty ID' : 'Employee Code'}</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., F-1234" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
                 control={form.control}
-                name="employeeCode"
+                name="department"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Employee Code</FormLabel>
+                <FormItem>
+                    <FormLabel>Department</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., F-1234" {...field} />
+                    <Input placeholder="Computer Science" {...field} />
                     </FormControl>
                     <FormMessage />
-                  </FormItem>
+                </FormItem>
                 )}
-              />
-              <FormField
-                control={form.control}
-                name="designation"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Designation</FormLabel>
-                    <FormControl>
-                      <Input placeholder={"e.g., HOD, Professor"} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-             {isFaculty && (
-                 <FormField
-                    control={form.control}
-                    name="department"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Department</FormLabel>
-                        <FormControl>
-                        <Input placeholder="Computer Science" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-            )}
+            />
+            <FormField
+              control={form.control}
+              name="designation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Designation</FormLabel>
+                  <FormControl>
+                    <Input placeholder={"e.g., HOD, Professor"} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </>
         )}
         
@@ -306,7 +302,7 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Bus ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} />
+                        <Input placeholder="Assigned by admin" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -319,7 +315,7 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Route ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} />
+                        <Input placeholder="Assigned by admin" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -394,7 +390,7 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Bus ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} />
+                        <Input placeholder="Assigned by admin" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -407,7 +403,7 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Stop ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} />
+                        <Input placeholder="Assigned by admin" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
