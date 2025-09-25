@@ -21,8 +21,8 @@ export default function Page() {
   const { user, isUserLoading } = useUser();
 
   const usersRef = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'users') : null),
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'users') : null),
+    [firestore, user]
   );
   const { data: users, isLoading: usersLoading } = useCollection(usersRef);
 
@@ -51,7 +51,7 @@ export default function Page() {
           <div className="flex justify-end mb-4">
             <AddUserDialog />
           </div>
-          {usersLoading ? (
+          {usersLoading || isUserLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
