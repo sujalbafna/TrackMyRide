@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -130,7 +131,7 @@ export default function BookingPage() {
   const routeStops =
     stops?.filter((s) => assignedRoute?.stopOrder?.includes(s.id)) || [];
 
-  async function onSubmit(values: z.infer<typeof bookingSchema>>) {
+  async function onSubmit(values: z.infer<typeof bookingSchema>) {
     if (!user || !userProfile || !assignedRoute || !assignedBus || !firestore) {
       toast({
         variant: 'destructive',
