@@ -13,7 +13,7 @@ import {
   where,
   Timestamp,
 } from 'firebase/firestore';
-import { format, startOfToday } from 'date-fns';
+import { format, startOfToday, parseISO } from 'date-fns';
 import { CalendarIcon, Loader2, XCircle } from 'lucide-react';
 
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -23,6 +23,7 @@ import {
   Route,
   Stop,
   UserProfile,
+  WithId,
 } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -66,6 +67,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+
 
 const bookingSchema = z.object({
   bookingDate: z.date({
@@ -79,11 +82,6 @@ export default function BookingPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const userProfileQuery = useMemoFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
-    [firestore, user]
-  );
-  // We don't have useDoc yet, so we'll use useCollection with a query
   const { data: userProfileData, isLoading: isUserLoading } = useCollection<UserProfile>(
     useMemoFirebase(() => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null), [user, firestore])
   );
@@ -95,9 +93,17 @@ export default function BookingPage() {
     resolver: zodResolver(bookingSchema),
     defaultValues: {
       bookingDate: today,
-      stopId: userProfile?.stopId,
     },
   });
+
+  useEffect(() => {
+    if (userProfile?.stopId) {
+      form.reset({
+        bookingDate: today,
+        stopId: userProfile.stopId,
+      });
+    }
+  }, [userProfile, form, today]);
 
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
@@ -112,12 +118,12 @@ export default function BookingPage() {
   const bookingsQuery = useMemoFirebase(
     () =>
       user && firestore
-        ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid))
+        ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid), where('status', '==', 'Booked'))
         : null,
     [user, firestore]
   );
 
-  const { data: bookings, isLoading: bookingsLoading } = useCollection<Booking>(bookingsQuery);
+  const { data: bookings, isLoading: bookingsLoading } = useCollection<WithId<Booking>>(bookingsQuery);
 
   const assignedRoute = routes?.find((r) => r.id === userProfile?.routeId);
   const assignedBus = buses?.find((b) => b.id === userProfile?.busId);
@@ -125,7 +131,7 @@ export default function BookingPage() {
     stops?.filter((s) => assignedRoute?.stopOrder?.includes(s.id)) || [];
 
   async function onSubmit(values: z.infer<typeof bookingSchema>>) {
-    if (!user || !userProfile || !assignedRoute || !assignedBus) {
+    if (!user || !userProfile || !assignedRoute || !assignedBus || !firestore) {
       toast({
         variant: 'destructive',
         title: 'Booking Failed',
@@ -140,9 +146,11 @@ export default function BookingPage() {
       return;
     }
 
+    const bookingDateStr = format(values.bookingDate, 'yyyy-MM-dd');
+
     // Check for existing booking on the same date
     const existingBooking = bookings?.find(
-      (b) => b.bookingDate === format(values.bookingDate, 'yyyy-MM-dd')
+      (b) => b.bookingDate === bookingDateStr
     );
     if (existingBooking) {
       toast({
@@ -156,23 +164,12 @@ export default function BookingPage() {
       return;
     }
     
-    // Check bus capacity
-    const bookingsForDateQuery = query(
-        collection(firestore, 'bookings'),
-        where('busId', '==', assignedBus.id),
-        where('bookingDate', '==', format(values.bookingDate, 'yyyy-MM-dd')),
-        where('status', '==', 'Booked')
-    );
-    // Note: This requires a composite index in Firestore. 
-    // We'd ideally use a server-side check for this logic.
-    // For now, we proceed optimistically.
-    
     try {
       await addDoc(collection(firestore, 'bookings'), {
         userId: user.uid,
         busId: assignedBus.id,
         routeId: assignedRoute.id,
-        bookingDate: format(values.bookingDate, 'yyyy-MM-dd'),
+        bookingDate: bookingDateStr,
         status: 'Booked',
         boarding_stop: {
           stop_id: selectedStop.id,
@@ -181,7 +178,7 @@ export default function BookingPage() {
           place_id: selectedStop.placeId,
         },
         createdAt: Timestamp.now(),
-      } as Omit<Booking, 'id'>);
+      });
 
       toast({
         title: 'Booking Confirmed!',
@@ -205,7 +202,8 @@ export default function BookingPage() {
     if (!window.confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
-      await deleteDoc(doc(firestore, 'bookings', bookingId));
+      // Instead of deleting, we update the status to 'Cancelled'
+      await setDoc(doc(firestore, 'bookings', bookingId), { status: 'Cancelled' }, { merge: true });
       toast({
         title: 'Booking Cancelled',
         description: 'Your booking has been successfully cancelled.',
@@ -221,6 +219,8 @@ export default function BookingPage() {
   }
   
   const isLoading = isUserLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
+  
+  const sortedBookings = bookings?.sort((a,b) => parseISO(b.bookingDate).getTime() - parseISO(a.bookingDate).getTime());
 
   return (
     <SidebarInset>
@@ -346,16 +346,17 @@ export default function BookingPage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {bookings && bookings.length > 0 ? (
-                        bookings
-                          .sort((a,b) => new Date(b.bookingDate).getTime() - new Date(a.bookingDate).getTime())
+                      {sortedBookings && sortedBookings.length > 0 ? (
+                        sortedBookings
                           .map((booking) => (
                           <TableRow key={booking.id}>
-                            <TableCell>{format(new Date(booking.bookingDate), 'PPP')}</TableCell>
+                            <TableCell>{format(parseISO(booking.bookingDate), 'PPP')}</TableCell>
                             <TableCell>{booking.boarding_stop.stop_name}</TableCell>
-                            <TableCell>{booking.status}</TableCell>
+                            <TableCell>
+                               <Badge variant={booking.status === 'Booked' ? 'default' : 'destructive'}>{booking.status}</Badge>
+                            </TableCell>
                             <TableCell className="text-right">
-                              {new Date(booking.bookingDate) >= today && (
+                              {parseISO(booking.bookingDate) >= today && booking.status === 'Booked' && (
                                 <Button variant="ghost" size="icon" onClick={() => handleCancelBooking(booking.id)}>
                                   <XCircle className="h-4 w-4 text-destructive" />
                                   <span className="sr-only">Cancel</span>
