@@ -139,8 +139,8 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         id: user.uid,
         email: user.email,
         userType: role,
-        firstName: firstName,
-        lastName: lastName
+        firstName: firstName || 'New',
+        lastName: lastName || 'User',
       });
       router.push(dashboardPath);
 
@@ -186,7 +186,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
           <Button onClick={form.handleSubmit(handleSignIn)} type="button" disabled={isLoading} className="w-full">
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
           </Button>
-          {role !== 'default' && role !== 'admin' && (
+          {role !== 'default' && (
             <Button onClick={form.handleSubmit(handleSignUp)} type="button" variant="outline" disabled={isLoading} className="w-full">
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign Up'}
             </Button>
