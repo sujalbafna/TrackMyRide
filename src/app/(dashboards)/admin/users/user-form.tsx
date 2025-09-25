@@ -1,5 +1,5 @@
-
 'use client';
+
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import {
@@ -118,7 +118,7 @@ export function UserForm({
         />
         
         {(isAddingUser || isRegistering) && (
-            <FormField
+          <FormField
             control={form.control}
             name="password"
             render={({ field }) => (
@@ -130,34 +130,34 @@ export function UserForm({
                 <FormMessage />
               </FormItem>
             )}
+          />
         )}
         
         {!isRegistering && (
-            <FormField
+          <FormField
             control={form.control}
             name="userType"
             render={({ field }) => (
-                <FormItem>
-                <FormLabel>Role</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing && isAdmin}>
-                    <FormControl>
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select a role" />
-                    </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="student">Student</SelectItem>
-                      <SelectItem value="faculty">Faculty</SelectItem>
-                      <SelectItem value="driver">Driver</SelectItem>
-                      {isAddingUser && <SelectItem value="admin">Admin</SelectItem>}
-                    </SelectContent>
-                </Select>
-                <FormMessage />
-                </FormItem>
+              <FormItem>
+              <FormLabel>Role</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing && isAdmin}>
+                <FormControl>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="student">Student</SelectItem>
+                  <SelectItem value="faculty">Faculty</SelectItem>
+                  <SelectItem value="driver">Driver</SelectItem>
+                  {isAddingUser && <SelectItem value="admin">Admin</SelectItem>}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+              </FormItem>
             )}
-            />
+          />
         )}
-        
         
         {isStudent && (
           <>
@@ -235,53 +235,53 @@ export function UserForm({
                 )}
               />
             </div>
-             <FormField
-                control={form.control}
-                name="designation"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Designation</FormLabel>
-                    <FormControl>
-                      <Input placeholder={"e.g., HOD, Professor"} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="designation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Designation</FormLabel>
+                  <FormControl>
+                    <Input placeholder={"e.g., HOD, Professor"} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </>
         )}
         
         {isAdmin && isEditing && (
-           <FormField
-                control={form.control}
-                name="designation"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Designation</FormLabel>
-                    <FormControl>
-                      <Input placeholder={"e.g., Transport Manager"} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <FormField
+              control={form.control}
+              name="designation"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Designation</FormLabel>
+                  <FormControl>
+                    <Input placeholder={"e.g., Transport Manager"} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+          />
         )}
-
+        
         {isDriver && (
           <>
             <FormField
-                control={form.control}
-                name="employeeCode"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Driver ID / Employee Code</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., D-5678" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              control={form.control}
+              name="employeeCode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Driver ID / Employee Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., D-5678" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
@@ -297,49 +297,49 @@ export function UserForm({
                 )}
               />
               <FormField
-              control={form.control}
-              name="yearsOfExperience"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Years of Experience</FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="5" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                control={form.control}
+                name="yearsOfExperience"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Years of Experience</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="5" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
             
-             {isEditing && (
-                <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                    control={form.control}
-                    name="busId"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Assigned Bus ID</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Assigned by admin" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    <FormField
-                    control={form.control}
-                    name="routeId"
-                    render={({ field }) => (
-                        <FormItem>
-                        <FormLabel>Assigned Route ID</FormLabel>
-                        <FormControl>
-                            <Input placeholder="Assigned by admin" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                </div>
+            {isEditing && (
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="busId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Bus ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="routeId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Route ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned by admin" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             )}
           </>
         )}

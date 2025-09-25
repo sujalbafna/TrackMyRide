@@ -200,25 +200,19 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         throw new Error('Firebase not initialized or password missing');
       }
       
-      let finalValues = { ...values };
-      if (values.email === 'ganesh@gmail.com') {
-        finalValues.userType = 'admin';
-      } else {
-        finalValues.userType = role as 'student' | 'faculty' | 'driver';
-      }
-
       const userCredential = await createUserWithEmailAndPassword(
         auth,
-        finalValues.email,
-        finalValues.password
+        values.email,
+        values.password
       );
       const user = userCredential.user;
 
-      const { password, ...userData } = finalValues;
+      const { password, ...userData } = values;
       
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, {
         ...userData,
+        userType: role, // Set role from the page context
         id: user.uid,
       });
       
