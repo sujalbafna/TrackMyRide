@@ -1,5 +1,10 @@
 'use client';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import {
+  useCollection,
+  useFirestore,
+  useMemoFirebase,
+  useUser,
+} from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
@@ -7,14 +12,33 @@ import { UserTable } from './user-table';
 import { columns } from './columns';
 import { Loader2 } from 'lucide-react';
 import { AddUserDialog } from './add-user-dialog';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function Page() {
   const firestore = useFirestore();
+  const router = useRouter();
+  const { user, isUserLoading } = useUser();
+
   const usersRef = useMemoFirebase(
     () => (firestore ? collection(firestore, 'users') : null),
     [firestore]
   );
-  const { data: users, isLoading } = useCollection(usersRef);
+  const { data: users, isLoading: usersLoading } = useCollection(usersRef);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [isUserLoading, user, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <SidebarInset>
@@ -27,7 +51,7 @@ export default function Page() {
           <div className="flex justify-end mb-4">
             <AddUserDialog />
           </div>
-          {isLoading ? (
+          {usersLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
