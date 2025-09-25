@@ -7,34 +7,107 @@ import { z } from 'zod';
 import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+} from 'firebase/auth';
+import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { UserForm } from '../(dashboards)/admin/users/user-form';
 
-
-const formSchema = z.object({
+const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
 interface LoginPageFormProps {
-    role: string;
-    dashboardPath: string;
+  role: string;
+  dashboardPath: string;
+}
+
+function SignUpDialog({
+  role,
+  handleSignUp,
+}: {
+  role: string;
+  handleSignUp: (values: z.infer<typeof userSchema>) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const form = useForm<z.infer<typeof userSchema>>({
+    resolver: zodResolver(userSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      password: '',
+      userType: role as 'student' | 'faculty' | 'driver' | 'admin',
+      phoneNumber: '',
+      address: '',
+      emergencyContactName: '',
+      emergencyContactNumber: '',
+    },
+  });
+
+  const onSubmit = async (values: z.infer<typeof userSchema>) => {
+    await handleSignUp(values);
+    if (!form.formState.isSubmitSuccessful) {
+        // Keep dialog open on failure
+    } else {
+        setOpen(false);
+        form.reset();
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+        >
+          Register
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Register as {role.charAt(0).toUpperCase() + role.slice(1)}</DialogTitle>
+        </DialogHeader>
+        <UserForm form={form} onSubmit={onSubmit} buttonText="Register" />
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSigningUp, setIsSigningUp] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: '',
@@ -65,21 +138,20 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
     }
     toast({ variant: 'destructive', title, description });
   };
-  
-  const handleSignIn = async (values: z.infer<typeof formSchema>) => {
-    setIsLoading(true);
+
+  const handleSignIn = async (values: z.infer<typeof loginSchema>) => {
+    setIsSigningIn(true);
     try {
       if (!auth || !firestore) {
-        toast({
-          variant: 'destructive',
-          title: 'Firebase not initialized',
-          description: 'Please try again later.',
-        });
-        return;
+        throw new Error('Firebase not initialized');
       }
-      const userCredential = await signInWithEmailAndPassword(auth, values.email, values.password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        values.email,
+        values.password
+      );
       const user = userCredential.user;
-      
+
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
@@ -93,7 +165,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         });
         await auth.signOut();
       } else {
-         toast({
+        toast({
           variant: 'destructive',
           title: 'User Not Found',
           description: 'Your user profile could not be found.',
@@ -103,86 +175,101 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
     } catch (error) {
       if (error instanceof FirebaseError) {
         handleAuthError(error);
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: (error as Error).message });
       }
     } finally {
-      setIsLoading(false);
+      setIsSigningIn(false);
     }
   };
 
-  const handleSignUp = async (values: z.infer<typeof formSchema>) => {
-    setIsLoading(true);
+  const handleSignUp = async (values: z.infer<typeof userSchema>) => {
+    setIsSigningUp(true);
     try {
-       if (!auth || !firestore) {
-        toast({
-          variant: 'destructive',
-          title: 'Firebase not initialized',
-          description: 'Please try again later.',
-        });
-        return;
+      if (!auth || !firestore || !values.password) {
+        throw new Error('Firebase not initialized or password missing');
       }
-      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        values.email,
+        values.password
+      );
       const user = userCredential.user;
 
-      const userDocRef = doc(firestore, 'users', user.uid);
-      
-      const [firstName, lastName] = user.displayName?.split(' ') || ['', ''];
+      const { password, ...userData } = values;
 
+      const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, {
+        ...userData,
         id: user.uid,
-        email: user.email,
         userType: role,
-        firstName: firstName || 'New',
-        lastName: lastName || 'User',
       });
-      router.push(dashboardPath);
+      
+      toast({ title: "Registration Successful", description: "You can now sign in." });
+      // Don't auto-login, let them sign in manually
+      await auth.signOut();
 
     } catch (error) {
       if (error instanceof FirebaseError) {
         handleAuthError(error);
+      } else {
+         toast({ variant: 'destructive', title: 'Error', description: (error as Error).message });
       }
+      // Re-throw to prevent dialog from closing on error
+      throw error;
     } finally {
-      setIsLoading(false);
+      setIsSigningUp(false);
     }
   };
-  
+
   return (
-    <Form {...form}>
-      <form className="space-y-4">
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Email</FormLabel>
-              <FormControl>
-                <Input placeholder="m@example.com" {...field} type="email" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Password</FormLabel>
-              <FormControl>
-                <Input placeholder="******" {...field} type="password" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <div className="flex flex-col space-y-2 pt-2">
-          <Button onClick={form.handleSubmit(handleSignIn)} type="button" disabled={isLoading} className="w-full">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
+    <div className="space-y-4">
+       <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSignIn)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input placeholder="m@example.com" {...field} type="email" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input placeholder="******" {...field} type="password" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" disabled={isSigningIn || isSigningUp} className="w-full">
+            {isSigningIn && <Loader2 className="h-4 w-4 animate-spin" />}
+            Sign In
           </Button>
-          <Button onClick={form.handleSubmit(handleSignUp)} type="button" variant="outline" disabled={isLoading} className="w-full">
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign Up'}
-          </Button>
+        </form>
+      </Form>
+      
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
         </div>
-      </form>
-    </Form>
+        <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">Or</span>
+        </div>
+      </div>
+
+      <SignUpDialog role={role} handleSignUp={handleSignUp} />
+
+    </div>
   );
 }

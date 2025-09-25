@@ -14,14 +14,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { UserForm, userSchema } from './user-form';
-import { useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useFirestore, useAuth } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { FirebaseError } from 'firebase/app';
+
 
 export function AddUserDialog() {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
+  const auth = useAuth();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof userSchema>>({
@@ -35,13 +38,50 @@ export function AddUserDialog() {
       address: '',
       emergencyContactName: '',
       emergencyContactNumber: '',
+      password: '',
     },
   });
 
+ const handleAuthError = (error: FirebaseError) => {
+    let title = 'An error occurred';
+    let description = 'Please try again.';
+    switch (error.code) {
+      case 'auth/email-already-in-use':
+        title = 'Email Already Exists';
+        description = 'An account with this email address already exists.';
+        break;
+      case 'auth/weak-password':
+        title = 'Weak Password';
+        description = 'The password must be at least 6 characters long.';
+        break;
+      default:
+        description = error.message;
+        break;
+    }
+    toast({ variant: 'destructive', title, description });
+  };
+
+
   const onSubmit = async (values: z.infer<typeof userSchema>) => {
     try {
-      const usersCollection = collection(firestore, 'users');
-      await addDocumentNonBlocking(usersCollection, values);
+       if (!auth || !firestore || !values.password) {
+        throw new Error('Firebase not initialized or password missing');
+      }
+
+      // Create user in Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
+
+      // Prepare data for Firestore (excluding password)
+      const { password, ...userData } = values;
+      const userDocRef = doc(firestore, 'users', user.uid);
+      
+      // Save user data to Firestore
+      await setDoc(userDocRef, {
+        ...userData,
+        id: user.uid,
+      });
+
       toast({
         title: 'Success',
         description: 'User has been added successfully.',
@@ -50,11 +90,15 @@ export function AddUserDialog() {
       form.reset();
     } catch (error) {
       console.error('Error adding user:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to add user. Please try again.',
-      });
+       if (error instanceof FirebaseError) {
+        handleAuthError(error);
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to add user. Please try again.',
+        });
+      }
     }
   };
 
@@ -70,7 +114,7 @@ export function AddUserDialog() {
         <DialogHeader>
           <DialogTitle>Add New User</DialogTitle>
         </DialogHeader>
-        <UserForm form={form} onSubmit={onSubmit} />
+        <UserForm form={form} onSubmit={onSubmit} buttonText="Add User" />
       </DialogContent>
     </Dialog>
   );
