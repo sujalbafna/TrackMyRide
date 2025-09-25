@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, notFound } from 'next/navigation';
 import { LoginPageForm } from '../login-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
@@ -14,7 +14,6 @@ const roleDetails: { [key: string]: { icon: React.ReactNode; dashboard: string }
   student: { icon: <User className="w-12 h-12" />, dashboard: '/student' },
   faculty: { icon: <UserCheck className="w-12 h-12" />, dashboard: '/faculty' },
   driver: { icon: <CircleUserRound className="w-12 h-12" />, dashboard: '/driver' },
-  default: { icon: <Bus className="w-12 h-12" />, dashboard: '/' },
 };
 
 export default function LoginPage() {
@@ -22,9 +21,20 @@ export default function LoginPage() {
   const params = useParams();
   const { user, isUserLoading } = useUser();
 
-  let role = Array.isArray(params.role) ? params.role[0] : 'default';
-  if (!role || !['admin', 'student', 'faculty', 'driver'].includes(role)) {
-    role = 'default';
+  const role = Array.isArray(params.role) ? params.role[0] : undefined;
+
+  // If no role, or invalid role, redirect to home page to select one.
+  if (!role || !roleDetails[role]) {
+    // A simple redirect for client side. In a real app, you might use notFound() or permanentRedirect().
+    useEffect(() => {
+        router.push('/');
+    }, [router]);
+    
+    return (
+         <div className="flex min-h-screen items-center justify-center">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+    );
   }
   
   const { icon, dashboard } = roleDetails[role];
@@ -60,19 +70,13 @@ export default function LoginPage() {
               <div className="p-3 bg-primary/10 rounded-full text-primary mb-2">
                   {icon}
               </div>
-            <CardTitle className="text-2xl capitalize">{role === 'default' ? 'Login' : `${role} Login`}</CardTitle>
+            <CardTitle className="text-2xl capitalize">{`${role} Login`}</CardTitle>
             <CardDescription>
-              {role === 'default' ? 'Please select a role from the home page.' : `Enter your credentials to access the ${role} dashboard.`}
+              {`Enter your credentials to access the ${role} dashboard.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {role !== 'default' ? (
-                <LoginPageForm role={role} dashboardPath={dashboard} />
-            ) : (
-                <Link href="/" className='w-full'>
-                    <Button className='w-full'>Back to Home</Button>
-                </Link>
-            )}
+            <LoginPageForm role={role} dashboardPath={dashboard} />
           </CardContent>
         </Card>
       </main>
