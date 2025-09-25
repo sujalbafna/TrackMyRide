@@ -115,7 +115,7 @@ export default function ProfilePage() {
     }
   }, [userProfile, form]);
 
-  async function onSubmit(values: z.infer<typeof profileUpdateSchema>>) {
+  async function onSubmit(values: z.infer<typeof profileUpdateSchema>) {
     if (!firestore || !user) return;
 
     try {
