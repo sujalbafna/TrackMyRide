@@ -82,12 +82,17 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       const user = userCredential.user;
 
       const { password, ...userData } = values;
+
+      // Sanitize data: remove undefined/null/empty string properties
+      const cleanData = Object.fromEntries(
+        Object.entries(userData).filter(([, value]) => value !== undefined && value !== null && value !== '')
+      );
       
       const collectionName = role === 'admin' ? 'admin' : 'users';
       const userDocRef = doc(firestore, collectionName, user.uid);
 
       await setDoc(userDocRef, {
-        ...userData,
+        ...cleanData,
         userType: role, // Ensure role from URL is used
         id: user.uid,
       });
@@ -102,7 +107,7 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       } else {
          toast({ variant: 'destructive', title: 'Error', description: (error as Error).message });
       }
-      throw error; // Re-throw to prevent form reset on error
+      // Do not re-throw, as it might prevent form state updates, but we need to stop execution.
     }
   };
 
