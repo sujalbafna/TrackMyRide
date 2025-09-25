@@ -1,19 +1,256 @@
-import { SidebarInset } from "@/components/ui/sidebar";
-import { DashboardHeader } from "@/components/dashboard-header";
-import { PlaceholderContent } from "@/components/placeholder-content";
 
-export default function Page() {
+'use client';
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  collection,
+  writeBatch,
+  doc,
+  Timestamp,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useToast } from '@/hooks/use-toast';
+import { DashboardHeader } from '@/components/dashboard-header';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { SidebarInset } from '@/components/ui/sidebar';
+import { Textarea } from '@/components/ui/textarea';
+import { Bell, Loader2 } from 'lucide-react';
+import { Notification as NotificationType, UserProfile, WithId } from '@/lib/types';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { format } from 'date-fns';
+import { Badge } from '@/components/ui/badge';
+
+const notificationSchema = z.object({
+  message: z.string().min(10, 'Message must be at least 10 characters.'),
+  type: z.enum(['general', 'announcement', 'delay_alert', 'emergency']),
+});
+
+export default function NotificationPage() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+  );
+  
+  const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
+    useMemoFirebase(() => (firestore ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore])
+  );
+
+  const form = useForm<z.infer<typeof notificationSchema>>({
+    resolver: zodResolver(notificationSchema),
+    defaultValues: {
+      message: '',
+      type: 'general',
+    },
+  });
+
+  const {
+    formState: { isSubmitting },
+  } = form;
+
+  async function onSubmit(values: z.infer<typeof notificationSchema>>) {
+    if (!firestore || !user || !users || users.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Send',
+        description: 'Cannot send notification. No users found or services unavailable.',
+      });
+      return;
+    }
+
+    try {
+      const batch = writeBatch(firestore);
+
+      users.forEach((targetUser) => {
+        const notificationRef = doc(collection(firestore, 'notifications'));
+        const newNotification: Omit<NotificationType, 'id'> = {
+          userId: targetUser.id,
+          message: values.message,
+          type: values.type,
+          sentAt: Timestamp.now(),
+          isRead: false,
+          sentBy: user.uid,
+        };
+        batch.set(notificationRef, newNotification);
+      });
+      
+      // also save one for the admin themselves to see in history
+       const adminNotificationRef = doc(collection(firestore, 'notifications'));
+        const adminNotification: Omit<NotificationType, 'id'> = {
+          userId: 'all', // special id for broadcast message record
+          message: values.message,
+          type: values.type,
+          sentAt: Timestamp.now(),
+          isRead: true, // admin already read it
+          sentBy: user.uid,
+        };
+        batch.set(adminNotificationRef, adminNotification);
+
+
+      await batch.commit();
+
+      toast({
+        title: 'Notification Sent!',
+        description: 'Your message has been broadcast to all users.',
+      });
+      form.reset();
+    } catch (error) {
+      console.error('Error sending notifications:', error);
+      toast({
+        variant: 'destructive',
+        title: 'An Error Occurred',
+        description: 'Could not send notifications. Please try again.',
+      });
+    }
+  }
+  
+  const sentNotifications = notifications?.filter(n => n.userId === 'all');
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
-          <DashboardHeader
-            title="Notifications Management"
-            description="Send announcements and delay alerts to all users."
-          />
-          <PlaceholderContent />
+        <DashboardHeader
+          title="Notification Management"
+          description="Send announcements and alerts to all users in the system."
+        />
+        <div className="grid gap-8 lg:grid-cols-2">
+            <Card>
+            <CardHeader>
+                <CardTitle>Compose Message</CardTitle>
+                <CardDescription>
+                Write and send a broadcast message to all students, faculty, and drivers.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Notification Type</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a notification type" />
+                            </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="general">General</SelectItem>
+                                <SelectItem value="announcement">Announcement</SelectItem>
+                                <SelectItem value="delay_alert">Delay Alert</SelectItem>
+                                <SelectItem value="emergency">Emergency</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="message"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Message</FormLabel>
+                        <FormControl>
+                            <Textarea
+                            placeholder="e.g., The university will be closed tomorrow due to heavy rain..."
+                            rows={6}
+                            {...field}
+                            />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <Button type="submit" disabled={isSubmitting || usersLoading}>
+                    {isSubmitting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Bell className="mr-2 h-4 w-4" />
+                    )}
+                    Send to All Users
+                    </Button>
+                </form>
+                </Form>
+            </CardContent>
+            </Card>
+
+             <Card>
+                <CardHeader>
+                    <CardTitle>Sent Notifications</CardTitle>
+                    <CardDescription>A history of all broadcast messages.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {notificationsLoading ? (
+                         <div className="flex justify-center items-center h-40">
+                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        </div>
+                    ) : (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Message</TableHead>
+                                    <TableHead>Type</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {sentNotifications && sentNotifications.length > 0 ? (
+                                    sentNotifications.map((n) => (
+                                        <TableRow key={n.id}>
+                                            <TableCell>{format(n.sentAt.toDate(), 'PPP p')}</TableCell>
+                                            <TableCell className="max-w-[200px] truncate">{n.message}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={n.type === 'emergency' ? 'destructive' : 'secondary'}>{n.type}</Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                            No notifications have been sent yet.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    )}
+                </CardContent>
+             </Card>
         </div>
       </main>
     </SidebarInset>
   );
 }
+
+    

@@ -88,7 +88,7 @@
         },
         "routeId": {
           "type": "string",
-          "description": "The ID of the route assigned to the driver."
+          "description": "The ID of the route assigned to the driver or faculty."
         }
       },
       "required": [
@@ -313,7 +313,7 @@
         },
         "userId": {
           "type": "string",
-          "description": "Reference to UserProfile. (Relationship: Notification 1:N UserProfile)"
+          "description": "Reference to UserProfile. Can be 'all' for broadcast."
         },
         "message": {
           "type": "string",
@@ -321,7 +321,8 @@
         },
         "type": {
           "type": "string",
-          "description": "The type of notification (e.g., arrival alert, delay alert, booking confirmation)."
+          "description": "The type of notification (e.g., announcement, delay_alert, emergency).",
+          "enum": ["announcement", "delay_alert", "emergency", "general"]
         },
         "sentAt": {
           "type": "string",
@@ -331,6 +332,10 @@
         "isRead": {
           "type": "boolean",
           "description": "Indicates whether the user has read the notification."
+        },
+        "sentBy": {
+            "type": "string",
+            "description": "UID of the admin who sent the notification."
         }
       },
       "required": [
@@ -338,7 +343,8 @@
         "userId",
         "message",
         "type",
-        "sentAt"
+        "sentAt",
+        "sentBy"
       ]
     },
     "EmergencyAlert": {
@@ -470,6 +476,14 @@
         "$ref": "#/entities/Stop"
       },
       "description": "Stores bus stop information."
+    },
+    "/notifications/{notificationId}": {
+        "schema": {
+            "$ref": "#/entities/Notification"
+        },
+        "description": "Stores notifications sent to users."
     }
   }
 }
+
+    

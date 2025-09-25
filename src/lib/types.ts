@@ -1,4 +1,5 @@
 
+
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';
@@ -15,7 +16,7 @@ export type UserProfile = {
   department?: string;
   year?: number;
   busId?: string;
-  // Faculty specific
+  // Faculty & Driver specific
   employeeCode?: string;
   designation?: string;
   // Driver Specific
@@ -78,3 +79,17 @@ export type Attendance = {
     markedBy: string; // UID of faculty/admin
     markedAt: any; // Firestore Timestamp
 };
+
+export type Notification = {
+    id: string;
+    userId: string; // 'all' for broadcast
+    message: string;
+    type: 'announcement' | 'delay_alert' | 'emergency' | 'general';
+    sentAt: any; // Firestore Timestamp
+    isRead: boolean;
+    sentBy: string; // UID of admin
+};
+
+export type WithId<T> = T & { id: string };
+
+    
