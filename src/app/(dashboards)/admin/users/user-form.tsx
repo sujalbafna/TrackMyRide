@@ -1,3 +1,4 @@
+
 'use client';
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -64,15 +65,13 @@ export function UserForm({
   const userType = watch('userType');
   const isAddingUser = buttonText.toLowerCase().includes('add');
   const isRegistering = buttonText.toLowerCase() === 'register';
-
-  // "Editing" is when we are not adding or registering
   const isEditing = !isAddingUser && !isRegistering;
-
+  
   const isStudent = userType === 'student';
   const isFaculty = userType === 'faculty';
   const isDriver = userType === 'driver';
   const isAdmin = userType === 'admin';
-  
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-h-[80vh] overflow-y-auto p-1 pr-4">
@@ -132,24 +131,24 @@ export function UserForm({
             )}
         )}
         
-        {/* Do not show role selection during registration. It's set by the context of the login page. */}
-        {isAddingUser && (
+        {!isRegistering && (
             <FormField
             control={form.control}
             name="userType"
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Role</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isEditing && isAdmin}>
                     <FormControl>
                     <SelectTrigger>
                         <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                    <SelectItem value="student">Student</SelectItem>
-                    <SelectItem value="faculty">Faculty</SelectItem>
-                    <SelectItem value="driver">Driver</SelectItem>
+                      <SelectItem value="student">Student</SelectItem>
+                      <SelectItem value="faculty">Faculty</SelectItem>
+                      <SelectItem value="driver">Driver</SelectItem>
+                      {isAddingUser && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                 </Select>
                 <FormMessage />
@@ -202,42 +201,10 @@ export function UserForm({
                 )}
               />
             </div>
-            
-            {isEditing && (
-                <>
-                <FormField
-                control={form.control}
-                name="busId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Bus ID (Optional)</FormLabel>
-                    <FormControl>
-                        <Input placeholder="Auto-assigned or choose" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="stopId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Pickup Stop</FormLabel>
-                    <FormControl>
-                        {/* This should be a dropdown of available stops */}
-                        <Input placeholder="Select a stop" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </>
-            )}
           </>
         )}
 
-        {(isFaculty || isAdmin) && (
+        {isFaculty && (
           <>
             <div className="grid grid-cols-2 gap-4">
               <FormField
@@ -274,45 +241,29 @@ export function UserForm({
                   <FormItem>
                     <FormLabel>Designation</FormLabel>
                     <FormControl>
-                      <Input placeholder={isAdmin ? "e.g., Transport Manager" : "e.g., HOD, Professor"} {...field} />
+                      <Input placeholder={"e.g., HOD, Professor"} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            
-            {isEditing && (
-                <>
-                <FormField
-                control={form.control}
-                name="stopId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Preferred Pickup Stop</FormLabel>
-                    <FormControl>
-                        {/* This should be a dropdown of available stops */}
-                        <Input placeholder="Select a stop" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <FormField
-                control={form.control}
-                name="busId"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Bus ID (Allocated by Admin)</FormLabel>
-                    <FormControl>
-                        <Input placeholder="Bus not yet assigned" {...field} disabled />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-            </>
-            )}
           </>
+        )}
+        
+        {isAdmin && isEditing && (
+           <FormField
+                control={form.control}
+                name="designation"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Designation</FormLabel>
+                    <FormControl>
+                      <Input placeholder={"e.g., Transport Manager"} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
         )}
 
         {isDriver && (
@@ -454,3 +405,4 @@ export function UserForm({
     </Form>
   );
 }
+
