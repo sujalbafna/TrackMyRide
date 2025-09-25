@@ -30,10 +30,9 @@ const loginSchema = z.object({
 
 interface LoginPageFormProps {
   role: string;
-  dashboardPath: string;
 }
 
-export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
+export function LoginPageForm({ role }: LoginPageFormProps) {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
@@ -81,20 +80,15 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
-      if (userDoc.exists() && (userDoc.data().userType === role || userDoc.data().userType === 'admin')) {
+      const dashboardPath = `/${role}`;
+
+      if (userDoc.exists() && userDoc.data().userType === role) {
         router.push(dashboardPath);
-      } else if (userDoc.exists()) {
-        toast({
-          variant: 'destructive',
-          title: 'Role Mismatch',
-          description: `You are not registered as a ${role}.`,
-        });
-        await auth.signOut();
       } else {
-        toast({
+         toast({
           variant: 'destructive',
-          title: 'User Not Found',
-          description: 'Your user profile could not be found.',
+          title: 'Access Denied',
+          description: `You are not registered as a ${role}.`,
         });
         await auth.signOut();
       }
