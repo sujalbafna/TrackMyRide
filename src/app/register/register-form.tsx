@@ -12,7 +12,6 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 import { UserForm } from '../(dashboards)/admin/users/user-form';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 
 interface RegisterPageFormProps {
   role: string;
@@ -84,7 +83,9 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
 
       const { password, ...userData } = values;
       
-      const userDocRef = doc(firestore, 'users', user.uid);
+      const collectionName = role === 'admin' ? 'admin' : 'users';
+      const userDocRef = doc(firestore, collectionName, user.uid);
+
       await setDoc(userDocRef, {
         ...userData,
         userType: role, // Ensure role from URL is used

@@ -445,7 +445,13 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "Stores user profile data."
+      "description": "Stores user profile data for students, faculty, and drivers."
+    },
+     "/admin/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores user profile data for administrators."
     },
     "/routes/{routeId}": {
       "schema": {
@@ -485,5 +491,3 @@
     }
   }
 }
-
-    

@@ -24,7 +24,7 @@ export default function AdminDashboard() {
   const userProfileQuery = useMemoFirebase(
     () =>
       user
-        ? query(collection(firestore, 'users'), where('id', '==', user.uid))
+        ? query(collection(firestore, 'admin'), where('id', '==', user.uid))
         : null,
     [user, firestore]
   );
