@@ -57,9 +57,9 @@
         "email"
       ]
     },
-    "BusRoute": {
+    "Route": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "BusRoute",
+      "title": "Route",
       "type": "object",
       "description": "Represents a bus route with its stops and schedule.",
       "properties": {
@@ -77,11 +77,11 @@
         },
         "busId": {
           "type": "string",
-          "description": "Reference to Bus. (Relationship: BusRoute 1:N Bus)"
+          "description": "Reference to Bus. (Relationship: Route 1:N Bus)"
         },
         "stopIds": {
           "type": "array",
-          "description": "References to Stops. (Relationship: BusRoute 1:N Stop)",
+          "description": "References to Stops. (Relationship: Route 1:N Stop)",
           "items": {
             "type": "string"
           }
@@ -147,9 +147,9 @@
           "type": "string",
           "description": "Reference to UserProfile. (Relationship: Booking 1:N UserProfile)"
         },
-        "busRouteId": {
+        "routeId": {
           "type": "string",
-          "description": "Reference to BusRoute. (Relationship: Booking 1:N BusRoute)"
+          "description": "Reference to Route. (Relationship: Booking 1:N Route)"
         },
         "bookingDate": {
           "type": "string",
@@ -168,7 +168,7 @@
       "required": [
         "id",
         "userId",
-        "busRouteId",
+        "routeId",
         "bookingDate",
         "seatNumber"
       ]
@@ -187,9 +187,9 @@
           "type": "string",
           "description": "Reference to UserProfile (Student). (Relationship: Attendance 1:N UserProfile)"
         },
-        "busRouteId": {
+        "routeId": {
           "type": "string",
-          "description": "Reference to BusRoute. (Relationship: Attendance 1:N BusRoute)"
+          "description": "Reference to Route. (Relationship: Attendance 1:N Route)"
         },
         "attendanceDate": {
           "type": "string",
@@ -208,7 +208,7 @@
       "required": [
         "id",
         "userId",
-        "busRouteId",
+        "routeId",
         "attendanceDate",
         "isPresent"
       ]
@@ -331,156 +331,41 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile data. Path-based ownership ensures only the user can access their own profile. Includes params for userId to define ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
       },
-      {
-        "path": "/bus_routes/{busRouteId}",
-        "definition": {
-          "entityName": "BusRoute",
-          "schema": {
-            "$ref": "#/backend/entities/BusRoute"
-          },
-          "description": "Stores information about bus routes.  Includes params for busRouteId.",
-          "params": [
-            {
-              "name": "busRouteId",
-              "description": "The unique identifier of the bus route."
-            }
-          ]
-        }
+      "description": "Stores user profile data."
+    },
+    "/routes/{routeId}": {
+      "schema": {
+        "$ref": "#/entities/Route"
       },
-      {
-        "path": "/buses/{busId}",
-        "definition": {
-          "entityName": "Bus",
-          "schema": {
-            "$ref": "#/backend/entities/Bus"
-          },
-          "description": "Stores information about buses. Includes params for busId.",
-          "params": [
-            {
-              "name": "busId",
-              "description": "The unique identifier of the bus."
-            }
-          ]
-        }
+      "description": "Stores information about bus routes."
+    },
+    "/buses/{busId}": {
+      "schema": {
+        "$ref": "#/entities/Bus"
       },
-      {
-        "path": "/bookings/{bookingId}",
-        "definition": {
-          "entityName": "Booking",
-          "schema": {
-            "$ref": "#/backend/entities/Booking"
-          },
-          "description": "Stores booking information. Includes params for bookingId.",
-          "params": [
-            {
-              "name": "bookingId",
-              "description": "The unique identifier of the booking."
-            }
-          ]
-        }
+      "description": "Stores information about buses."
+    },
+    "/bookings/{bookingId}": {
+      "schema": {
+        "$ref": "#/entities/Booking"
       },
-      {
-        "path": "/attendances/{attendanceId}",
-        "definition": {
-          "entityName": "Attendance",
-          "schema": {
-            "$ref": "#/backend/entities/Attendance"
-          },
-          "description": "Stores attendance records. Includes params for attendanceId.",
-          "params": [
-            {
-              "name": "attendanceId",
-              "description": "The unique identifier of the attendance record."
-            }
-          ]
-        }
+      "description": "Stores booking information."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": {
+        "$ref": "#/entities/Attendance"
       },
-      {
-        "path": "/users/{userId}/notifications/{notificationId}",
-        "definition": {
-          "entityName": "Notification",
-          "schema": {
-            "$ref": "#/backend/entities/Notification"
-          },
-          "description": "Stores notifications for each user.  Notifications are nested under user for easy retrieval. Includes params for userId and notificationId.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            },
-            {
-              "name": "notificationId",
-              "description": "The unique identifier of the notification."
-            }
-          ]
-        }
+      "description": "Stores attendance records."
+    },
+    "/stops/{stopId}": {
+      "schema": {
+        "$ref": "#/entities/Stop"
       },
-      {
-        "path": "/emergency_alerts/{emergencyAlertId}",
-        "definition": {
-          "entityName": "EmergencyAlert",
-          "schema": {
-            "$ref": "#/backend/entities/EmergencyAlert"
-          },
-          "description": "Stores emergency alerts. Includes params for emergencyAlertId.",
-          "params": [
-            {
-              "name": "emergencyAlertId",
-              "description": "The unique identifier of the emergency alert."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/stops/{stopId}",
-        "definition": {
-          "entityName": "Stop",
-          "schema": {
-            "$ref": "#/backend/entities/Stop"
-          },
-          "description": "Stores bus stop information. Includes params for stopId.",
-          "params": [
-            {
-              "name": "stopId",
-              "description": "The unique identifier of the stop."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/roles_admin/{userId}",
-        "definition": {
-          "entityName": "roles_admin",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Documents in this collection represent users with 'admin' roles. The existence of a document for a given user ID grants admin privileges. Existence over Content",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore data structure is designed to support the 'Track My Ride' application, focusing on security, scalability, and ease of debugging. It adheres to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). Authorization independence is achieved through denormalization. For example, user profiles contain all the necessary information for determining access rights, avoiding the need for complex `get()` calls in security rules. Structural segregation is used to maintain a homogeneous security posture, ensuring that each collection has a clear and consistent set of access rules. The design incorporates Access Modeling using path-based ownership and membership maps where appropriate, ensuring consistent patterns for authorization. User-owned data is stored under `/users/{userId}`. Collaborative data employs membership maps for managing access. Global roles are managed using existence checks in dedicated collections. This structure supports secure `list` operations by clearly defining ownership and access rights at each level. Finally, the design prioritizes data clarity and predictability by using explicit state modeling with a dedicated `status` field and enforcing semantic naming conventions."
+      "description": "Stores bus stop information."
+    }
   }
 }
