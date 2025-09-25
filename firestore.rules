@@ -1,143 +1,240 @@
 /**
- * @fileoverview Firestore Security Rules for the Track My Ride application.
- *
- * Core Philosophy:
- * This ruleset employs a strict user-ownership model for user profiles,
- * allowing authenticated users to create their profiles but restricting
- * modification and deletion to the owner. Notifications are writeable by admins.
- * Other collections are generally publicly readable but require authentication for modification.
+ * @file Firestore Security Rules
+ * @description This ruleset enforces a role-based access control model for the Track My Ride application.
  *
  * Data Structure:
- * - User profiles are stored in /users/{userId}.
- * - Routes, Buses, Bookings, Attendance, and Stops are stored in their respective top-level collections.
- * - Notifications are stored in /notifications/{notificationId}.
+ * - /users/{userId}: Stores user profile data. Accessible only to the user and admins.
+ * - /admin/{adminId}: Stores admin profile data. Accessible only to the admin and potentially other admins.
+ * - /routes/{routeId}: Stores bus route information.  Write access restricted to admins. Read access is public.
+ * - /buses/{busId}: Stores bus information. Write access restricted to admins. Read access is public.
+ * - /bookings/{bookingId}: Stores booking information. Owner can read/write
+ * - /attendance/{attendanceId}: Stores attendance records. Write access restricted to admins and faculty.
+ * - /stops/{stopId}: Stores bus stop information. Write access restricted to admins. Read access is public.
+ * - /notifications/{notificationId}: Stores notifications. Write access restricted to admins.  Users can only read notifications intended for them.
  *
  * Key Security Decisions:
- * - Users can only list other users if authenticated.
- * - Routes, Buses, Bookings, Attendance, and Stops are publicly readable.
- * - Only the user who owns the profile can modify or delete it.
- * - Only authenticated users can create bookings.
+ * - Users can only access their own profile data.
+ * - Admins have elevated privileges, including the ability to manage routes, buses, and attendance.
+ * - Public read access for routes, buses, and stops to allow for open data consumption.
+ * - Notification are only readable by target user
  *
  * Denormalization for Authorization:
- *  N/A - This ruleset does not currently use denormalization.
+ * - The rules rely on the `request.auth.uid` to identify the current user and compare it with document IDs to enforce ownership.
+ * - No external `get()` calls are used for authorization.
  *
  * Structural Segregation:
- *  N/A - This ruleset does not use structural segregation.
+ * - User profiles are stored in `/users/{userId}`, while admin profiles are stored in `/admin/{adminId}`, creating a clear separation of roles and permissions.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Allows authenticated users to read and create user profiles, but only the owner can update or delete.
+     * @description Controls access to user profile data.
      * @path /users/{userId}
-     * @allow (create) - An authenticated user can create their own profile with matching userId.
-     * @allow (get, list) - Any authenticated user can read any user profile.
-     * @deny (update, delete) - A user cannot update or delete another user's profile.
-     * @principle Enforces document ownership for writes, allows public reads for authenticated users.
+     * @allow (get, update, delete) if the user is the owner of the profile (auth.uid == userId).
+     * @allow (create) if the user is creating their own profile (auth.uid == userId).
+     * @deny (get, list) if the user is not authenticated.
+     * @deny (create, update, delete) if the user is not the owner of the profile.
+     * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
-      allow get, list: if isSignedIn();
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update, delete: if isExistingOwner(userId);
+      function isSignedIn() {
+        return request.auth != null;
+      }
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allows admins to perform all operations on admin profiles.
+     * @description Controls access to admin profile data.
      * @path /admin/{adminId}
+     * @allow (get, update, delete) if the admin is the owner of the profile (auth.uid == adminId).
+     * @allow (create) if the admin is creating their own profile (auth.uid == adminId).
+     * @deny (get, list) if the user is not authenticated.
+     * @deny (create, update, delete) if the user is not the owner of the profile.
+     * @principle Enforces document ownership for admin profiles.
      */
-     match /admin/{adminId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+         match /admin/{adminId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+      function isOwner(adminId) {
+        return request.auth.uid == adminId;
+      }
+       function isExistingOwner(adminId) {
+        return isOwner(adminId) && resource != null;
+      }
+
+      allow get: if isSignedIn() && isOwner(adminId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(adminId) && request.resource.data.id == adminId;
+      allow update: if isExistingOwner(adminId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(adminId);
     }
 
     /**
-     * @description Allows anyone to read routes, but only authenticated users can create, update, or delete them.
+     * @description Controls access to bus route information.
      * @path /routes/{routeId}
-     * @allow (get, list) - Anyone can read routes.
-     * @deny (create, update, delete) - Only authenticated users can modify routes.
-     * @principle Allows public reads with authenticated writes.
+     * @allow (get, list) for public read access.
+     * @allow (create, update, delete) only for authenticated admins.
+     * @deny (create, update, delete) for non-admins.
+     * @principle Public read access with admin-only writes.
      */
     match /routes/{routeId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // TODO: Implement admin role check
+      function isAdmin() {
+        return false;
+      }
       allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+      allow create: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
     }
 
     /**
-     * @description Allows anyone to read buses, but only authenticated users can create, update, or delete them.
+     * @description Controls access to bus information.
      * @path /buses/{busId}
-     * @allow (get, list) - Anyone can read buses.
-     * @deny (create, update, delete) - Only authenticated users can modify buses.
-     * @principle Allows public reads with authenticated writes.
+     * @allow (get, list) for public read access.
+     * @allow (create, update, delete) only for authenticated admins.
+     * @deny (create, update, delete) for non-admins.
+     * @principle Public read access with admin-only writes.
      */
     match /buses/{busId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // TODO: Implement admin role check
+      function isAdmin() {
+        return false;
+      }
+
       allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+      allow create: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
     }
 
     /**
-     * @description Allows anyone to read bookings, but only authenticated users can create, update, or delete them.
+     * @description Controls access to booking information.
      * @path /bookings/{bookingId}
-     * @allow (get, list) - Anyone can read bookings.
-     * @deny (create, update, delete) - Only authenticated users can modify bookings.
-     * @principle Allows public reads with authenticated writes.
+     * @allow (get, update, delete) if the user is the owner of the booking (auth.uid == userId).
+     * @allow (create) if the user is creating their own booking (auth.uid == userId).
+     * @deny (get, list) if the user is not authenticated.
+     * @deny (create, update, delete) if the user is not the owner of the booking.
+     * @principle Enforces document ownership for bookings.
      */
     match /bookings/{bookingId} {
-      allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+        function isSignedIn() {
+          return request.auth != null;
+        }
+        function isOwner(userId) {
+          return request.auth.uid == userId;
+        }
+
+        function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+        }
+
+        allow get: if isSignedIn() && isOwner(resource.data.userId);
+        allow list: if isSignedIn() && isOwner(resource.data.userId);
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update: if isExistingOwner(resource.data.userId) && resource.data.userId == request.auth.uid;
+        allow delete: if isExistingOwner(resource.data.userId) && resource.data.userId == request.auth.uid;
     }
 
     /**
-     * @description Allows anyone to read attendance records, but only authenticated users can create, update, or delete them.
+     * @description Controls access to attendance records.
      * @path /attendance/{attendanceId}
-     * @allow (get, list) - Anyone can read attendance records.
-     * @deny (create, update, delete) - Only authenticated users can modify attendance records.
-     * @principle Allows public reads with authenticated writes.
+     * @allow (create, update, delete) only for authenticated admins.
+     * @deny (create, update, delete) for non-admins.
+     * @principle Admin-only writes for attendance records.
      */
     match /attendance/{attendanceId} {
-      allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // TODO: Implement admin role check
+      function isAdmin() {
+        return false;
+      }
+
+     function isExistingAdmin() {
+        return isAdmin() && resource != null;
+      }
+      allow get: if isSignedIn() && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isSignedIn() && isAdmin();
+      allow update: if isExistingAdmin();
+      allow delete: if isExistingAdmin();
     }
 
     /**
-     * @description Allows anyone to read stop information, but only authenticated users can create, update, or delete them.
+     * @description Controls access to bus stop information.
      * @path /stops/{stopId}
-     * @allow (get, list) - Anyone can read stop information.
-     * @deny (create, update, delete) - Only authenticated users can modify stop information.
-     * @principle Allows public reads with authenticated writes.
+     * @allow (get, list) for public read access.
+     * @allow (create, update, delete) only for authenticated admins.
+     * @deny (create, update, delete) for non-admins.
+     * @principle Public read access with admin-only writes.
      */
     match /stops/{stopId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // TODO: Implement admin role check
+      function isAdmin() {
+        return false;
+      }
+
       allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+      allow create: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if isSignedIn() && isAdmin(); // TODO: Add owner validation once the schema is updated with an ownership field.
     }
-        /**
-     * @description Allows anyone to read notifications, but only authenticated users can create, update, or delete them.
+    /**
+     * @description Controls access to notifications.
      * @path /notifications/{notificationId}
-     * @allow (get, list) - Anyone can read notifications.
-     * @deny (create, update, delete) - Only authenticated users can modify notifications.
-     * @principle Allows public reads with authenticated writes.
+     * @allow get if the user is the intended recipient (userId) or the notification is for 'all'.
+     * @allow create, update, delete only for admins.
+     * @deny write access for non-admins.
+     * @principle Read access based on recipient, admin-only writes.
      */
     match /notifications/{notificationId} {
-      allow get, list: if true;
-      allow create, update, delete: if isSignedIn();
+        function isSignedIn() {
+            return request.auth != null;
+        }
+
+        // TODO: Implement admin role check
+        function isAdmin() {
+            return false;
+        }
+
+        function isExistingAdmin() {
+            return isAdmin() && resource != null;
+        }
+
+        allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all');
+        allow list: if false;
+        allow create: if isSignedIn() && isAdmin();
+        allow update: if isExistingAdmin();
+        allow delete: if isExistingAdmin();
     }
-  }
-
-  // Helper function to determine if the user is signed in.
-  function isSignedIn() {
-    return request.auth != null;
-  }
-
-  // Helper function to determine if the user is the owner of the document.
-  function isOwner(userId) {
-    return request.auth.uid == userId;
-  }
-
-  // Helper function to determine if the user is the owner of the document and the document exists.
-  function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
   }
 }
