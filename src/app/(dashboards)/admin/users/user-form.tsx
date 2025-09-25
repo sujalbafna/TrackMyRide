@@ -36,6 +36,9 @@ export const userSchema = z.object({
   year: z.coerce.number().optional(),
   busId: z.string().optional(),
   stopId: z.string().optional(),
+  // Faculty specific
+  employeeCode: z.string().optional(),
+  designation: z.string().optional(),
 });
 
 interface UserFormProps {
@@ -57,6 +60,7 @@ export function UserForm({
   const userType = watch('userType');
   const isRegistering = buttonText.toLowerCase() === 'register';
   const isStudent = userType === 'student';
+  const isFaculty = userType === 'faculty';
   const isEditing = !isRegistering;
 
   return (
@@ -214,6 +218,80 @@ export function UserForm({
             />
           </>
         )}
+
+        {isFaculty && (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="employeeCode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Employee Code</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., F-1234" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="department"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Department</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Computer Science" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+             <FormField
+                control={form.control}
+                name="designation"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Designation</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., HOD, Professor" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            <FormField
+              control={form.control}
+              name="stopId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Preferred Pickup Stop</FormLabel>
+                  <FormControl>
+                     {/* This should be a dropdown of available stops */}
+                    <Input placeholder="Select a stop" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="busId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bus ID (Allocated by Admin)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Bus not yet assigned" {...field} disabled />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>
+        )}
+
 
         <FormField
           control={form.control}

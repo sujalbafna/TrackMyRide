@@ -9,4 +9,14 @@ export type UserProfile = {
   emergencyContactName?: string;
   emergencyContactNumber?: string;
   stopId?: string;
+  // Student specific
+  rollNumber?: string;
+  department?: string;
+  year?: number;
+  busId?: string;
+  // Faculty specific
+  employeeCode?: string;
+  designation?: string;
 };
+
+    

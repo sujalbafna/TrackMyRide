@@ -49,20 +49,28 @@
           "description": "Reference to Stop. (Relationship: UserProfile 1:N Stop)"
         },
         "rollNumber": {
-            "type": "string",
-            "description": "The student's roll number or ID."
+          "type": "string",
+          "description": "The student's roll number or ID."
         },
         "department": {
-            "type": "string",
-            "description": "The student's course or department."
+          "type": "string",
+          "description": "The user's department (student or faculty)."
         },
         "year": {
-            "type": "number",
-            "description": "The student's year of study."
+          "type": "number",
+          "description": "The student's year of study."
         },
         "busId": {
-            "type": "string",
-            "description": "The ID of the bus allocated to the student."
+          "type": "string",
+          "description": "The ID of the bus allocated to the user."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "The faculty's employee code or ID."
+        },
+        "designation": {
+          "type": "string",
+          "description": "The faculty's designation (e.g., Lecturer, HOD)."
         }
       },
       "required": [
