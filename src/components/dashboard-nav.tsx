@@ -1,0 +1,127 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Bell,
+  Book,
+  Bus,
+  ChevronLeft,
+  ClipboardCheck,
+  Gauge,
+  LineChart,
+  Map,
+  MapPin,
+  MessageSquare,
+  Milestone,
+  PlayCircle,
+  Siren,
+  User,
+  Users,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+
+const navItems = {
+  admin: [
+    { href: "/admin", icon: Gauge, label: "Dashboard" },
+    { href: "/admin/users", icon: Users, label: "Users" },
+    { href: "/admin/buses", icon: Bus, label: "Buses" },
+    { href: "/admin/routes", icon: Milestone, label: "Routes" },
+    { href: "/admin/reports", icon: ClipboardCheck, label: "Reports" },
+    { href: "/admin/notifications", icon: Bell, label: "Notifications" },
+    { href: "/admin/safety", icon: Siren, label: "Safety Alerts" },
+    { href: "/admin/analytics", icon: LineChart, label: "Analytics" },
+  ],
+  student: [
+    { href: "/student", icon: Map, label: "Live Tracking" },
+    { href: "/student/booking", icon: Book, label: "Seat Booking" },
+    { href: "/student/stops", icon: MapPin, label: "My Stop" },
+    { href: "/student/profile", icon: User, label: "Profile" },
+    { href: "/student/sos", icon: Siren, label: "Emergency SOS" },
+  ],
+  faculty: [
+    { href: "/faculty", icon: Map, label: "Live Tracking" },
+    { href: "/faculty/booking", icon: Book, label: "Seat Booking" },
+    { href: "/faculty/attendance", icon: ClipboardCheck, label: "Attendance" },
+    { href: "/faculty/reports", icon: LineChart, label: "Reports" },
+    { href: "/faculty/communication", icon: MessageSquare, label: "Announcements" },
+    { href: "/faculty/profile", icon: User, label: "Profile" },
+  ],
+  driver: [
+    { href: "/driver", icon: Gauge, label: "Dashboard" },
+    { href: "/driver/passengers", icon: Users, label: "Passengers" },
+    { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
+    { href: "/driver/profile", icon: User, label: "Profile" },
+    { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
+  ],
+};
+
+const UserMenu = () => {
+    const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+    return (
+        <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
+            <div className="flex items-center gap-2">
+                <Avatar className="size-8">
+                    <AvatarImage src={userAvatar?.imageUrl} alt="User" data-ai-hint={userAvatar?.imageHint} />
+                    <AvatarFallback>U</AvatarFallback>
+                </Avatar>
+                <span className="text-sm font-medium">User Name</span>
+            </div>
+            <Link href="/">
+                <Button variant="ghost" size="icon" className="size-8">
+                    <ChevronLeft />
+                </Button>
+            </Link>
+        </div>
+    );
+}
+
+export function DashboardNav() {
+  const pathname = usePathname();
+  const currentRole = pathname.split('/')[1] as keyof typeof navItems;
+  const items = navItems[currentRole] || [];
+
+  return (
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2">
+            <Bus className="size-7 text-primary" />
+            <h1 className="text-lg font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">Track My Ride</h1>
+        </div>
+        <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarMenu>
+          {items.map((item) => (
+            <SidebarMenuItem key={item.label}>
+              <Link href={item.href} passHref>
+                <SidebarMenuButton
+                  isActive={pathname === item.href}
+                  tooltip={{ children: item.label, side: "right" }}
+                >
+                  <item.icon />
+                  <span>{item.label}</span>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter>
+        <UserMenu />
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
