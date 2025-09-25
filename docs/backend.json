@@ -1,0 +1,486 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user profile in the Track My Ride application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "userType": {
+          "type": "string",
+          "description": "The type of user: student, faculty, driver, or admin.",
+          "format": "string"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "The phone number of the user."
+        },
+        "address": {
+          "type": "string",
+          "description": "The address of the user."
+        },
+        "emergencyContactName": {
+          "type": "string",
+          "description": "Name of the emergency contact for the user."
+        },
+        "emergencyContactNumber": {
+          "type": "string",
+          "description": "Phone number of the emergency contact for the user."
+        },
+        "stopId": {
+          "type": "string",
+          "description": "Reference to Stop. (Relationship: UserProfile 1:N Stop)"
+        }
+      },
+      "required": [
+        "id",
+        "userType",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "BusRoute": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "BusRoute",
+      "type": "object",
+      "description": "Represents a bus route with its stops and schedule.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the bus route."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the bus route."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the bus route."
+        },
+        "busId": {
+          "type": "string",
+          "description": "Reference to Bus. (Relationship: BusRoute 1:N Bus)"
+        },
+        "stopIds": {
+          "type": "array",
+          "description": "References to Stops. (Relationship: BusRoute 1:N Stop)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "schedule": {
+          "type": "string",
+          "description": "The schedule for the bus route (e.g., JSON string or a reference to a Schedule entity)."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Bus": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Bus",
+      "type": "object",
+      "description": "Represents a bus with its information and current location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the bus."
+        },
+        "licensePlate": {
+          "type": "string",
+          "description": "The license plate number of the bus."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "The seating capacity of the bus."
+        },
+        "driverId": {
+          "type": "string",
+          "description": "Reference to UserProfile (Driver). (Relationship: UserProfile 1:N Bus)"
+        },
+        "currentLatitude": {
+          "type": "number",
+          "description": "The current latitude coordinate of the bus."
+        },
+        "currentLongitude": {
+          "type": "number",
+          "description": "The current longitude coordinate of the bus."
+        }
+      },
+      "required": [
+        "id",
+        "licensePlate",
+        "capacity"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a seat booking made by a student or faculty.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: Booking 1:N UserProfile)"
+        },
+        "busRouteId": {
+          "type": "string",
+          "description": "Reference to BusRoute. (Relationship: Booking 1:N BusRoute)"
+        },
+        "bookingDate": {
+          "type": "string",
+          "description": "The date for which the booking is made.",
+          "format": "date-time"
+        },
+        "seatNumber": {
+          "type": "number",
+          "description": "The seat number reserved for the booking."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the booking (e.g., booked, cancelled, confirmed)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "busRouteId",
+        "bookingDate",
+        "seatNumber"
+      ]
+    },
+    "Attendance": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Attendance",
+      "type": "object",
+      "description": "Represents the attendance record of a student on a specific bus route.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the attendance record."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile (Student). (Relationship: Attendance 1:N UserProfile)"
+        },
+        "busRouteId": {
+          "type": "string",
+          "description": "Reference to BusRoute. (Relationship: Attendance 1:N BusRoute)"
+        },
+        "attendanceDate": {
+          "type": "string",
+          "description": "The date for which the attendance is recorded.",
+          "format": "date-time"
+        },
+        "isPresent": {
+          "type": "boolean",
+          "description": "Indicates whether the student was present on the bus route."
+        },
+        "markedBy": {
+          "type": "string",
+          "description": "Reference to UserProfile (Faculty/Driver) who marked the attendance. (Relationship: Attendance 1:N UserProfile)"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "busRouteId",
+        "attendanceDate",
+        "isPresent"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Represents a notification sent to a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the notification."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: Notification 1:N UserProfile)"
+        },
+        "message": {
+          "type": "string",
+          "description": "The content of the notification message."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of notification (e.g., arrival alert, delay alert, booking confirmation)."
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "The date and time when the notification was sent.",
+          "format": "date-time"
+        },
+        "isRead": {
+          "type": "boolean",
+          "description": "Indicates whether the user has read the notification."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "message",
+        "type",
+        "sentAt"
+      ]
+    },
+    "EmergencyAlert": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmergencyAlert",
+      "type": "object",
+      "description": "Represents an emergency SOS alert sent by a student or driver.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the emergency alert."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: EmergencyAlert 1:N UserProfile)"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The latitude coordinate of the emergency location."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The longitude coordinate of the emergency location."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when the emergency alert was sent.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the emergency alert (e.g., sent, acknowledged, resolved)."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "latitude",
+        "longitude",
+        "timestamp"
+      ]
+    },
+    "Stop": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Stop",
+      "type": "object",
+      "description": "Represents a bus stop.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the bus stop."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the bus stop."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The latitude coordinate of the bus stop."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The longitude coordinate of the bus stop."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "latitude",
+        "longitude"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile data. Path-based ownership ensures only the user can access their own profile. Includes params for userId to define ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bus_routes/{busRouteId}",
+        "definition": {
+          "entityName": "BusRoute",
+          "schema": {
+            "$ref": "#/backend/entities/BusRoute"
+          },
+          "description": "Stores information about bus routes.  Includes params for busRouteId.",
+          "params": [
+            {
+              "name": "busRouteId",
+              "description": "The unique identifier of the bus route."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/buses/{busId}",
+        "definition": {
+          "entityName": "Bus",
+          "schema": {
+            "$ref": "#/backend/entities/Bus"
+          },
+          "description": "Stores information about buses. Includes params for busId.",
+          "params": [
+            {
+              "name": "busId",
+              "description": "The unique identifier of the bus."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores booking information. Includes params for bookingId.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier of the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/attendances/{attendanceId}",
+        "definition": {
+          "entityName": "Attendance",
+          "schema": {
+            "$ref": "#/backend/entities/Attendance"
+          },
+          "description": "Stores attendance records. Includes params for attendanceId.",
+          "params": [
+            {
+              "name": "attendanceId",
+              "description": "The unique identifier of the attendance record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "Stores notifications for each user.  Notifications are nested under user for easy retrieval. Includes params for userId and notificationId.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            },
+            {
+              "name": "notificationId",
+              "description": "The unique identifier of the notification."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/emergency_alerts/{emergencyAlertId}",
+        "definition": {
+          "entityName": "EmergencyAlert",
+          "schema": {
+            "$ref": "#/backend/entities/EmergencyAlert"
+          },
+          "description": "Stores emergency alerts. Includes params for emergencyAlertId.",
+          "params": [
+            {
+              "name": "emergencyAlertId",
+              "description": "The unique identifier of the emergency alert."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stops/{stopId}",
+        "definition": {
+          "entityName": "Stop",
+          "schema": {
+            "$ref": "#/backend/entities/Stop"
+          },
+          "description": "Stores bus stop information. Includes params for stopId.",
+          "params": [
+            {
+              "name": "stopId",
+              "description": "The unique identifier of the stop."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "roles_admin",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Documents in this collection represent users with 'admin' roles. The existence of a document for a given user ID grants admin privileges. Existence over Content",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the 'Track My Ride' application, focusing on security, scalability, and ease of debugging. It adheres to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters). Authorization independence is achieved through denormalization. For example, user profiles contain all the necessary information for determining access rights, avoiding the need for complex `get()` calls in security rules. Structural segregation is used to maintain a homogeneous security posture, ensuring that each collection has a clear and consistent set of access rules. The design incorporates Access Modeling using path-based ownership and membership maps where appropriate, ensuring consistent patterns for authorization. User-owned data is stored under `/users/{userId}`. Collaborative data employs membership maps for managing access. Global roles are managed using existence checks in dedicated collections. This structure supports secure `list` operations by clearly defining ownership and access rights at each level. Finally, the design prioritizes data clarity and predictability by using explicit state modeling with a dedicated `status` field and enforcing semantic naming conventions."
+  }
+}

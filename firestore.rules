@@ -1,0 +1,177 @@
+/**
+ * @fileOverview Firestore Security Rules for Track My Ride application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes strict authorization based on user roles and path-based ownership.
+ * It leverages denormalization to avoid complex `get()` calls and ensure efficient security checks.
+ * The rules are designed for clarity, maintainability, and scalability.
+ *
+ * Data Structure:
+ * - User profiles are stored under `/users/{userId}`, ensuring that each user can only access their own profile data.
+ * - Notifications are nested under `/users/{userId}/notifications/{notificationId}` for easy retrieval and private access.
+ * - Bus routes, buses, bookings, attendances, emergency alerts, and stops are stored in top-level collections (`/bus_routes/{busRouteId}`, etc.).
+ * - Admin roles are managed using a dedicated collection `/roles_admin/{userId}` where the *existence* of a document grants admin privileges.
+ *
+ * Key Security Decisions:
+ * - User listing is generally disallowed to protect user privacy.
+ * - The `roles_admin` collection uses existence checks for authorization, simplifying the rules and improving performance.
+ * - Data validation is minimized in the prototyping phase to allow for flexible data shapes.
+ *
+ * Denormalization for Authorization:
+ * - User profile data includes the necessary information to determine access rights, avoiding the need for complex `get()` calls.
+ * - The `roles_admin` collection allows for quick admin role checks without querying user profile data.
+ *
+ * Structural Segregation:
+ * - User-owned data (profiles, notifications) is stored under `/users/{userId}` to enforce strict ownership.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Grants access to user profile data based on path-based ownership.
+     * @path /users/{userId}
+     * @allow (create) - User with ID 'user_abc' can create their profile at /users/user_abc if authenticated as 'user_abc'.
+     * @allow (get, update, delete) - User with ID 'user_abc' can get, update, and delete their profile at /users/user_abc if authenticated as 'user_abc'.
+     * @deny (create) - User with ID 'user_xyz' cannot create a profile at /users/user_abc.
+     * @deny (get, update, delete) - User with ID 'user_xyz' cannot get, update or delete the profile at /users/user_abc.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId} {
+      // Helper function to check if the requesting user is the owner of the document.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the requesting user is the owner of the existing document.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // Disallowing user listing for privacy.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id; // Enforce immutability of userId.
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows read access to bus route information for all users, and restricts write access.
+     * @path /bus_routes/{busRouteId}
+     * @allow (get, list) - Any user can read bus route information.
+     * @deny (create, update, delete) - No user can create, update, or delete bus route information without specific authorization (TODO: implement admin role).
+     * @principle Public read, restricted write access.
+     */
+    match /bus_routes/{busRouteId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Allows read access to bus information for all users, and restricts write access.
+     * @path /buses/{busId}
+     * @allow (get, list) - Any user can read bus information.
+     * @deny (create, update, delete) - No user can create, update, or delete bus information without specific authorization (TODO: implement admin role).
+     * @principle Public read, restricted write access.
+     */
+    match /buses/{busId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Allows read access to booking information for all users, and restricts write access.
+     * @path /bookings/{bookingId}
+     * @allow (get, list) - Any user can read booking information.
+     * @deny (create, update, delete) - No user can create, update, or delete booking information without specific authorization (TODO: implement access control logic).
+     * @principle Public read, restricted write access.
+     */
+    match /bookings/{bookingId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Allows read access to attendance records for all users, and restricts write access.
+     * @path /attendances/{attendanceId}
+     * @allow (get, list) - Any user can read attendance records.
+     * @deny (create, update, delete) - No user can create, update, or delete attendance records without specific authorization (TODO: implement access control logic).
+     * @principle Public read, restricted write access.
+     */
+    match /attendances/{attendanceId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Grants access to user-specific notifications based on path-based ownership.
+     * @path /users/{userId}/notifications/{notificationId}
+     * @allow (create) - User with ID 'user_abc' can create a notification at /users/user_abc/notifications/notification_1 if authenticated as 'user_abc'.
+     * @allow (get, update, delete) - User with ID 'user_abc' can get, update, and delete their notification at /users/user_abc/notifications/notification_1 if authenticated as 'user_abc'.
+     * @deny (create) - User with ID 'user_xyz' cannot create a notification at /users/user_abc/notifications/notification_1.
+     * @deny (get, update, delete) - User with ID 'user_xyz' cannot get, update or delete the notification at /users/user_abc/notifications/notification_1.
+     * @principle Enforces document ownership for writes within a user's data tree.
+     */
+    match /users/{userId}/notifications/{notificationId} {
+       // Helper function to check if the requesting user is the owner of the notifications.
+      function isOwner(userId) {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      // Helper function to check if the requesting user is the owner of the existing notifications.
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows read access to emergency alerts for all users, and restricts write access.
+     * @path /emergency_alerts/{emergencyAlertId}
+     * @allow (get, list) - Any user can read emergency alert information.
+     * @deny (create, update, delete) - No user can create, update, or delete emergency alert information without specific authorization (TODO: implement access control logic).
+     * @principle Public read, restricted write access.
+     */
+    match /emergency_alerts/{emergencyAlertId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Allows read access to bus stop information for all users, and restricts write access.
+     * @path /stops/{stopId}
+     * @allow (get, list) - Any user can read bus stop information.
+     * @deny (create, update, delete) - No user can create, update, or delete bus stop information without specific authorization (TODO: implement access control logic).
+     * @principle Public read, restricted write access.
+     */
+    match /stops/{stopId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description Grants admin privileges based on the existence of a document in this collection.
+     * @path /roles_admin/{userId}
+     * @allow (get) - Any authenticated user can check if a user has admin privileges.
+     * @allow (create, update, delete) - Only an existing admin can grant or revoke admin privileges.
+     * @principle Database-Based Access Control (DBAC) - Existence implies authority.
+     */
+    match /roles_admin/{userId} {
+      // Helper function to check if the requesting user is an admin.
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      allow get: if request.auth != null;
+      allow list: if false; // Listing of admins is not permitted.
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+  }
+}
