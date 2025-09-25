@@ -110,14 +110,6 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   };
 
   const handleSignUp = async (values: z.infer<typeof formSchema>) => {
-    if(role === 'admin') {
-        toast({
-            variant: 'destructive',
-            title: 'Admin Registration Disabled',
-            description: 'Admin users can only be added by another admin.',
-        });
-        return;
-    }
     setIsLoading(true);
     try {
        if (!auth || !firestore) {
@@ -186,11 +178,9 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
           <Button onClick={form.handleSubmit(handleSignIn)} type="button" disabled={isLoading} className="w-full">
             {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign In'}
           </Button>
-          {role !== 'default' && (
-            <Button onClick={form.handleSubmit(handleSignUp)} type="button" variant="outline" disabled={isLoading} className="w-full">
-              {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign Up'}
-            </Button>
-           )}
+          <Button onClick={form.handleSubmit(handleSignUp)} type="button" variant="outline" disabled={isLoading} className="w-full">
+            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign Up'}
+          </Button>
         </div>
       </form>
     </Form>
