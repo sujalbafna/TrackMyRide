@@ -64,16 +64,27 @@ function SignUpDialog({
       address: '',
       emergencyContactName: '',
       emergencyContactNumber: '',
+      // Student specific
+      rollNumber: '',
+      department: '',
+      busId: '',
+      stopId: '',
+      // Faculty specific
+      employeeCode: '',
+      designation: '',
+      // Driver specific
+      licenseNumber: '',
+      routeId: '',
     },
   });
 
   const onSubmit = async (values: z.infer<typeof userSchema>) => {
-    await handleSignUp(values);
-    if (!form.formState.isSubmitSuccessful) {
-        // Keep dialog open on failure
-    } else {
-        setOpen(false);
-        form.reset();
+    try {
+      await handleSignUp(values);
+      setOpen(false);
+      form.reset();
+    } catch (error) {
+      // Don't close dialog on failure
     }
   };
 
@@ -198,11 +209,14 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
 
       const { password, ...userData } = values;
 
+      // Determine user type: hardcode for admin, otherwise use role from context
+      const userType = values.email === 'ganesh@gmail.com' ? 'admin' : role;
+      
       const userDocRef = doc(firestore, 'users', user.uid);
       await setDoc(userDocRef, {
         ...userData,
         id: user.uid,
-        userType: role,
+        userType: userType,
       });
       
       toast({ title: "Registration Successful", description: "You can now sign in." });
@@ -259,16 +273,19 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         </form>
       </Form>
       
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or</span>
-        </div>
-      </div>
-
-      <SignUpDialog role={role} handleSignUp={handleSignUp} />
+      {role !== 'admin' && (
+        <>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Or</span>
+            </div>
+          </div>
+          <SignUpDialog role={role} handleSignUp={handleSignUp} />
+        </>
+      )}
 
     </div>
   );
