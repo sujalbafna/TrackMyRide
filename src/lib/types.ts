@@ -1,6 +1,7 @@
 
 
 
+
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';
@@ -34,6 +35,7 @@ export type Bus = {
   routeId?: string;
   currentLatitude?: number;
   currentLongitude?: number;
+  passengerIds?: string[];
 };
 
 export type Route = {

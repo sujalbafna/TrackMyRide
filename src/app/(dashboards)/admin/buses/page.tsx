@@ -13,7 +13,7 @@ import { columns } from './columns';
 import { Loader2 } from 'lucide-react';
 import { AddBusDialog } from './add-bus-dialog';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { UserProfile } from '@/lib/types';
 
 export default function Page() {
@@ -27,11 +27,14 @@ export default function Page() {
   );
   const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
   
-  const driversQuery = useMemoFirebase(
-    () => (firestore ? query(collection(firestore, 'users'), where('userType', '==', 'driver')) : null),
+  const usersQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'users') : null),
     [firestore]
   );
-  const { data: drivers, isLoading: driversLoading } = useCollection<UserProfile>(driversQuery);
+  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
+
+  const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
+  const passengers = useMemo(() => users?.filter(u => u.userType === 'student' || u.userType === 'faculty') || [], [users]);
 
 
   useEffect(() => {
@@ -48,7 +51,7 @@ export default function Page() {
     );
   }
   
-  const isLoading = busesLoading || driversLoading || isUserLoading;
+  const isLoading = busesLoading || usersLoading || isUserLoading;
 
   return (
     <SidebarInset>
@@ -56,17 +59,17 @@ export default function Page() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Bus Management"
-            description="Add, edit, remove buses, and assign them to drivers."
+            description="Add, edit, remove buses, and assign them to drivers and passengers."
           />
           <div className="flex justify-end mb-4">
-            <AddBusDialog drivers={drivers || []} />
+            <AddBusDialog drivers={drivers} passengers={passengers} />
           </div>
           {isLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
           ) : (
-            <BusTable columns={columns(drivers || [])} data={buses || []} />
+            <BusTable columns={columns(drivers)} data={buses || []} />
           )}
         </div>
       </main>

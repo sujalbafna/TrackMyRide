@@ -14,39 +14,66 @@ import {
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { BusForm, busSchema } from './bus-form';
 import { useFirestore } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Bus, UserProfile } from '@/lib/types';
+import { Bus, UserProfile, WithId } from '@/lib/types';
 import { Pencil } from 'lucide-react';
 
 interface UpdateBusDialogProps {
-  bus: Bus;
+  bus: WithId<Bus>;
   drivers: UserProfile[];
+  passengers: UserProfile[];
 }
 
-export function UpdateBusDialog({ bus, drivers }: UpdateBusDialogProps) {
+export function UpdateBusDialog({ bus, drivers, passengers }: UpdateBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof busSchema>>({
     resolver: zodResolver(busSchema),
-    defaultValues: bus,
+    defaultValues: {
+        ...bus,
+        passengerIds: bus.passengerIds || [],
+    },
   });
 
   const onSubmit = async (values: z.infer<typeof busSchema>) => {
+    if (!firestore) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Firestore not available' });
+        return;
+    }
+    
     try {
-      if (!firestore) {
-        throw new Error('Firestore not available');
-      }
+      const batch = writeBatch(firestore);
       const busDocRef = doc(firestore, 'buses', bus.id);
-      
+
       const dataToUpdate: Partial<Bus> = { ...values };
       if (values.driverId === 'unassigned') {
         dataToUpdate.driverId = '';
       }
+      batch.set(busDocRef, dataToUpdate, { merge: true });
 
-      await setDoc(busDocRef, dataToUpdate, { merge: true });
+      const originalPassengers = bus.passengerIds || [];
+      const newPassengers = values.passengerIds || [];
+      
+      const-passengersToRemove = originalPassengers.filter(id => !newPassengers.includes(id));
+      const-passengersToAdd = newPassengers.filter(id => !originalPassengers.includes(id));
+
+      // Remove busId from passengers who were unassigned
+      passengersToRemove.forEach(passengerId => {
+        const userRef = doc(firestore, 'users', passengerId);
+        batch.update(userRef, { busId: '' });
+      });
+
+      // Add busId to newly assigned passengers
+      passengersToAdd.forEach(passengerId => {
+        const userRef = doc(firestore, 'users', passengerId);
+        batch.update(userRef, { busId: bus.id });
+      });
+
+      await batch.commit();
+      
       toast({
         title: 'Success',
         description: 'Bus has been updated successfully.',
@@ -70,11 +97,11 @@ export function UpdateBusDialog({ bus, drivers }: UpdateBusDialogProps) {
           Edit
         </DropdownMenuItem>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Bus Details</DialogTitle>
         </DialogHeader>
-        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} buttonText="Save Changes" />
+        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} passengers={passengers} buttonText="Save Changes" />
       </DialogContent>
     </Dialog>
   );

@@ -15,16 +15,17 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { BusForm, busSchema } from './bus-form';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 
 
 interface AddBusDialogProps {
   drivers: UserProfile[];
+  passengers: UserProfile[];
 }
 
-export function AddBusDialog({ drivers }: AddBusDialogProps) {
+export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -35,17 +36,30 @@ export function AddBusDialog({ drivers }: AddBusDialogProps) {
       licensePlate: '',
       capacity: 40,
       driverId: undefined,
+      passengerIds: [],
     },
   });
 
   const onSubmit = async (values: z.infer<typeof busSchema>) => {
+    if (!firestore) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Firestore not available' });
+        return;
+    }
     try {
-      if (!firestore) {
-        throw new Error('Firestore not available');
-      }
+      const batch = writeBatch(firestore);
       
-      const busesCollectionRef = collection(firestore, 'buses');
-      await addDoc(busesCollectionRef, values);
+      const busRef = doc(collection(firestore, 'buses'));
+      batch.set(busRef, { ...values, id: busRef.id });
+
+      // Update busId for each assigned passenger
+      if (values.passengerIds) {
+        values.passengerIds.forEach(passengerId => {
+            const userRef = doc(firestore, 'users', passengerId);
+            batch.update(userRef, { busId: busRef.id });
+        });
+      }
+
+      await batch.commit();
 
       toast({
         title: 'Success',
@@ -71,11 +85,11 @@ export function AddBusDialog({ drivers }: AddBusDialogProps) {
           Add Bus
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add New Bus</DialogTitle>
         </DialogHeader>
-        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} buttonText="Add Bus" />
+        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} passengers={passengers} buttonText="Add Bus" />
       </DialogContent>
     </Dialog>
   );

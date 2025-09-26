@@ -1,5 +1,5 @@
 'use client';
-import { UseFormReturn } from 'react-hook-form';
+import { Controller, UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import {
   Form,
@@ -14,17 +14,21 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MultiSelectCombobox, ComboboxOption } from '@/components/ui/multi-select-combobox';
+import { useMemo } from 'react';
 
 export const busSchema = z.object({
   licensePlate: z.string().min(1, 'License plate is required'),
   capacity: z.coerce.number().min(1, 'Capacity must be at least 1'),
   driverId: z.string().optional(),
+  passengerIds: z.array(z.string()).optional(),
 });
 
 interface BusFormProps {
   form: UseFormReturn<z.infer<typeof busSchema>>;
   onSubmit: (values: z.infer<typeof busSchema>) => void;
   drivers: UserProfile[];
+  passengers: UserProfile[];
   buttonText?: string;
 }
 
@@ -32,11 +36,19 @@ export function BusForm({
   form,
   onSubmit,
   drivers,
+  passengers,
   buttonText = 'Submit',
 }: BusFormProps) {
   const {
     formState: { isSubmitting },
   } = form;
+  
+  const passengerOptions = useMemo<ComboboxOption[]>(() => 
+    passengers.map(p => ({
+        value: p.id,
+        label: `${p.firstName} ${p.lastName} (${p.email})`
+    })), [passengers]);
+
 
   return (
     <Form {...form}>
@@ -92,6 +104,22 @@ export function BusForm({
             </FormItem>
           )}
         />
+         <FormField
+            control={form.control}
+            name="passengerIds"
+            render={({ field }) => (
+                <FormItem>
+                    <FormLabel>Assign Passengers</FormLabel>
+                    <MultiSelectCombobox
+                        options={passengerOptions}
+                        selected={field.value || []}
+                        onChange={field.onChange}
+                        placeholder="Select students or faculty..."
+                    />
+                    <FormMessage />
+                </FormItem>
+            )}
+            />
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {buttonText}
