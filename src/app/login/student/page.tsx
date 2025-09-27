@@ -5,26 +5,46 @@ import { LoginPageForm } from '../login-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { Bus, User } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { UserProfile } from '@/lib/types';
+import { collection, query, where } from 'firebase/firestore';
 
 export default function StudentLoginPage() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading: isAuthLoading } = useUser();
+  const firestore = useFirestore();
+  const [shouldRender, setShouldRender] = useState(false);
+
+  const userProfileQuery = useMemoFirebase(
+    () => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null),
+    [user, firestore]
+  );
+  const { data: userProfileData, isLoading: isProfileLoading } = useCollection<UserProfile>(userProfileQuery);
+  const userProfile = userProfileData?.[0];
 
   useEffect(() => {
-    if (!isUserLoading && user) {
-      // If user is logged in, redirect them to their dashboard.
-      // This assumes a user profile fetch is not needed here, 
-      // as the dashboard itself will handle role verification.
-      router.push('/student');
+    if (isAuthLoading || (user && isProfileLoading)) {
+      setShouldRender(false);
+      return;
     }
-  }, [isUserLoading, user, router]);
 
-  if (isUserLoading || user) {
-    // Show a loader while checking auth state or redirecting
+    if (user && userProfile) {
+      if (userProfile.userType === 'student') {
+        router.push('/student');
+      } else {
+        // If a non-student is logged in, send them to their own dashboard
+        router.push(`/${userProfile.userType}`);
+      }
+    } else {
+      // No user is logged in, render the login page
+      setShouldRender(true);
+    }
+  }, [isAuthLoading, isProfileLoading, user, userProfile, router]);
+
+  if (!shouldRender) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -55,4 +75,3 @@ export default function StudentLoginPage() {
     </main>
   );
 }
-

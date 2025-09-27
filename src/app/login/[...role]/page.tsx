@@ -36,30 +36,26 @@ export default function LoginPage() {
   const userProfile = userProfileData?.[0];
 
   useEffect(() => {
-    // If the role in the URL is invalid, redirect to the main role selection page.
     if (!role || !roleDetails[role]) {
       router.push('/login');
       return;
     }
 
-    // If we're still waiting for auth or profile data, don't render anything yet.
     if (isAuthLoading || (user && isProfileLoading)) {
       setShouldRender(false);
       return;
     }
     
-    // If a user is logged in, we have their profile, and it has a valid role.
     if (user && userProfile?.userType) {
-      // Always redirect the user to THEIR OWN dashboard, regardless of the login page they are trying to visit.
+      // If a user is logged in, ALWAYS redirect them to their own correct dashboard.
       const userDashboard = roleDetails[userProfile.userType]?.dashboard;
       if (userDashboard) {
         router.push(userDashboard);
       } else {
-        // Fallback for an unknown role - just show the login form for the current URL's role.
-         setShouldRender(true);
+        setShouldRender(true);
       }
     } else {
-      // No user is logged in, so show the login form for the requested role.
+      // No user is logged in, show the login form for the requested role.
       setShouldRender(true);
     }
   }, [isAuthLoading, isProfileLoading, user, userProfile, role, router]);
@@ -72,7 +68,6 @@ export default function LoginPage() {
     );
   }
   
-  // This check is needed for type safety and to handle invalid roles client-side
   if (!role || !roleDetails[role]) {
      return (
          <div className="flex min-h-screen items-center justify-center">
@@ -106,4 +101,3 @@ export default function LoginPage() {
     </main>
   );
 }
-
