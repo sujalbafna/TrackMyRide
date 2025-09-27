@@ -1,9 +1,11 @@
+
 'use client';
 
 import {
   useCollection,
   useFirestore,
   useMemoFirebase,
+  useUser,
 } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -15,24 +17,25 @@ import { RouteList } from './route-list';
 
 export default function RouteManagementPage() {
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
 
   const { data: routes, isLoading: routesLoading } = useCollection<WithId<Route>>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
   
   const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'stops') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
 
   const { data: drivers, isLoading: driversLoading } = useCollection<WithId<UserProfile>>(
-    useMemoFirebase(() => (firestore ? query(collection(firestore, 'users'), where('userType', '==', 'driver')) : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? query(collection(firestore, 'users'), where('userType', '==', 'driver')) : null), [firestore, user, isUserLoading])
   );
   
   const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
 
-  const isLoading = routesLoading || driversLoading || busesLoading || stopsLoading;
+  const isLoading = routesLoading || driversLoading || busesLoading || stopsLoading || isUserLoading;
 
   return (
     <SidebarInset>

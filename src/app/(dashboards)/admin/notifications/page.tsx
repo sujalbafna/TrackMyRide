@@ -53,16 +53,16 @@ const notificationSchema = z.object({
 });
 
 export default function NotificationPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const { data: allUsers, isLoading: usersLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
   );
   
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
-    useMemoFirebase(() => (firestore ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore, user, isUserLoading])
   );
 
   const form = useForm<z.infer<typeof notificationSchema>>({
@@ -132,7 +132,7 @@ export default function NotificationPage() {
   }
   
   const sentNotifications = notifications?.filter(n => n.userId === 'all');
-  const isLoading = usersLoading;
+  const isLoading = usersLoading || isUserLoading;
 
   return (
     <SidebarInset>

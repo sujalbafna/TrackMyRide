@@ -23,8 +23,8 @@ export default function Page() {
   const { user, isUserLoading } = useUser();
 
   const usersRef = useMemoFirebase(
-    () => (firestore && user ? collection(firestore, 'users') : null),
-    [firestore, user]
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null),
+    [firestore, user, isUserLoading]
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersRef);
 

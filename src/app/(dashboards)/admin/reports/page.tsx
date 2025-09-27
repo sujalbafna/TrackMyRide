@@ -65,14 +65,15 @@ a.setAttribute('download', `${filename}.csv`);
 
 export default function ReportsPage() {
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
 
   const { data: bookings, isLoading: bookingsLoading } = useCollection<Booking>(
     useMemoFirebase(
       () =>
-        firestore
+        firestore && user && !isUserLoading
           ? query(collection(firestore, 'bookings'), orderBy('bookingDate', 'desc'))
           : null,
-      [firestore]
+      [firestore, user, isUserLoading]
     )
   );
 
@@ -80,19 +81,19 @@ export default function ReportsPage() {
     useCollection<Attendance>(
       useMemoFirebase(
         () =>
-          firestore
+          firestore && user && !isUserLoading
             ? query(collection(firestore, 'attendance'), orderBy('attendanceDate', 'desc'))
             : null,
-        [firestore]
+        [firestore, user, isUserLoading]
       )
     );
   
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
   );
 
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
 
 
@@ -144,7 +145,7 @@ export default function ReportsPage() {
   }
 
 
-  const isLoading = bookingsLoading || attendanceLoading || usersLoading || routesLoading;
+  const isLoading = bookingsLoading || attendanceLoading || usersLoading || routesLoading || isUserLoading;
 
   return (
     <SidebarInset>

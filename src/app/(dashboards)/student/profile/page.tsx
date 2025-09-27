@@ -60,19 +60,19 @@ const profileUpdateSchema = z.object({
 });
 
 export default function ProfilePage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
   // Fetch user profile
-  const { data: userProfileData, isLoading: isUserLoading } =
+  const { data: userProfileData, isLoading: isProfileLoading } =
     useCollection<UserProfile>(
       useMemoFirebase(
         () =>
-          user
+          user && !isUserLoading
             ? query(collection(firestore, 'users'), where('id', '==', user.uid))
             : null,
-        [user, firestore]
+        [user, isUserLoading, firestore]
       )
     );
   const userProfile = userProfileData?.[0];
@@ -81,19 +81,19 @@ export default function ProfilePage() {
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
     useMemoFirebase(
       () =>
-        userProfile?.routeId
+        userProfile?.routeId && !isUserLoading
           ? query(
               collection(firestore, 'stops'),
               where('routeId', '==', userProfile.routeId)
             )
           : null,
-      [userProfile, firestore]
+      [userProfile, firestore, isUserLoading]
     )
   );
 
   // Fetch user's attendance records
   const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
-    useMemoFirebase(() => (user ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid)) : null), [user, firestore])
+    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid)) : null), [user, firestore, isUserLoading])
   );
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
@@ -134,7 +134,7 @@ export default function ProfilePage() {
     }
   }
   
-  const isLoading = isUserLoading || stopsLoading || attendanceLoading;
+  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading;
 
   const sortedAttendance = attendance?.sort((a,b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime());
 

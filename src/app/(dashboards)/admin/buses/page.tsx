@@ -1,3 +1,4 @@
+
 'use client';
 import {
   useCollection,
@@ -22,14 +23,14 @@ export default function Page() {
   const { user, isUserLoading } = useUser();
 
   const busesRef = useMemoFirebase(
-    () => (firestore && user ? collection(firestore, 'buses') : null),
-    [firestore, user]
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
+    [firestore, user, isUserLoading]
   );
   const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
   
   const usersQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'users') : null),
-    [firestore]
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null),
+    [firestore, user, isUserLoading]
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 

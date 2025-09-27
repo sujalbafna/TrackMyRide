@@ -52,7 +52,7 @@ type MergedBooking = WithId<Booking> & {
 };
 
 export default function AttendancePage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   const todayStr = format(startOfToday(), 'yyyy-MM-dd');
@@ -62,10 +62,10 @@ export default function AttendancePage() {
     useCollection<UserProfile>(
       useMemoFirebase(
         () =>
-          user
+          user && !isUserLoading
             ? query(collection(firestore, 'users'), where('id', '==', user.uid))
             : null,
-        [user, firestore]
+        [user, isUserLoading, firestore]
       )
     );
   const facultyProfile = facultyProfileData?.[0];
@@ -75,13 +75,13 @@ export default function AttendancePage() {
   const { data: routeData, isLoading: routeLoading } = useCollection<Route>(
     useMemoFirebase(
       () =>
-        assignedRouteId
+        assignedRouteId && !isUserLoading
           ? query(
               collection(firestore, 'routes'),
               where('id', '==', assignedRouteId)
             )
           : null,
-      [assignedRouteId, firestore]
+      [assignedRouteId, isUserLoading, firestore]
     )
   );
   const assignedRoute = routeData?.[0];
@@ -89,14 +89,14 @@ export default function AttendancePage() {
   // 3. Get all bookings for the assigned route for today
   const bookingsQuery = useMemoFirebase(
     () =>
-      assignedRouteId
+      assignedRouteId && !isUserLoading
         ? query(
             collection(firestore, 'bookings'),
             where('routeId', '==', assignedRouteId),
             where('bookingDate', '==', todayStr)
           )
         : null,
-    [assignedRouteId, firestore, todayStr]
+    [assignedRouteId, firestore, todayStr, isUserLoading]
   );
   const { data: bookings, isLoading: bookingsLoading } =
     useCollection<Booking>(bookingsQuery);
@@ -104,14 +104,14 @@ export default function AttendancePage() {
   // 4. Get all attendance records for today for this route
   const attendanceQuery = useMemoFirebase(
     () =>
-      assignedRouteId
+      assignedRouteId && !isUserLoading
         ? query(
             collection(firestore, 'attendance'),
             where('routeId', '==', assignedRouteId),
             where('attendanceDate', '==', todayStr)
           )
         : null,
-    [assignedRouteId, firestore, todayStr]
+    [assignedRouteId, firestore, todayStr, isUserLoading]
   );
   const { data: attendance, isLoading: attendanceLoading } =
     useCollection<Attendance>(attendanceQuery);
@@ -125,10 +125,10 @@ export default function AttendancePage() {
     useCollection<UserProfile>(
       useMemoFirebase(
         () =>
-          userIds.length > 0
+          userIds.length > 0 && !isUserLoading
             ? query(collection(firestore, 'users'), where('id', 'in', userIds))
             : null,
-        [userIds, firestore]
+        [userIds, firestore, isUserLoading]
       )
     );
 
@@ -189,6 +189,7 @@ export default function AttendancePage() {
   };
 
   const isLoading =
+    isUserLoading ||
     facultyLoading ||
     routeLoading ||
     bookingsLoading ||

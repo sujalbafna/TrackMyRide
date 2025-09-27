@@ -24,10 +24,10 @@ export default function AdminDashboard() {
 
   const userProfileQuery = useMemoFirebase(
     () =>
-      user
+      user && !isUserLoading
         ? query(collection(firestore, 'users'), where('id', '==', user.uid))
         : null,
-    [user, firestore]
+    [user, isUserLoading, firestore]
   );
   const { data: userProfileData, isLoading: isProfileLoading } =
     useCollection<UserProfile>(userProfileQuery);
@@ -35,15 +35,15 @@ export default function AdminDashboard() {
 
   // Fetch all users
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
   );
    // Fetch all buses
   const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
   // Fetch all routes
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
 
   useEffect(() => {

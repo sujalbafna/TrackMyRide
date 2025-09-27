@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -30,10 +31,10 @@ export default function DriverDashboard() {
 
   const userProfileQuery = useMemoFirebase(
     () =>
-      user
+      user && !isUserLoading
         ? query(collection(firestore, 'users'), where('id', '==', user.uid))
         : null,
-    [user, firestore]
+    [user, isUserLoading, firestore]
   );
   const { data: userProfileData, isLoading: isProfileLoading } =
     useCollection<UserProfile>(userProfileQuery);

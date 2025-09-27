@@ -79,12 +79,12 @@ const bookingSchema = z.object({
 });
 
 export default function BookingPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: userProfileData, isLoading: isUserLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null), [user, firestore])
+  const { data: userProfileData, isLoading: isProfileLoading } = useCollection<UserProfile>(
+    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null), [user, firestore, isUserLoading])
   );
   const userProfile = userProfileData?.[0];
 
@@ -107,21 +107,21 @@ export default function BookingPage() {
   }, [userProfile, form, today]);
 
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'stops') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
   const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
 
   const bookingsQuery = useMemoFirebase(
     () =>
-      user && firestore
+      user && firestore && !isUserLoading
         ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid))
         : null,
-    [user, firestore]
+    [user, firestore, isUserLoading]
   );
 
   const { data: bookings, isLoading: bookingsLoading } = useCollection<WithId<Booking>>(bookingsQuery);
@@ -131,7 +131,7 @@ export default function BookingPage() {
   const routeStops =
     stops?.filter((s) => assignedRoute?.stopOrder?.includes(s.id)) || [];
 
-  async function onSubmit(values: z.infer<typeof bookingSchema>) {
+  async function onSubmit(values: z.infer<typeof bookingSchema>>) {
     if (!user || !userProfile || !assignedRoute || !assignedBus || !firestore) {
       toast({
         variant: 'destructive',
@@ -219,7 +219,7 @@ export default function BookingPage() {
     }
   }
   
-  const isLoading = isUserLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
   
   const sortedBookings = bookings?.sort((a,b) => parseISO(b.bookingDate).getTime() - parseISO(a.bookingDate).getTime());
 

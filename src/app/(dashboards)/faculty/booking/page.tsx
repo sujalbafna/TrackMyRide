@@ -76,16 +76,16 @@ const bookingSchema = z.object({
 });
 
 export default function BookingPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const userProfileQuery = useMemoFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
-    [firestore, user]
+    () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
+    [firestore, user, isUserLoading]
   );
   
-  const { data: userProfile, isLoading: isUserLoading } = useDoc<UserProfile>(userProfileQuery);
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileQuery);
 
   const today = startOfToday();
 
@@ -98,21 +98,21 @@ export default function BookingPage() {
   });
 
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'routes') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'stops') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
   const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
 
   const bookingsQuery = useMemoFirebase(
     () =>
-      user && firestore
+      user && firestore && !isUserLoading
         ? query(collection(firestore, 'bookings'), where('userId', '==', user.uid))
         : null,
-    [user, firestore]
+    [user, firestore, isUserLoading]
   );
 
   const { data: bookings, isLoading: bookingsLoading } = useCollection<Booking>(bookingsQuery);
@@ -218,7 +218,7 @@ export default function BookingPage() {
     }
   }
   
-  const isLoading = isUserLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
 
   return (
     <SidebarInset>
