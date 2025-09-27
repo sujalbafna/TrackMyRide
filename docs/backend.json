@@ -444,7 +444,7 @@
       "description": "Stores user profile data for students, faculty, and drivers.",
        "rules": {
         "read": "request.auth.uid == userId || isAdmin()",
-        "create": "request.auth.uid == userId",
+        "create": "isSignedIn() && request.resource.data.userType == 'student' && request.resource.data.id == request.auth.uid",
         "update": "request.auth.uid == userId || isAdmin()",
         "delete": "isAdmin()"
       }
@@ -456,7 +456,7 @@
       "description": "Stores public user profile data.",
        "rules": {
         "read": "isSignedIn()",
-        "create": "request.auth.uid == userId",
+        "create": "isSignedIn() && request.resource.data.userType == 'student' && request.resource.data.id == request.auth.uid",
         "update": "request.auth.uid == userId || isAdmin()",
         "delete": "isAdmin()"
       }
