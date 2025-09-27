@@ -5,11 +5,11 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, query, setDoc, where, writeBatch, orderBy } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { Attendance, Bus, Route, Stop, UserProfile, WithId } from '@/lib/types';
+import { Attendance, Bus, Route, Stop, UserProfile, WithId, Notification as NotificationType } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Button } from '@/components/ui/button';
@@ -96,8 +96,14 @@ export default function ProfilePage() {
 
   // Fetch user's attendance records
   const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
-    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid)) : null), [user, firestore, isUserLoading])
+    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid), orderBy('attendanceDate', 'desc')) : null), [user, firestore, isUserLoading])
   );
+  
+  // Fetch user's notifications
+  const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
+    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), orderBy('sentAt', 'desc')) : null), [user, isUserLoading, firestore])
+  );
+
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
@@ -152,9 +158,7 @@ export default function ProfilePage() {
     }
   }
   
-  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading || busLoading || routeLoading;
-
-  const sortedAttendance = attendance?.sort((a,b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime());
+  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
     if (!attendance || attendance.length === 0) return 0;
@@ -180,142 +184,181 @@ export default function ProfilePage() {
             </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Update Profile</CardTitle>
-                <CardDescription>
-                  Keep your personal information up to date.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                       <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>First Name</FormLabel>
-                            <FormControl>
-                                <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
+            <div className='space-y-8'>
+                <Card>
+                <CardHeader>
+                    <CardTitle>Update Profile</CardTitle>
+                    <CardDescription>
+                    Keep your personal information up to date.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                        <div className="grid grid-cols-2 gap-4">
                         <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
+                            control={form.control}
+                            name="firstName"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>First Name</FormLabel>
+                                <FormControl>
+                                    <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="lastName"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Last Name</FormLabel>
+                                <FormControl>
+                                    <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4">
                             <FormItem>
-                            <FormLabel>Last Name</FormLabel>
-                            <FormControl>
-                                <Input {...field} />
-                            </FormControl>
-                            <FormMessage />
+                                <FormLabel>Assigned Bus</FormLabel>
+                                <Input value={bus?.licensePlate || 'Not Assigned'} disabled />
                             </FormItem>
-                        )}
-                        />
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormItem>
-                            <FormLabel>Assigned Bus</FormLabel>
-                            <Input value={bus?.licensePlate || 'Not Assigned'} disabled />
-                        </FormItem>
-                         <FormItem>
-                            <FormLabel>Assigned Route</FormLabel>
-                            <Input value={route?.name || 'Not Assigned'} disabled />
-                        </FormItem>
-                    </div>
+                            <FormItem>
+                                <FormLabel>Assigned Route</FormLabel>
+                                <Input value={route?.name || 'Not Assigned'} disabled />
+                            </FormItem>
+                        </div>
 
-                    <FormField
-                      control={form.control}
-                      name="phoneNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone Number</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="address"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Address</FormLabel>
-                          <FormControl>
-                            <Input {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="stopId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>My Pickup Stop</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value}>
+                        <FormField
+                        control={form.control}
+                        name="phoneNumber"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Phone Number</FormLabel>
                             <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select your pickup stop" />
-                              </SelectTrigger>
+                                <Input {...field} />
                             </FormControl>
-                            <SelectContent>
-                              {stops?.map((stop) => (
-                                <SelectItem key={stop.id} value={stop.id}>
-                                  {stop.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                     <div className="grid grid-cols-2 gap-4">
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                         <FormField
-                            control={form.control}
-                            name="emergencyContactName"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Emergency Contact</FormLabel>
-                                <FormControl>
-                                    <Input placeholder="Jane Doe" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                            />
+                        control={form.control}
+                        name="address"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Address</FormLabel>
+                            <FormControl>
+                                <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                         <FormField
-                            control={form.control}
-                            name="emergencyContactNumber"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Emergency Phone</FormLabel>
+                        control={form.control}
+                        name="stopId"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>My Pickup Stop</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl>
-                                    <Input placeholder="(123) 555-0101" {...field} />
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select your pickup stop" />
+                                </SelectTrigger>
                                 </FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                            />
-                    </div>
-                    <Button type="submit" disabled={form.formState.isSubmitting}>
-                      {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Save Changes
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
+                                <SelectContent>
+                                {stops?.map((stop) => (
+                                    <SelectItem key={stop.id} value={stop.id}>
+                                    {stop.name}
+                                    </SelectItem>
+                                ))}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="emergencyContactName"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Emergency Contact</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Jane Doe" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                            <FormField
+                                control={form.control}
+                                name="emergencyContactNumber"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Emergency Phone</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="(123) 555-0101" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                        </div>
+                        <Button type="submit" disabled={form.formState.isSubmitting}>
+                        {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Save Changes
+                        </Button>
+                    </form>
+                    </Form>
+                </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Notifications Inbox</CardTitle>
+                        <CardDescription>A history of all messages and alerts.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead>Message</TableHead>
+                                    <TableHead>Type</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {notifications && notifications.length > 0 ? (
+                                    notifications.map((n) => (
+                                        <TableRow key={n.id}>
+                                            <TableCell>{n.sentAt ? format(n.sentAt.toDate(), 'P p') : 'No date'}</TableCell>
+                                            <TableCell className="max-w-[200px] truncate">{n.message}</TableCell>
+                                            <TableCell>
+                                                <Badge variant={n.type === 'emergency' ? 'destructive' : 'secondary'}>{n.type}</Badge>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
+                                            You have no notifications yet.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+            </div>
 
             <Card>
                 <CardHeader>
@@ -340,8 +383,8 @@ export default function ProfilePage() {
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {sortedAttendance && sortedAttendance.length > 0 ? (
-                            sortedAttendance.map((record) => (
+                        {attendance && attendance.length > 0 ? (
+                            attendance.map((record) => (
                             <TableRow key={record.id}>
                                 <TableCell>{format(parseISO(record.attendanceDate), 'PPP')}</TableCell>
                                 <TableCell>
@@ -369,5 +412,3 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
-
-    

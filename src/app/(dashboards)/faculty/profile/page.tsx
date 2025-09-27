@@ -5,10 +5,10 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
-import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Bus, Route, UserProfile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
@@ -58,7 +58,7 @@ export default function ProfilePage() {
   const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile]));
   
   // Fetch the user's bus
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (route?.busId ? doc(firestore, 'buses', route.busId) : null), [route]));
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile]));
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
@@ -244,5 +244,3 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
-
-    
