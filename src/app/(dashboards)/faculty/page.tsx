@@ -3,9 +3,9 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where } from 'firebase/firestore';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile } from '@/lib/types';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
+import { UserProfile, Route, Bus } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, MessageSquare, Loader2 } from 'lucide-react';
+import { ClipboardCheck, MessageSquare, Loader2, Users, Map as MapIcon } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 
 export default function FacultyDashboard() {
@@ -24,16 +24,22 @@ export default function FacultyDashboard() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  const userProfileQuery = useMemoFirebase(
-    () =>
-      user && !isUserLoading
-        ? query(collection(firestore, 'users'), where('id', '==', user.uid))
-        : null,
-    [user, isUserLoading, firestore]
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+      useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
-  const { data: userProfileData, isLoading: isProfileLoading } =
-    useCollection<UserProfile>(userProfileQuery);
-  const userProfile = userProfileData?.[0];
+
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(
+      useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile])
+  );
+  
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
+      useMemoFirebase(() => (route?.busId ? doc(firestore, 'buses', route.busId) : null), [route])
+  );
+  
+  const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
+      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus])
+  );
+
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -48,7 +54,7 @@ export default function FacultyDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
 
-  const isLoading = isUserLoading || isProfileLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading;
 
   if (isLoading || !userProfile || userProfile.userType !== 'faculty') {
     return (
@@ -63,40 +69,49 @@ export default function FacultyDashboard() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title="Faculty Dashboard"
+            title={`Welcome, ${userProfile.firstName}`}
             description="Manage student attendance and view bus information."
           />
 
-          <div className="grid gap-6 md:grid-cols-2 mb-6">
-            <Card className="flex flex-col">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
+             <Card>
               <CardHeader>
-                <CardTitle>Attendance</CardTitle>
-                <CardDescription>
-                  Mark student attendance for today's trip.
-                </CardDescription>
+                <CardTitle>Assigned Route</CardTitle>
+                <CardDescription>Your designated route</CardDescription>
               </CardHeader>
-              <CardContent className="flex-grow flex items-center justify-center">
-                <ClipboardCheck className="w-16 h-16 text-primary/50" />
-              </CardContent>
               <CardContent>
-                <Link href="/faculty/attendance" passHref>
-                  <Button className="w-full">Go to Attendance</Button>
-                </Link>
+                <p className="text-2xl font-bold">{route?.name || 'Not Assigned'}</p>
               </CardContent>
             </Card>
-            <Card className="flex flex-col">
+             <Card>
               <CardHeader>
-                <CardTitle>Announcements</CardTitle>
-                <CardDescription>
-                  Send messages to students on your bus.
-                </CardDescription>
+                <CardTitle>Assigned Bus</CardTitle>
+                <CardDescription>Your bus license plate</CardDescription>
               </CardHeader>
-              <CardContent className="flex-grow flex items-center justify-center">
-                <MessageSquare className="w-16 h-16 text-primary/50" />
-              </CardContent>
               <CardContent>
-                <Link href="/faculty/communication" passHref>
-                  <Button className="w-full">Send Announcement</Button>
+                <p className="text-2xl font-bold">{bus?.licensePlate || 'N/A'}</p>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Passengers</CardTitle>
+                <Users className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{passengers?.length || 0}</div>
+                <p className="text-xs text-muted-foreground">on your assigned bus</p>
+              </CardContent>
+            </Card>
+             <Card>
+              <CardHeader>
+                <CardTitle>Attendance</CardTitle>
+                <CardDescription>Mark today's attendance</CardDescription>
+              </CardHeader>
+               <CardContent>
+                  <Link href="/faculty/attendance" passHref>
+                    <Button className="w-full">
+                        <ClipboardCheck className="mr-2 h-4 w-4" /> Go to Attendance
+                    </Button>
                 </Link>
               </CardContent>
             </Card>
@@ -111,7 +126,7 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-muted-foreground">Map Placeholder</p>
+                <MapIcon className="w-16 h-16 text-muted-foreground" />
               </div>
             </CardContent>
           </Card>
