@@ -25,7 +25,7 @@ export default function AdminDashboard() {
   const userProfileQuery = useMemoFirebase(
     () =>
       user
-        ? query(collection(firestore, 'admin'), where('id', '==', user.uid))
+        ? query(collection(firestore, 'users'), where('id', '==', user.uid))
         : null,
     [user, firestore]
   );
@@ -36,10 +36,6 @@ export default function AdminDashboard() {
   // Fetch all users
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
-  );
-  // Fetch all admins
-  const { data: admins, isLoading: adminsLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'admin') : null), [firestore])
   );
    // Fetch all buses
   const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
@@ -59,7 +55,7 @@ export default function AdminDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || usersLoading || adminsLoading || busesLoading || routesLoading;
+  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'admin') {
     return (
@@ -69,7 +65,7 @@ export default function AdminDashboard() {
     );
   }
 
-  const totalUsers = (users?.length || 0) + (admins?.length || 0);
+  const totalUsers = users?.length || 0;
 
   return (
     <SidebarInset>

@@ -57,20 +57,10 @@ export default function NotificationPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: usersData, isLoading: usersLoading } = useCollection<UserProfile>(
+  const { data: allUsers, isLoading: usersLoading } = useCollection<UserProfile>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
   );
   
-  const { data: adminsData, isLoading: adminsLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore ? collection(firestore, 'admin') : null), [firestore])
-  );
-  
-  const allUsers = useMemo(() => {
-    const users = usersData || [];
-    const admins = adminsData || [];
-    return [...users, ...admins];
-  }, [usersData, adminsData]);
-
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
     useMemoFirebase(() => (firestore ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore])
   );
@@ -142,7 +132,7 @@ export default function NotificationPage() {
   }
   
   const sentNotifications = notifications?.filter(n => n.userId === 'all');
-  const isLoading = usersLoading || adminsLoading;
+  const isLoading = usersLoading;
 
   return (
     <SidebarInset>
@@ -208,7 +198,7 @@ export default function NotificationPage() {
                     ) : (
                         <Bell className="mr-2 h-4 w-4" />
                     )}
-                    Send to All ({allUsers.length}) Users
+                    Send to All ({allUsers?.length || 0}) Users
                     </Button>
                 </form>
                 </Form>

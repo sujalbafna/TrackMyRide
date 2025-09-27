@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -83,13 +84,12 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
 
       const { password, ...userData } = values;
 
-      // Sanitize data: remove undefined/null/empty string properties
+      // Sanitize data: remove undefined/null properties
       const cleanData = Object.fromEntries(
-        Object.entries(userData).filter(([, value]) => value !== undefined && value !== null && value !== '')
+        Object.entries(userData).filter(([, value]) => value !== undefined && value !== null)
       );
       
-      const collectionName = role === 'admin' ? 'admin' : 'users';
-      const userDocRef = doc(firestore, collectionName, user.uid);
+      const userDocRef = doc(firestore, 'users', user.uid);
 
       await setDoc(userDocRef, {
         ...cleanData,

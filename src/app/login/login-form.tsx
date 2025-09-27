@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -78,8 +79,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       );
       const user = userCredential.user;
       
-      const collectionName = role === 'admin' ? 'admin' : 'users';
-      const userDocRef = doc(firestore, collectionName, user.uid);
+      const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
       if (userDoc.exists()) {
@@ -95,8 +95,16 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
             await auth.signOut();
          }
       } else {
-        // This case handles if a student/faculty etc is trying to login via admin page
-        // Or if the user just doesn't exist in the correct collection.
+        // Fallback for old admins in separate collection
+        if (role === 'admin') {
+            const adminDocRef = doc(firestore, 'admin', user.uid);
+            const adminDoc = await getDoc(adminDocRef);
+             if (adminDoc.exists()) {
+                router.push(dashboardPath);
+                return;
+             }
+        }
+        
         toast({
           variant: 'destructive',
           title: 'Access Denied',
