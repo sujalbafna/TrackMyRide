@@ -440,14 +440,13 @@
     "rules": {
       "functions": [
         "function isSignedIn() { return request.auth != null; }",
-        "function getUserData() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }",
+        "function getUserData(userId) { return get(/databases/$(database)/documents/users/$(userId)).data; }",
         "function isUser(userId) { return isSignedIn() && request.auth.uid == userId; }",
-        "function isAdmin() { return isSignedIn() && getUserData().userType == 'admin'; }",
-        "function isDriver() { return isSignedIn() && getUserData().userType == 'driver'; }",
-        "function isFaculty() { return isSignedIn() && getUserData().userType == 'faculty'; }",
-        "function isStudent() { return isSignedIn() && getUserData().userType == 'student'; }",
-        "function isAssignedToRoute(routeId) { return getUserData().routeId == routeId; }",
-        "function isAssignedToBus(busId) { return getUserData().busId == busId; }"
+        "function getRole(userId) { return getUserData(userId).userType; }",
+        "function isAdmin(userId) { return isSignedIn() && getRole(userId) == 'admin'; }",
+        "function isDriver(userId) { return isSignedIn() && getRole(userId) == 'driver'; }",
+        "function isFaculty(userId) { return isSignedIn() && getRole(userId) == 'faculty'; }",
+        "function isStudent(userId) { return isSignedIn() && getRole(userId) == 'student'; }"
       ]
     },
     "/users/{userId}": {
@@ -456,10 +455,10 @@
       },
       "description": "Stores private user profile data for all roles.",
       "rules": {
-        "read": "isUser(userId) || isAdmin()",
+        "read": "isUser(userId) || isAdmin(request.auth.uid)",
         "create": "request.auth.uid == userId",
-        "update": "isUser(userId) || isAdmin()",
-        "delete": "isAdmin()"
+        "update": "isUser(userId) || isAdmin(request.auth.uid)",
+        "delete": "isAdmin(request.auth.uid)"
       }
     },
     "/publicUsers/{userId}": {
@@ -470,8 +469,8 @@
       "rules": {
         "read": "isSignedIn()",
         "create": "request.auth.uid == userId",
-        "update": "isUser(userId) || isAdmin()",
-        "delete": "isAdmin()"
+        "update": "isUser(userId) || isAdmin(request.auth.uid)",
+        "delete": "isAdmin(request.auth.uid)"
       }
     },
     "/routes/{routeId}": {
@@ -481,7 +480,7 @@
       "description": "Stores information about bus routes.",
       "rules": {
         "read": "isSignedIn()",
-        "write": "isAdmin()"
+        "write": "isAdmin(request.auth.uid)"
       }
     },
     "/buses/{busId}": {
@@ -491,9 +490,9 @@
       "description": "Stores information about buses.",
       "rules": {
         "read": "isSignedIn()",
-        "create": "isAdmin()",
-        "update": "(isDriver() && isAssignedToBus(busId)) || isAdmin()",
-        "delete": "isAdmin()"
+        "create": "isAdmin(request.auth.uid)",
+        "update": "isAdmin(request.auth.uid) || (isDriver(request.auth.uid) && getUserData(request.auth.uid).busId == busId)",
+        "delete": "isAdmin(request.auth.uid)"
       }
     },
     "/bookings/{bookingId}": {
@@ -502,10 +501,10 @@
       },
       "description": "Stores booking information.",
       "rules": {
-        "read": "isUser(resource.data.userId) || (isDriver() && isAssignedToRoute(resource.data.routeId)) || (isFaculty() && isAssignedToRoute(resource.data.routeId)) || isAdmin()",
+        "read": "isUser(resource.data.userId) || isAdmin(request.auth.uid) || (isDriver(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId)",
         "create": "isUser(request.resource.data.userId)",
-        "update": "isUser(resource.data.userId) || isAdmin()",
-        "delete": "isUser(resource.data.userId) || isAdmin()"
+        "update": "isUser(resource.data.userId) || isAdmin(request.auth.uid)",
+        "delete": "isUser(resource.data.userId) || isAdmin(request.auth.uid)"
       }
     },
     "/attendance/{attendanceId}": {
@@ -514,8 +513,8 @@
       },
       "description": "Stores attendance records.",
       "rules": {
-        "read": "isUser(resource.data.userId) || (isFaculty() && isAssignedToRoute(resource.data.routeId)) || isAdmin()",
-        "write": "(isFaculty() && isAssignedToRoute(request.resource.data.routeId)) || isAdmin()"
+        "read": "isUser(resource.data.userId) || isAdmin(request.auth.uid) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId)",
+        "write": "isAdmin(request.auth.uid) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == request.resource.data.routeId)"
       }
     },
     "/stops/{stopId}": {
@@ -525,7 +524,7 @@
       "description": "Stores bus stop information.",
       "rules": {
         "read": "isSignedIn()",
-        "write": "isAdmin()"
+        "write": "isAdmin(request.auth.uid)"
       }
     },
     "/notifications/{notificationId}": {
@@ -534,8 +533,8 @@
       },
       "description": "Stores notifications sent to users.",
       "rules": {
-        "read": "isUser(resource.data.userId) || resource.data.userId == 'all' || isAdmin()",
-        "write": "isAdmin()"
+        "read": "isUser(resource.data.userId) || resource.data.userId == 'all' || isAdmin(request.auth.uid)",
+        "write": "isAdmin(request.auth.uid)"
       }
     },
     "/emergencyAlerts/{alertId}": {
@@ -545,9 +544,9 @@
       "description": "Represents an emergency SOS alert sent by a user.",
       "rules": {
         "create": "isSignedIn()",
-        "read": "isAdmin()",
-        "update": "isAdmin()",
-        "delete": "isAdmin()"
+        "read": "isAdmin(request.auth.uid)",
+        "update": "isAdmin(request.auth.uid)",
+        "delete": "isAdmin(request.auth.uid)"
       }
     }
   }
