@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { collection, doc, query, setDoc, where, writeBatch } from 'firebase/fire
 import { Loader2 } from 'lucide-react';
 
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { Attendance, Stop, UserProfile, WithId } from '@/lib/types';
+import { Attendance, Bus, Route, Stop, UserProfile, WithId } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Button } from '@/components/ui/button';
@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
+import { Progress } from '@/components/ui/progress';
 
 // Schema for the profile update form
 const profileUpdateSchema = z.object({
@@ -71,6 +72,13 @@ export default function ProfilePage() {
   // Fetch user profile
   const { data: userProfile, isLoading: isProfileLoading } =
     useDoc<UserProfile>(userProfileRef);
+    
+  // Fetch the user's bus
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile]));
+
+  // Fetch the user's route
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile]));
+
 
   // Fetch stops for the user's route
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
@@ -144,9 +152,16 @@ export default function ProfilePage() {
     }
   }
   
-  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading;
+  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading || busLoading || routeLoading;
 
   const sortedAttendance = attendance?.sort((a,b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime());
+
+  const attendancePercentage = useMemo(() => {
+    if (!attendance || attendance.length === 0) return 0;
+    const presentCount = attendance.filter(a => a.status === 'Present').length;
+    return Math.round((presentCount / attendance.length) * 100);
+  }, [attendance]);
+
 
   return (
     <SidebarInset>
@@ -203,6 +218,18 @@ export default function ProfilePage() {
                         )}
                         />
                     </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormItem>
+                            <FormLabel>Assigned Bus</FormLabel>
+                            <Input value={bus?.licensePlate || 'Not Assigned'} disabled />
+                        </FormItem>
+                         <FormItem>
+                            <FormLabel>Assigned Route</FormLabel>
+                            <Input value={route?.name || 'Not Assigned'} disabled />
+                        </FormItem>
+                    </div>
+
                     <FormField
                       control={form.control}
                       name="phoneNumber"
@@ -234,8 +261,8 @@ export default function ProfilePage() {
                       name="stopId"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pickup Stop</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormLabel>My Pickup Stop</FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select your pickup stop" />
@@ -292,8 +319,17 @@ export default function ProfilePage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Attendance History</CardTitle>
-                    <CardDescription>Your attendance record for past trips.</CardDescription>
+                    <div className='flex justify-between items-start'>
+                        <div>
+                            <CardTitle>Attendance History</CardTitle>
+                            <CardDescription>Your attendance record for past trips.</CardDescription>
+                        </div>
+                        <div className="text-right">
+                           <p className="text-2xl font-bold">{attendancePercentage}%</p>
+                           <p className="text-sm text-muted-foreground">Overall</p>
+                        </div>
+                    </div>
+                     <Progress value={attendancePercentage} className="w-full mt-2" />
                 </CardHeader>
                 <CardContent>
                     <Table>
