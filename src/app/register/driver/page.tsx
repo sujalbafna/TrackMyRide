@@ -8,15 +8,21 @@ import Link from 'next/link';
 import { Bus, CircleUserRound } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 
-const driverSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  employeeCode: z.string().min(1, 'Driver ID is required'),
-  licenseNumber: z.string().min(1, 'License number is required'),
-  yearsOfExperience: z.coerce.number().min(0, 'Experience cannot be negative'),
+const driverRegisterSchema = userSchema.pick({
+    firstName: true,
+    lastName: true,
+    email: true,
+    password: true,
+    employeeCode: true,
+    licenseNumber: true,
+    yearsOfExperience: true,
+}).required({
+    password: true,
+    employeeCode: true,
+    licenseNumber: true,
+    yearsOfExperience: true,
 });
 
 export default function DriverRegisterPage() {
@@ -37,7 +43,7 @@ export default function DriverRegisterPage() {
         <CardContent>
           <RegisterForm
             role="driver"
-            schema={driverSchema}
+            schema={driverRegisterSchema}
             defaultValues={{
               firstName: '',
               lastName: '',
@@ -45,7 +51,7 @@ export default function DriverRegisterPage() {
               password: '',
               employeeCode: '',
               licenseNumber: '',
-              yearsOfExperience: '',
+              yearsOfExperience: undefined,
             }}
           >
             <FormField

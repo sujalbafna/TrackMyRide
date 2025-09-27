@@ -8,15 +8,21 @@ import Link from 'next/link';
 import { Bus, User } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 
-const studentSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  rollNumber: z.string().min(1, 'Roll number is required'),
-  department: z.string().min(1, 'Department is required'),
-  year: z.coerce.number().min(1, 'Year is required'),
+const studentRegisterSchema = userSchema.pick({
+    firstName: true,
+    lastName: true,
+    email: true,
+    password: true,
+    rollNumber: true,
+    department: true,
+    year: true,
+}).required({
+    password: true,
+    rollNumber: true,
+    department: true,
+    year: true,
 });
 
 export default function StudentRegisterPage() {
@@ -37,7 +43,7 @@ export default function StudentRegisterPage() {
         <CardContent>
           <RegisterForm
             role="student"
-            schema={studentSchema}
+            schema={studentRegisterSchema}
             defaultValues={{
               firstName: '',
               lastName: '',
@@ -45,7 +51,7 @@ export default function StudentRegisterPage() {
               password: '',
               rollNumber: '',
               department: '',
-              year: '',
+              year: undefined,
             }}
           >
             <FormField

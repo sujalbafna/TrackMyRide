@@ -1,3 +1,4 @@
+
 'use client';
 
 import { UseFormReturn } from 'react-hook-form';
@@ -22,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
 export const userSchema = z.object({
+  id: z.string().optional(), // ID is set programmatically
   firstName: z.string().min(1, 'First name is required'),
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Invalid email address'),

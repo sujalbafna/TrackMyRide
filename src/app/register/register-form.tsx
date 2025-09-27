@@ -10,7 +10,6 @@ import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { doc, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { UserProfile } from '@/lib/types';
 import {
   Form,
   FormControl,
@@ -78,20 +77,18 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
 
       const { password, ...userData } = values;
 
-      const userProfileData: Omit<UserProfile, 'id'> = {
-        ...userData,
-        id: user.uid,
-        userType: role,
-      };
-
       const batch = writeBatch(firestore);
       
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, userProfileData);
+      batch.set(userDocRef, {
+        ...userData,
+        id: user.uid, // Explicitly set the ID to match the UID
+        userType: role,
+      });
 
       const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
       batch.set(publicUserDocRef, {
-        id: user.uid,
+        id: user.uid, // Explicitly set the ID to match the UID
         firstName: userData.firstName,
         lastName: userData.lastName,
         userType: role,

@@ -8,15 +8,22 @@ import Link from 'next/link';
 import { Bus, UserCheck } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 
-const facultySchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  employeeCode: z.string().min(1, 'Faculty ID is required'),
-  department: z.string().min(1, 'Department is required'),
-  designation: z.string().min(1, 'Designation is required'),
+
+const facultyRegisterSchema = userSchema.pick({
+    firstName: true,
+    lastName: true,
+    email: true,
+    password: true,
+    employeeCode: true,
+    department: true,
+    designation: true,
+}).required({
+    password: true,
+    employeeCode: true,
+    department: true,
+    designation: true,
 });
 
 export default function FacultyRegisterPage() {
@@ -37,7 +44,7 @@ export default function FacultyRegisterPage() {
         <CardContent>
           <RegisterForm
             role="faculty"
-            schema={facultySchema}
+            schema={facultyRegisterSchema}
             defaultValues={{
               firstName: '',
               lastName: '',
