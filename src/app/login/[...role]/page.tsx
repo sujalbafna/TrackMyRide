@@ -48,15 +48,17 @@ export default function LoginPage() {
     }
 
     if (user && userProfile) {
-      // User is logged in and we have their profile
-      if (userProfile.userType === role || userProfile.userType === 'admin') {
-        router.push(roleDetails[role].dashboard);
+      // User is logged in and we have their profile.
+      // Redirect them to their correct dashboard.
+      const userDashboard = roleDetails[userProfile.userType]?.dashboard;
+      if (userDashboard) {
+        router.push(userDashboard);
       } else {
-        // Logged in, but with the wrong role. Show the login form for the correct role.
+        // If role is unknown, just show the login form for the current page
         setShouldRender(true);
       }
     } else {
-      // No user is logged in
+      // No user is logged in, show the login form.
       setShouldRender(true);
     }
   }, [isAuthLoading, isProfileLoading, user, userProfile, role, router]);
