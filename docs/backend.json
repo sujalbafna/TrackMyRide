@@ -437,15 +437,26 @@
     ]
   },
   "firestore": {
+    "rules": {
+      "functions": [
+        "function isSignedIn() { return request.auth != null; }",
+        "function getUserData(userId) { return get(/databases/$(database)/documents/users/$(userId)).data; }",
+        "function isUser(userId) { return isSignedIn() && request.auth.uid == userId; }",
+        "function isAdmin() { return isSignedIn() && getUserData(request.auth.uid).userType == 'admin'; }",
+        "function isDriver() { return isSignedIn() && getUserData(request.auth.uid).userType == 'driver'; }",
+        "function isAssignedToBus(busId) { return isDriver() && getUserData(request.auth.uid).busId == busId; }",
+        "function isAssignedToRoute(routeId) { return isDriver() && getUserData(request.auth.uid).routeId == routeId; }"
+      ]
+    },
     "/users/{userId}": {
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
       "description": "Stores user profile data for students, faculty, and drivers.",
        "rules": {
-        "read": "request.auth.uid == userId || isAdmin()",
+        "read": "isUser(userId) || isAdmin()",
         "create": "request.auth.uid == userId",
-        "update": "request.auth.uid == userId || isAdmin()",
+        "update": "isUser(userId) || isAdmin()",
         "delete": "isAdmin()"
       }
     },
@@ -457,7 +468,7 @@
        "rules": {
         "read": "isSignedIn()",
         "create": "request.auth.uid == userId",
-        "update": "request.auth.uid == userId || isAdmin()",
+        "update": "isUser(userId) || isAdmin()",
         "delete": "isAdmin()"
       }
     },
@@ -471,19 +482,35 @@
       "schema": {
         "$ref": "#/entities/Route"
       },
-      "description": "Stores information about bus routes."
+      "description": "Stores information about bus routes.",
+      "rules": {
+        "read": "isAssignedToRoute(routeId) || isAdmin()",
+        "write": "isAdmin()"
+      }
     },
     "/buses/{busId}": {
       "schema": {
         "$ref": "#/entities/Bus"
       },
-      "description": "Stores information about buses."
+      "description": "Stores information about buses.",
+      "rules": {
+        "read": "isSignedIn()",
+        "update": "isAssignedToBus(busId) || isAdmin()",
+        "create": "isAdmin()",
+        "delete": "isAdmin()"
+      }
     },
     "/bookings/{bookingId}": {
       "schema": {
         "$ref": "#/entities/Booking"
       },
-      "description": "Stores booking information."
+      "description": "Stores booking information.",
+       "rules": {
+        "read": "isUser(resource.data.userId) || isAssignedToRoute(resource.data.routeId) || isAdmin()",
+        "create": "isUser(request.resource.data.userId)",
+        "update": "isUser(resource.data.userId) || isAdmin()",
+        "delete": "isUser(resource.data.userId) || isAdmin()"
+      }
     },
     "/attendance/{attendanceId}": {
       "schema": {
@@ -495,15 +522,39 @@
       "schema": {
         "$ref": "#/entities/Stop"
       },
-      "description": "Stores bus stop information."
+      "description": "Stores bus stop information.",
+      "rules": {
+        "read": "isSignedIn()",
+        "write": "isAdmin()"
+      }
     },
     "/notifications/{notificationId}": {
         "schema": {
             "$ref": "#/entities/Notification"
         },
-        "description": "Stores notifications sent to users."
+        "description": "Stores notifications sent to users.",
+        "rules": {
+          "read": "isUser(resource.data.userId) || isAdmin()",
+          "create": "isAdmin()",
+          "update": "isAdmin()",
+          "delete": "isAdmin()"
+      }
+    },
+    "/emergencyAlerts/{alertId}": {
+        "schema": {
+            "$ref": "#/entities/EmergencyAlert"
+        },
+        "description": "Represents an emergency SOS alert sent by a student or driver.",
+        "rules": {
+          "create": "isSignedIn()",
+          "read": "isAdmin()",
+          "update": "isAdmin()",
+          "delete": "isAdmin()"
+        }
     }
   }
 }
     
+    
+
     
