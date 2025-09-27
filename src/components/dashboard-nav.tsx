@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
   Book,
@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Gauge,
   LineChart,
+  LogOut,
   Map,
   MapPin,
   MessageSquare,
@@ -32,6 +33,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useAuth } from "@/firebase";
+import { useToast } from "@/hooks/use-toast";
 
 const navItems = {
   admin: [
@@ -71,7 +74,21 @@ const navItems = {
 const UserMenu = () => {
     const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
     const pathname = usePathname();
+    const router = useRouter();
+    const auth = useAuth();
+    const { toast } = useToast();
     const currentRole = pathname.split('/')[1];
+
+    const handleLogout = async () => {
+        try {
+            await auth.signOut();
+            toast({ title: "Logged Out", description: "You have been successfully logged out." });
+            router.push('/');
+        } catch (error) {
+            console.error("Logout error:", error);
+            toast({ variant: 'destructive', title: "Logout Failed", description: "Could not log you out. Please try again." });
+        }
+    };
 
     return (
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
@@ -82,11 +99,10 @@ const UserMenu = () => {
                 </Avatar>
                 <span className="text-sm font-medium capitalize">{currentRole}</span>
             </div>
-            <Link href="/">
-                <Button variant="ghost" size="icon" className="size-8">
-                    <ChevronLeft />
-                </Button>
-            </Link>
+            <Button variant="ghost" size="icon" className="size-8" onClick={handleLogout}>
+                <LogOut />
+                <span className="sr-only">Log Out</span>
+            </Button>
         </div>
     );
 }
