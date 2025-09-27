@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where } from 'firebase/firestore';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile } from '@/lib/types';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { UserProfile, Bus, Route } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -21,6 +21,7 @@ import {
   Siren,
   Milestone,
   Loader2,
+  Bus as BusIcon
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 
@@ -29,16 +30,21 @@ export default function DriverDashboard() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
-  const userProfileQuery = useMemoFirebase(
-    () =>
-      user && !isUserLoading
-        ? query(collection(firestore, 'users'), where('id', '==', user.uid))
-        : null,
-    [user, isUserLoading, firestore]
+ const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+      useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
-  const { data: userProfileData, isLoading: isProfileLoading } =
-    useCollection<UserProfile>(userProfileQuery);
-  const userProfile = userProfileData?.[0];
+
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(
+      useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile])
+  );
+  
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
+      useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile])
+  );
+  
+  const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
+      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus])
+  );
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -53,7 +59,7 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'driver') {
     return (
@@ -68,7 +74,7 @@ export default function DriverDashboard() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title="Driver Dashboard"
+            title={`Welcome, ${userProfile.firstName}`}
             description="Your route and passenger information for today."
           />
 
@@ -76,8 +82,8 @@ export default function DriverDashboard() {
             <div className="lg:col-span-2">
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Route for Today</CardTitle>
-                  <CardDescription>No route assigned</CardDescription>
+                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"}</CardTitle>
+                  <CardDescription>{route?.description || "No description provided."}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
@@ -87,6 +93,19 @@ export default function DriverDashboard() {
               </Card>
             </div>
             <div className="space-y-6">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Assigned Bus</CardTitle>
+                        <CardDescription>Your vehicle for this route.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex items-center gap-4">
+                        <BusIcon className="w-8 h-8 text-primary" />
+                        <div>
+                            <p className='font-bold text-xl'>{bus?.licensePlate || "Not Assigned"}</p>
+                            <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'}</p>
+                        </div>
+                    </CardContent>
+                </Card>
               <Card>
                 <CardHeader>
                   <CardTitle>Route Status</CardTitle>
@@ -96,22 +115,18 @@ export default function DriverDashboard() {
                   <Button variant="outline">
                     <PlayCircle className="mr-2" /> Start Route
                   </Button>
-                  <Button variant="outline">
-                    <Milestone className="mr-2" /> In-Transit
-                  </Button>
-                  <Button variant="outline">Arrived</Button>
                   <Button variant="destructive">Cancel Route</Button>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
                   <CardTitle>Passengers</CardTitle>
-                  <CardDescription>Total passengers for this trip.</CardDescription>
+                  <CardDescription>Total passengers on your bus.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-4">
                     <Users className="w-8 h-8 text-primary" />
-                    <p className="text-3xl font-bold">0 / 0</p>
+                    <p className="text-3xl font-bold">{passengers?.length || 0}</p>
                   </div>
                 </CardContent>
               </Card>
