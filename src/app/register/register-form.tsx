@@ -82,13 +82,13 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
       const userDocRef = doc(firestore, 'users', user.uid);
       batch.set(userDocRef, {
         ...userData,
-        id: user.uid, // Explicitly set the ID to match the UID
+        id: user.uid,
         userType: role,
       });
 
       const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
       batch.set(publicUserDocRef, {
-        id: user.uid, // Explicitly set the ID to match the UID
+        id: user.uid,
         firstName: userData.firstName,
         lastName: userData.lastName,
         userType: role,
@@ -99,7 +99,8 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
       await batch.commit();
       
       toast({ title: "Registration Successful", description: "Please sign in to continue." });
-      await auth.signOut();
+      // Sign the user out immediately after registration
+      await auth.signOut(); 
       router.push(`/login/${role}`);
 
     } catch (error) {

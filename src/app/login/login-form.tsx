@@ -85,12 +85,12 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       if (userDoc.exists() && userDoc.data().userType === role) {
         router.push(dashboardPath);
       } else {
+        await auth.signOut(); // Sign out the user if role doesn't match
         toast({
           variant: 'destructive',
           title: 'Access Denied',
-          description: `You are not registered as a ${role}.`,
+          description: `You do not have permission to access the ${role} dashboard.`,
         });
-        await auth.signOut();
       }
     } catch (error) {
       if (error instanceof FirebaseError) {
