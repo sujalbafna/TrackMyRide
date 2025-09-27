@@ -35,7 +35,6 @@ export function AddUserDialog() {
       email: '',
       userType: 'student',
       password: '',
-      // Initialize other fields to prevent uncontrolled component warnings
       phoneNumber: '',
       address: '',
       emergencyContactName: '',
