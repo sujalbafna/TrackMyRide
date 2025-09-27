@@ -6,9 +6,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { collection, doc, query, setDoc, where } from 'firebase/firestore';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Attendance, Stop, UserProfile, WithId } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
@@ -64,18 +64,13 @@ export default function ProfilePage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
+  const userProfileRef = useMemoFirebase(
+    () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
+    [user, isUserLoading, firestore]
+  );
   // Fetch user profile
-  const { data: userProfileData, isLoading: isProfileLoading } =
-    useCollection<UserProfile>(
-      useMemoFirebase(
-        () =>
-          user && !isUserLoading
-            ? query(collection(firestore, 'users'), where('id', '==', user.uid))
-            : null,
-        [user, isUserLoading, firestore]
-      )
-    );
-  const userProfile = userProfileData?.[0];
+  const { data: userProfile, isLoading: isProfileLoading } =
+    useDoc<UserProfile>(userProfileRef);
 
   // Fetch stops for the user's route
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
@@ -323,3 +318,5 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
+
+    

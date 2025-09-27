@@ -18,7 +18,7 @@ import {
 import { format, startOfToday, parseISO } from 'date-fns';
 import { CalendarIcon, Loader2, XCircle } from 'lucide-react';
 
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import {
   Booking,
   Bus,
@@ -83,10 +83,12 @@ export default function BookingPage() {
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const { data: userProfileData, isLoading: isProfileLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null), [user, firestore, isUserLoading])
+  const userProfileRef = useMemoFirebase(
+    () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
+    [user, isUserLoading, firestore]
   );
-  const userProfile = userProfileData?.[0];
+  const { data: userProfile, isLoading: isProfileLoading } =
+    useDoc<UserProfile>(userProfileRef);
 
   const today = startOfToday();
 
@@ -387,3 +389,5 @@ export default function BookingPage() {
     </SidebarInset>
   );
 }
+
+    
