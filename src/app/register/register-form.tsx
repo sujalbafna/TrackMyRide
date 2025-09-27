@@ -104,7 +104,7 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
         baseData.year = userData.year;
       } else if (role === 'faculty') {
         baseData.employeeCode = userData.employeeCode;
-        base.department = userData.department;
+        baseData.department = userData.department;
         baseData.designation = userData.designation;
       } else if (role === 'driver') {
         baseData.employeeCode = userData.employeeCode;
