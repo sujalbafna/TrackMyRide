@@ -51,11 +51,13 @@ export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
       const busRef = doc(collection(firestore, 'buses'));
       batch.set(busRef, { ...values, id: busRef.id });
 
-      // Update busId for each assigned passenger
+      // Update busId for each assigned passenger in both users and publicUsers collections
       if (values.passengerIds) {
         values.passengerIds.forEach(passengerId => {
             const userRef = doc(firestore, 'users', passengerId);
             batch.update(userRef, { busId: busRef.id });
+            const publicUserRef = doc(firestore, 'publicUsers', passengerId);
+            batch.update(publicUserRef, { busId: busRef.id });
         });
       }
 

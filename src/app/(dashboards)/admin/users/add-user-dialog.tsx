@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { UserForm, userSchema } from './user-form';
 import { useFirestore, useAuth } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
@@ -90,13 +90,29 @@ export function AddUserDialog() {
 
       // Prepare data for Firestore (excluding password)
       const { password, ...userData } = values;
-      const userDocRef = doc(firestore, 'users', user.uid);
       
-      // Save user data to Firestore
-      await setDoc(userDocRef, {
+      // Use a batch to write to both collections
+      const batch = writeBatch(firestore);
+
+      // 1. Save private user data to 'users' collection
+      const userDocRef = doc(firestore, 'users', user.uid);
+      batch.set(userDocRef, {
         ...userData,
         id: user.uid,
       });
+
+      // 2. Save public user data to 'publicUsers' collection
+      const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
+      batch.set(publicUserDocRef, {
+        id: user.uid,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        userType: userData.userType,
+        busId: userData.busId || '',
+        stopId: userData.stopId || '',
+      });
+      
+      await batch.commit();
 
       toast({
         title: 'Success',

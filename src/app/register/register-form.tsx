@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 import { UserForm } from '../(dashboards)/admin/users/user-form';
@@ -88,14 +88,29 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       const cleanData = Object.fromEntries(
         Object.entries(userData).filter(([, value]) => value !== undefined && value !== null)
       );
-      
-      const userDocRef = doc(firestore, 'users', user.uid);
 
-      await setDoc(userDocRef, {
+      const batch = writeBatch(firestore);
+
+      // 1. Set the private user document
+      const userDocRef = doc(firestore, 'users', user.uid);
+      batch.set(userDocRef, {
         ...cleanData,
         userType: role, // Ensure role from URL is used
         id: user.uid,
       });
+
+      // 2. Set the public user document
+      const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
+      batch.set(publicUserDocRef, {
+        id: user.uid,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        userType: role,
+        busId: userData.busId || '',
+        stopId: userData.stopId || '',
+      });
+
+      await batch.commit();
       
       toast({ title: "Registration Successful", description: "Please sign in to continue." });
       await auth.signOut();
@@ -107,7 +122,6 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       } else {
          toast({ variant: 'destructive', title: 'Error', description: (error as Error).message });
       }
-      // Do not re-throw, as it might prevent form state updates, but we need to stop execution.
     }
   };
 

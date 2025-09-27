@@ -57,19 +57,23 @@ export function UpdateBusDialog({ bus, drivers, passengers }: UpdateBusDialogPro
       const originalPassengers = bus.passengerIds || [];
       const newPassengers = values.passengerIds || [];
       
-      const-passengersToRemove = originalPassengers.filter(id => !newPassengers.includes(id));
-      const-passengersToAdd = newPassengers.filter(id => !originalPassengers.includes(id));
+      const passengersToRemove = originalPassengers.filter(id => !newPassengers.includes(id));
+      const passengersToAdd = newPassengers.filter(id => !originalPassengers.includes(id));
 
       // Remove busId from passengers who were unassigned
       passengersToRemove.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
         batch.update(userRef, { busId: '' });
+        const publicUserRef = doc(firestore, 'publicUsers', passengerId);
+        batch.update(publicUserRef, { busId: '' });
       });
 
       // Add busId to newly assigned passengers
       passengersToAdd.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
         batch.update(userRef, { busId: bus.id });
+        const publicUserRef = doc(firestore, 'publicUsers', passengerId);
+        batch.update(publicUserRef, { busId: bus.id });
       });
 
       await batch.commit();
