@@ -99,7 +99,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
       await batch.commit();
       
       toast({ title: "Registration Successful", description: "Please sign in to continue." });
-      // Sign the user out immediately after registration
+      // Sign the user out immediately after registration to force a clean login
       await auth.signOut(); 
       router.push(`/login/${role}`);
 

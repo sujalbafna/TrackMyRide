@@ -6,11 +6,11 @@ import { LoginPageForm } from '../login-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { Bus, User, UserCog, UserCheck, CircleUserRound } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { UserProfile } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 
 const roleDetails: { [key: string]: { icon: React.ReactNode; dashboard: string } } = {
   admin: { icon: <UserCog className="w-12 h-12" />, dashboard: '/admin' },
@@ -26,36 +26,39 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const [shouldRender, setShouldRender] = useState(false);
 
-  const role = Array.isArray(params.role) ? params.role[0] : undefined;
+  const role = Array.isArray(params.role) ? params.role[0] : 'student';
 
-  const userProfileQuery = useMemoFirebase(
-    () => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null),
+  const userProfileRef = useMemoFirebase(
+    () => (user ? doc(firestore, 'users', user.uid) : null),
     [user, firestore]
   );
-  const { data: userProfileData, isLoading: isProfileLoading } = useCollection<UserProfile>(userProfileQuery);
-  const userProfile = userProfileData?.[0];
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   useEffect(() => {
+    // If the role from the URL is invalid, redirect to the main login page.
     if (!role || !roleDetails[role]) {
       router.push('/login');
       return;
     }
 
+    // Wait until both authentication and profile loading are complete.
     if (isAuthLoading || (user && isProfileLoading)) {
       setShouldRender(false);
       return;
     }
     
+    // If a user is logged in and we have their profile:
     if (user && userProfile?.userType) {
-      // If a user is logged in, ALWAYS redirect them to their own correct dashboard.
+      // ALWAYS redirect them to their own correct dashboard, regardless of the URL.
       const userDashboard = roleDetails[userProfile.userType]?.dashboard;
       if (userDashboard) {
         router.push(userDashboard);
       } else {
-        setShouldRender(true);
+        // Fallback if the user type has no defined dashboard (should not happen).
+        setShouldRender(true); 
       }
     } else {
-      // No user is logged in, show the login form for the requested role.
+      // No user is logged in, so show the login form for the requested role.
       setShouldRender(true);
     }
   }, [isAuthLoading, isProfileLoading, user, userProfile, role, router]);
