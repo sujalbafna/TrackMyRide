@@ -82,29 +82,9 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
-      if (userDoc.exists()) {
-         if (userDoc.data().userType === role) {
-            router.push(dashboardPath);
-         } else {
-             // This case handles if an admin is trying to login via student/faculty page etc.
-             toast({
-              variant: 'destructive',
-              title: 'Access Denied',
-              description: `You are not registered as a ${role}.`,
-            });
-            await auth.signOut();
-         }
+      if (userDoc.exists() && userDoc.data().userType === role) {
+        router.push(dashboardPath);
       } else {
-        // Fallback for old admins in separate collection
-        if (role === 'admin') {
-            const adminDocRef = doc(firestore, 'admin', user.uid);
-            const adminDoc = await getDoc(adminDocRef);
-             if (adminDoc.exists()) {
-                router.push(dashboardPath);
-                return;
-             }
-        }
-        
         toast({
           variant: 'destructive',
           title: 'Access Denied',
