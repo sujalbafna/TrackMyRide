@@ -40,13 +40,13 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
       emergencyContactNumber: '',
       rollNumber: '',
       department: '',
-      year: undefined,
+      year: '' as any, // Initialize as empty string
       busId: '',
       stopId: '',
       employeeCode: '',
       designation: '',
       licenseNumber: '',
-      yearsOfExperience: undefined,
+      yearsOfExperience: '' as any, // Initialize as empty string
       routeId: '',
     },
   });
@@ -104,7 +104,7 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
         baseData.year = userData.year;
       } else if (role === 'faculty') {
         baseData.employeeCode = userData.employeeCode;
-        baseData.department = userData.department;
+        base.department = userData.department;
         baseData.designation = userData.designation;
       } else if (role === 'driver') {
         baseData.employeeCode = userData.employeeCode;
