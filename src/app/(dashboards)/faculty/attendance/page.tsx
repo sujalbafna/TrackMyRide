@@ -14,6 +14,7 @@ import {
   addDoc,
   doc,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   Attendance,
@@ -43,7 +44,7 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 
 type MergedBooking = WithId<Booking> & {
@@ -58,42 +59,25 @@ export default function AttendancePage() {
   const todayStr = format(startOfToday(), 'yyyy-MM-dd');
 
   // 1. Get faculty's profile to find their assigned route
-  const { data: facultyProfileData, isLoading: facultyLoading } =
-    useCollection<UserProfile>(
-      useMemoFirebase(
-        () =>
-          user && !isUserLoading
-            ? query(collection(firestore, 'users'), where('id', '==', user.uid))
-            : null,
-        [user, isUserLoading, firestore]
-      )
-    );
-  const facultyProfile = facultyProfileData?.[0];
-  const assignedRouteId = facultyProfile?.routeId;
-
-  // 2. Get the assigned route details
-  const { data: routeData, isLoading: routeLoading } = useCollection<Route>(
-    useMemoFirebase(
-      () =>
-        assignedRouteId && !isUserLoading
-          ? query(
-              collection(firestore, 'routes'),
-              where('id', '==', assignedRouteId)
-            )
-          : null,
-      [assignedRouteId, isUserLoading, firestore]
-    )
+  const { data: facultyProfile, isLoading: facultyLoading } = useDoc<UserProfile>(
+    useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
   );
-  const assignedRoute = routeData?.[0];
+  const assignedRouteId = facultyProfile?.routeId;
+  
+  // 2. Get the assigned route details
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(
+      useMemoFirebase(() => (assignedRouteId ? doc(firestore, 'routes', assignedRouteId) : null), [assignedRouteId])
+  );
 
-  // 3. Get all bookings for the assigned route for today
+  // 3. Get all bookings for the assigned route for today with status 'Booked'
   const bookingsQuery = useMemoFirebase(
     () =>
       assignedRouteId && !isUserLoading
         ? query(
             collection(firestore, 'bookings'),
             where('routeId', '==', assignedRouteId),
-            where('bookingDate', '==', todayStr)
+            where('bookingDate', '==', todayStr),
+            where('status', '==', 'Booked')
           )
         : null,
     [assignedRouteId, firestore, todayStr, isUserLoading]
@@ -118,7 +102,7 @@ export default function AttendancePage() {
 
   // 5. Get profiles for all users who have bookings today
   const userIds = useMemo(
-    () => bookings?.map((b) => b.userId) || [],
+    () => (bookings?.length ? [...new Set(bookings.map((b) => b.userId))] : []),
     [bookings]
   );
   const { data: students, isLoading: studentsLoading } =
@@ -160,18 +144,21 @@ export default function AttendancePage() {
     };
 
     try {
+      const batch = writeBatch(firestore);
+      let attendanceDocRef;
+
       if (booking.attendance) {
         // Update existing record
-        const attendanceDocRef = doc(
-          firestore,
-          'attendance',
-          booking.attendance.id
-        );
-        await setDoc(attendanceDocRef, attendanceRecord, { merge: true });
+        attendanceDocRef = doc(firestore, 'attendance', booking.attendance.id);
+        batch.set(attendanceDocRef, attendanceRecord, { merge: true });
       } else {
         // Create new record
-        await addDoc(collection(firestore, 'attendance'), attendanceRecord);
+        attendanceDocRef = doc(collection(firestore, 'attendance'));
+        batch.set(attendanceDocRef, attendanceRecord);
       }
+      
+      await batch.commit();
+
       toast({
         title: 'Success',
         description: `Marked ${
@@ -202,14 +189,14 @@ export default function AttendancePage() {
         <DashboardHeader
           title="Bus Attendance Management"
           description={`Mark attendance for ${
-            assignedRoute?.name || 'your route'
-          } for ${format(todayStr, 'PPP')}`}
+            route?.name || 'your route'
+          } for ${format(new Date(todayStr), 'PPP')}`}
         />
         <Card>
           <CardHeader>
             <CardTitle>Passenger List</CardTitle>
             <CardDescription>
-              Mark each student as present or absent. Changes are saved automatically.
+              Mark each student as present. Changes are saved automatically.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -223,7 +210,7 @@ export default function AttendancePage() {
               </div>
             ) : mergedBookings.length === 0 ? (
               <div className="text-center text-muted-foreground py-16">
-                No bookings found for your route today.
+                No students have booked a seat on your route for today.
               </div>
             ) : (
               <Table>
