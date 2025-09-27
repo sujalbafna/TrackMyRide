@@ -13,6 +13,7 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
 import { UserForm } from '../(dashboards)/admin/users/user-form';
 import Link from 'next/link';
+import { UserProfile } from '@/lib/types';
 
 interface RegisterPageFormProps {
   role: string;
@@ -84,20 +85,41 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
 
       const { password, ...userData } = values;
 
-      // Sanitize data: remove undefined/null properties
-      const cleanData = Object.fromEntries(
-        Object.entries(userData).filter(([, value]) => value !== undefined && value !== null)
-      );
+      // Create a clean data object with only the relevant fields for the role
+      const baseData: Partial<UserProfile> = {
+        id: user.uid,
+        userType: role as UserProfile['userType'],
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        email: userData.email,
+        phoneNumber: userData.phoneNumber,
+        address: userData.address,
+        emergencyContactName: userData.emergencyContactName,
+        emergencyContactNumber: userData.emergencyContactNumber,
+      };
 
+      if (role === 'student') {
+        baseData.rollNumber = userData.rollNumber;
+        baseData.department = userData.department;
+        baseData.year = userData.year;
+      } else if (role === 'faculty') {
+        baseData.employeeCode = userData.employeeCode;
+        baseData.department = userData.department;
+        baseData.designation = userData.designation;
+      } else if (role === 'driver') {
+        baseData.employeeCode = userData.employeeCode;
+        baseData.licenseNumber = userData.licenseNumber;
+        baseData.yearsOfExperience = userData.yearsOfExperience;
+      } else if (role === 'admin') {
+        baseData.employeeCode = userData.employeeCode;
+        baseData.designation = userData.designation;
+      }
+      
       const batch = writeBatch(firestore);
 
       // 1. Set the private user document
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, {
-        ...cleanData,
-        userType: role, // Ensure role from URL is used
-        id: user.uid,
-      });
+      batch.set(userDocRef, baseData);
 
       // 2. Set the public user document
       const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
@@ -106,8 +128,8 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
         firstName: userData.firstName,
         lastName: userData.lastName,
         userType: role,
-        busId: userData.busId || '',
-        stopId: userData.stopId || '',
+        busId: '', // busId is not assigned on registration
+        stopId: '', // stopId is not assigned on registration
       });
 
       await batch.commit();
