@@ -457,7 +457,7 @@
       "description": "Stores private user profile data for all roles.",
       "rules": {
         "read": "isUser(userId) || isAdmin()",
-        "create": "request.auth.uid == userId && request.resource.data.id == userId",
+        "create": "request.auth.uid == userId",
         "update": "isUser(userId) || isAdmin()",
         "delete": "isAdmin()"
       }
@@ -469,7 +469,7 @@
       "description": "Stores public user profile data, readable by any signed-in user.",
       "rules": {
         "read": "isSignedIn()",
-        "create": "request.auth.uid == userId && request.resource.data.id == userId",
+        "create": "request.auth.uid == userId",
         "update": "isUser(userId) || isAdmin()",
         "delete": "isAdmin()"
       }
