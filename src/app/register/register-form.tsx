@@ -8,48 +8,41 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
-import { doc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { userSchema } from '@/app/(dashboards)/admin/users/user-form';
-import { UserForm } from '../(dashboards)/admin/users/user-form';
-import Link from 'next/link';
 import { UserProfile } from '@/lib/types';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
 
-interface RegisterPageFormProps {
-  role: string;
+interface RegisterFormProps {
+  role: 'student' | 'faculty' | 'driver' | 'admin';
+  schema: z.AnyZodObject;
+  defaultValues: Record<string, any>;
+  children?: React.ReactNode;
 }
 
-export function RegisterPageForm({ role }: RegisterPageFormProps) {
+export function RegisterForm({ role, schema, defaultValues, children }: RegisterFormProps) {
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
 
-  const form = useForm<z.infer<typeof userSchema>>({
-    resolver: zodResolver(userSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      email: '',
-      password: '',
-      userType: role as 'student' | 'faculty' | 'driver' | 'admin',
-      // Initialize other fields to prevent uncontrolled component warnings
-      phoneNumber: '',
-      address: '',
-      emergencyContactName: '',
-      emergencyContactNumber: '',
-      rollNumber: '',
-      department: '',
-      year: '' as any, // Initialize as empty string
-      busId: '',
-      stopId: '',
-      employeeCode: '',
-      designation: '',
-      licenseNumber: '',
-      yearsOfExperience: '' as any, // Initialize as empty string
-      routeId: '',
-    },
+  const form = useForm<z.infer<typeof schema>>({
+    resolver: zodResolver(schema),
+    defaultValues,
   });
+
+  const { formState: { isSubmitting } } = form;
 
   const handleAuthError = (error: FirebaseError) => {
     let title = 'An error occurred';
@@ -70,7 +63,7 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
     toast({ variant: 'destructive', title, description });
   };
 
-  const handleSignUp = async (values: z.infer<typeof userSchema>) => {
+  const handleSignUp = async (values: z.infer<typeof schema>) => {
     try {
       if (!auth || !firestore || !values.password) {
         throw new Error('Firebase not initialized or password missing');
@@ -85,51 +78,25 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
 
       const { password, ...userData } = values;
 
-      // Create a clean data object with only the relevant fields for the role
-      const baseData: Partial<UserProfile> = {
+      const userProfileData: Omit<UserProfile, 'id'> = {
+        ...userData,
         id: user.uid,
-        userType: role as UserProfile['userType'],
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        email: userData.email,
-        phoneNumber: userData.phoneNumber,
-        address: userData.address,
-        emergencyContactName: userData.emergencyContactName,
-        emergencyContactNumber: userData.emergencyContactNumber,
+        userType: role,
       };
 
-      if (role === 'student') {
-        baseData.rollNumber = userData.rollNumber;
-        baseData.department = userData.department;
-        baseData.year = userData.year;
-      } else if (role === 'faculty') {
-        baseData.employeeCode = userData.employeeCode;
-        baseData.department = userData.department;
-        baseData.designation = userData.designation;
-      } else if (role === 'driver') {
-        baseData.employeeCode = userData.employeeCode;
-        baseData.licenseNumber = userData.licenseNumber;
-        baseData.yearsOfExperience = userData.yearsOfExperience;
-      } else if (role === 'admin') {
-        baseData.employeeCode = userData.employeeCode;
-        baseData.designation = userData.designation;
-      }
-      
       const batch = writeBatch(firestore);
-
-      // 1. Set the private user document
+      
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, baseData);
+      batch.set(userDocRef, userProfileData);
 
-      // 2. Set the public user document
       const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
       batch.set(publicUserDocRef, {
         id: user.uid,
         firstName: userData.firstName,
         lastName: userData.lastName,
         userType: role,
-        busId: '', // busId is not assigned on registration
-        stopId: '', // stopId is not assigned on registration
+        busId: '',
+        stopId: '',
       });
 
       await batch.commit();
@@ -149,7 +116,72 @@ export function RegisterPageForm({ role }: RegisterPageFormProps) {
 
   return (
     <div className="space-y-4">
-      <UserForm form={form} onSubmit={handleSignUp} buttonText="Register" />
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSignUp)} className="space-y-4">
+           <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>First Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Last Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Doe" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email</FormLabel>
+                  <FormControl>
+                    <Input placeholder="john.doe@example.com" type="email" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input placeholder="••••••" type="password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            {children}
+
+            <Button type="submit" disabled={isSubmitting} className="w-full">
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Register
+            </Button>
+        </form>
+      </Form>
       <div className="text-center text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link href={`/login/${role}`} className="underline text-primary">
