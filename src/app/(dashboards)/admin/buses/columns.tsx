@@ -30,8 +30,6 @@ const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
         bus.passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
           batch.update(userRef, { busId: '' });
-          const publicUserRef = doc(firestore, 'publicUsers', passengerId);
-          batch.update(publicUserRef, { busId: '' });
         });
       }
 

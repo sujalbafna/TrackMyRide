@@ -92,28 +92,12 @@ export function AddUserDialog() {
       // Prepare data for Firestore (excluding password)
       const { password, ...userData } = values;
       
-      // Use a batch to write to both collections
-      const batch = writeBatch(firestore);
-
-      // 1. Save private user data to 'users' collection
+      // Save private user data to 'users' collection
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, {
+      await setDoc(userDocRef, {
         ...userData,
         id: user.uid,
       });
-
-      // 2. Save public user data to 'publicUsers' collection
-      const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
-      batch.set(publicUserDocRef, {
-        id: user.uid,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        userType: userData.userType,
-        busId: userData.busId || '',
-        stopId: userData.stopId || '',
-      });
-      
-      await batch.commit();
 
       toast({
         title: 'Success',

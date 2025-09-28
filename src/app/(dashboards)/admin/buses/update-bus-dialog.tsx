@@ -74,16 +74,12 @@ export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDi
       passengersToRemove.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
         batch.update(userRef, { busId: '' });
-        const publicUserRef = doc(firestore, 'publicUsers', passengerId);
-        batch.update(publicUserRef, { busId: '' });
       });
 
       // Add busId to newly assigned passengers
       passengersToAdd.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
         batch.update(userRef, { busId: bus.id });
-        const publicUserRef = doc(firestore, 'publicUsers', passengerId);
-        batch.update(publicUserRef, { busId: bus.id });
       });
 
       await batch.commit();

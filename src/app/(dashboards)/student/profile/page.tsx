@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { collection, doc, query, setDoc, where, writeBatch, orderBy } from 'firebase/firestore';
+import { collection, doc, query, setDoc, where, orderBy } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -128,21 +128,8 @@ export default function ProfilePage() {
     if (!firestore || !user) return;
 
     try {
-      const batch = writeBatch(firestore);
-
-      // 1. Update private user profile
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, values, { merge: true });
-
-      // 2. Update public user profile
-      const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
-      batch.set(publicUserDocRef, {
-          firstName: values.firstName,
-          lastName: values.lastName,
-          stopId: values.stopId || '',
-      }, { merge: true });
-
-      await batch.commit();
+      await setDoc(userDocRef, values, { merge: true });
 
       toast({
         title: 'Profile Updated',

@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
-import { doc, writeBatch } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import {
   Form,
@@ -77,27 +77,13 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
 
       const { password, ...userData } = values;
 
-      const batch = writeBatch(firestore);
-      
       const userDocRef = doc(firestore, 'users', user.uid);
-      batch.set(userDocRef, {
+      await setDoc(userDocRef, {
         ...userData,
         id: user.uid,
         userType: role,
       });
 
-      const publicUserDocRef = doc(firestore, 'publicUsers', user.uid);
-      batch.set(publicUserDocRef, {
-        id: user.uid,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        userType: role,
-        busId: '',
-        stopId: '',
-      });
-
-      await batch.commit();
-      
       toast({ title: "Registration Successful", description: "Please sign in to continue." });
       // Sign the user out immediately after registration to force a clean login
       await auth.signOut(); 

@@ -16,7 +16,7 @@ import {
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { UserForm, userSchema } from './user-form';
 import { useFirestore } from '@/firebase';
-import { doc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 import { Pencil } from 'lucide-react';
@@ -44,23 +44,8 @@ export function UpdateUserDialog({ user }: UpdateUserDialogProps) {
         throw new Error('Firestore not available');
       }
       
-      const batch = writeBatch(firestore);
-
-      // 1. Update private user doc
       const userDocRef = doc(firestore, 'users', user.id);
-      batch.set(userDocRef, values, { merge: true });
-
-      // 2. Update public user doc
-      const publicUserDocRef = doc(firestore, 'publicUsers', user.id);
-      batch.set(publicUserDocRef, {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        userType: values.userType,
-        busId: values.busId || '',
-        stopId: values.stopId || '',
-      }, { merge: true });
-
-      await batch.commit();
+      await setDoc(userDocRef, values, { merge: true });
 
       toast({
         title: 'Success',
