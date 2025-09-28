@@ -18,6 +18,7 @@ import {
 import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle, Phone } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { MapView } from '@/components/map-view';
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -37,7 +38,7 @@ export default function StudentDashboard() {
     )
   );
 
-  const { data: stop, isLoading: stopLoading } = useDoc<Stop>(
+  const { data: userStop, isLoading: userStopLoading } = useDoc<Stop>(
     useMemoFirebase(
       () => (userProfile?.stopId && firestore ? doc(firestore, 'stops', userProfile.stopId) : null),
       [userProfile, firestore]
@@ -53,6 +54,13 @@ export default function StudentDashboard() {
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
     useMemoFirebase(() => (bus?.driverId && firestore ? doc(firestore, 'users', bus.driverId) : null), [bus, firestore])
+  );
+  
+  const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
+    useMemoFirebase(
+      () => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null),
+      [route, firestore]
+    )
   );
 
   const notificationsQuery = useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), limit(5)) : null), [user, isUserLoading, firestore]);
@@ -73,7 +81,7 @@ export default function StudentDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || busLoading || stopLoading || routeLoading || driverLoading || notificationsLoading;
+  const isLoading = isUserLoading || isProfileLoading || busLoading || userStopLoading || routeLoading || driverLoading || notificationsLoading || routeStopsLoading;
   
   const sortedNotifications = useMemo(() => {
     if (!notifications) return [];
@@ -89,6 +97,7 @@ export default function StudentDashboard() {
   }
 
   const recentAlert = sortedNotifications?.find(n => n.type === 'emergency' || n.type === 'delay_alert');
+  const routeStatus = route?.status || 'Not Started';
 
   return (
     <SidebarInset>
@@ -112,11 +121,13 @@ export default function StudentDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Your Bus Location</CardTitle>
-                  <CardDescription>No active trip</CardDescription>
+                  <CardDescription>
+                    Status: <span className="font-semibold">{routeStatus}</span>
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                    <p className="text-muted-foreground">Map Placeholder</p>
+                     <MapView stops={routeStops || []} bus={bus || undefined} userStop={userStop || undefined} />
                   </div>
                 </CardContent>
               </Card>
@@ -158,7 +169,7 @@ export default function StudentDashboard() {
                     <MapPin className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Your Stop</p>
-                      <p className="text-lg font-bold">{stop?.name || 'Not Assigned'}</p>
+                      <p className="text-lg font-bold">{userStop?.name || 'Not Assigned'}</p>
                     </div>
                   </div>
                 </CardContent>
