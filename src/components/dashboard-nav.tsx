@@ -54,7 +54,6 @@ const navItems = {
   ],
   faculty: [
     { href: "/faculty", icon: Map, label: "Live Tracking" },
-    { href: "/faculty/booking", icon: ClipboardCheck, label: "Seat Booking" },
     { href: "/faculty/attendance", icon: ClipboardCheck, label: "Attendance" },
     { href: "/faculty/reports", icon: LineChart, label: "Reports" },
     { href: "/faculty/communication", icon: MessageSquare, label: "Announcements" },

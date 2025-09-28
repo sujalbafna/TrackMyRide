@@ -14,10 +14,10 @@ import {
   Timestamp,
   doc,
   writeBatch,
+  getDocs,
 } from 'firebase/firestore';
 import {
   Attendance,
-  Booking,
   Route,
   UserProfile,
   WithId,
@@ -42,12 +42,11 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useRouter } from 'next/navigation';
 
-type MergedBooking = WithId<Booking> & {
-  student?: WithId<UserProfile>;
+type MergedStudent = WithId<UserProfile> & {
   attendance?: WithId<Attendance>;
 };
 
@@ -57,93 +56,80 @@ export default function AttendancePage() {
   const router = useRouter();
   const { toast } = useToast();
   const todayStr = format(startOfToday(), 'yyyy-MM-dd');
+  
+  const [markedAttendance, setMarkedAttendance] = useState<{[key: string]: WithId<Attendance>}>({});
 
-  // 1. Get faculty's profile to find their assigned route
+  // 1. Get faculty's profile to find their assigned route and bus
   const { data: facultyProfile, isLoading: facultyLoading } = useDoc<UserProfile>(
     useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
   );
   const assignedRouteId = facultyProfile?.routeId;
+  const assignedBusId = facultyProfile?.busId;
   
   // 2. Get the assigned route details
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
       useMemoFirebase(() => (assignedRouteId ? doc(firestore, 'routes', assignedRouteId) : null), [assignedRouteId, firestore])
   );
 
-  // 3. Get all bookings for the assigned route for today with status 'Booked'
-  const bookingsQuery = useMemoFirebase(
-    () =>
-      assignedRouteId && !isUserLoading
-        ? query(
-            collection(firestore, 'bookings'),
-            where('routeId', '==', assignedRouteId),
-            where('bookingDate', '==', todayStr),
-            where('status', '==', 'Booked')
-          )
-        : null,
-    [assignedRouteId, firestore, todayStr, isUserLoading]
+  // 3. Get all students assigned to this bus
+  const { data: students, isLoading: studentsLoading } = useCollection<UserProfile>(
+      useMemoFirebase(() => (
+          assignedBusId && firestore ? 
+          query(collection(firestore, 'users'), where('busId', '==', assignedBusId), where('userType', '==', 'student')) 
+          : null
+      ), [assignedBusId, firestore])
   );
-  const { data: bookings, isLoading: bookingsLoading } =
-    useCollection<Booking>(bookingsQuery);
 
-  // 4. Get all attendance records for today for this route
-  const attendanceQuery = useMemoFirebase(
-    () =>
-      assignedRouteId && !isUserLoading
-        ? query(
-            collection(firestore, 'attendance'),
-            where('routeId', '==', assignedRouteId),
-            where('attendanceDate', '==', todayStr)
-          )
-        : null,
-    [assignedRouteId, firestore, todayStr, isUserLoading]
-  );
-  const { data: attendance, isLoading: attendanceLoading } =
-    useCollection<Attendance>(attendanceQuery);
-
-  // 5. Get profiles for all users who have bookings today
-  const userIds = useMemo(
-    () => (bookings?.length ? [...new Set(bookings.map((b) => b.userId))] : []),
-    [bookings]
-  );
-  const { data: students, isLoading: studentsLoading } =
-    useCollection<UserProfile>(
-      useMemoFirebase(
-        () =>
-          userIds.length > 0 && firestore && !isUserLoading
-            ? query(collection(firestore, 'users'), where('id', 'in', userIds))
-            : null,
-        [userIds, firestore, isUserLoading]
-      )
-    );
+  // 4. Fetch today's attendance records for the students on this bus to see who is already marked.
+  useEffect(() => {
+    if (!firestore || !students || students.length === 0) return;
     
+    const studentIds = students.map(s => s.id);
+    const q = query(
+        collection(firestore, 'attendance'),
+        where('routeId', '==', assignedRouteId),
+        where('attendanceDate', '==', todayStr),
+        where('userId', 'in', studentIds)
+    );
+
+    getDocs(q).then(snapshot => {
+        const todaysAttendance: {[key: string]: WithId<Attendance>} = {};
+        snapshot.forEach(doc => {
+            const att = { id: doc.id, ...doc.data() } as WithId<Attendance>;
+            todaysAttendance[att.userId] = att;
+        });
+        setMarkedAttendance(todaysAttendance);
+    });
+  }, [students, firestore, assignedRouteId, todayStr]);
+
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login/faculty');
     }
   }, [isUserLoading, user, router]);
 
-  // 6. Merge all data
-  const mergedBookings = useMemo<MergedBooking[]>(() => {
-    if (!bookings || !students || !attendance) return [];
-    return bookings.map((booking) => ({
-      ...booking,
-      student: students.find((s) => s.id === booking.userId),
-      attendance: attendance.find((a) => a.bookingId === booking.id),
+  // 6. Merge student data with their attendance record for today
+  const mergedStudents = useMemo<MergedStudent[]>(() => {
+    if (!students) return [];
+    return students.map((student) => ({
+      ...student,
+      attendance: markedAttendance[student.id],
     }));
-  }, [bookings, students, attendance]);
+  }, [students, markedAttendance]);
 
   const handleMarkAttendance = async (
-    booking: MergedBooking,
+    student: MergedStudent,
     isPresent: boolean
   ) => {
-    if (!firestore || !user || !facultyProfile) return;
+    if (!firestore || !user || !facultyProfile || !assignedBusId || !assignedRouteId) return;
 
     const attendanceRecord: Omit<Attendance, 'id'> = {
-      userId: booking.userId,
-      bookingId: booking.id,
-      busId: booking.busId,
-      routeId: booking.routeId,
-      attendanceDate: booking.bookingDate,
+      userId: student.id,
+      bookingId: `manual-${todayStr}-${student.id}`, // Create a predictable ID
+      busId: assignedBusId,
+      routeId: assignedRouteId,
+      attendanceDate: todayStr,
       status: isPresent ? 'Present' : 'Absent',
       markedBy: user.uid,
       markedAt: Timestamp.now(),
@@ -153,9 +139,9 @@ export default function AttendancePage() {
       const batch = writeBatch(firestore);
       let attendanceDocRef;
 
-      if (booking.attendance) {
+      if (student.attendance) {
         // Update existing record
-        attendanceDocRef = doc(firestore, 'attendance', booking.attendance.id);
+        attendanceDocRef = doc(firestore, 'attendance', student.attendance.id);
         batch.set(attendanceDocRef, attendanceRecord, { merge: true });
       } else {
         // Create new record
@@ -164,11 +150,16 @@ export default function AttendancePage() {
       }
       
       await batch.commit();
+      
+      // Manually update local state to give instant feedback
+      const newAttendanceRecord = { ...attendanceRecord, id: attendanceDocRef.id };
+      setMarkedAttendance(prev => ({ ...prev, [student.id]: newAttendanceRecord as WithId<Attendance>}));
+
 
       toast({
         title: 'Success',
         description: `Marked ${
-          booking.student?.firstName || 'user'
+          student?.firstName || 'user'
         } as ${isPresent ? 'Present' : 'Absent'}.`,
       });
     } catch (error) {
@@ -185,8 +176,6 @@ export default function AttendancePage() {
     isUserLoading ||
     facultyLoading ||
     routeLoading ||
-    bookingsLoading ||
-    attendanceLoading ||
     studentsLoading;
 
   if (isLoading || !user) {
@@ -214,13 +203,13 @@ export default function AttendancePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {!assignedRouteId ? (
+            {!assignedRouteId || !assignedBusId ? (
               <div className="text-center text-muted-foreground py-16">
-                You have not been assigned a route. Please contact an administrator.
+                You have not been assigned a route or bus. Please contact an administrator.
               </div>
-            ) : mergedBookings.length === 0 ? (
+            ) : mergedStudents.length === 0 ? (
               <div className="text-center text-muted-foreground py-16">
-                No students have booked a seat on your route for today.
+                No students are assigned to your bus route.
               </div>
             ) : (
               <Table>
@@ -228,27 +217,25 @@ export default function AttendancePage() {
                   <TableRow>
                     <TableHead>Student Name</TableHead>
                     <TableHead>Roll Number</TableHead>
-                    <TableHead>Pickup Stop</TableHead>
+                    <TableHead>Department</TableHead>
                     <TableHead className="text-center">Present</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mergedBookings.map((booking) => (
-                    <TableRow key={booking.id}>
+                  {mergedStudents.map((student) => (
+                    <TableRow key={student.id}>
                       <TableCell>
-                        {booking.student
-                          ? `${booking.student.firstName} ${booking.student.lastName}`
-                          : 'Unknown User'}
+                        {student ? `${student.firstName} ${student.lastName}`: 'Unknown User'}
                       </TableCell>
-                      <TableCell>{booking.student?.rollNumber || 'N/A'}</TableCell>
-                      <TableCell>{booking.boarding_stop.stop_name}</TableCell>
+                      <TableCell>{student?.rollNumber || 'N/A'}</TableCell>
+                      <TableCell>{student?.department || 'N/A'}</TableCell>
                       <TableCell className="text-center">
                         <Checkbox
-                          checked={booking.attendance?.status === 'Present'}
+                          checked={student.attendance?.status === 'Present'}
                           onCheckedChange={(checked) =>
-                            handleMarkAttendance(booking, !!checked)
+                            handleMarkAttendance(student, !!checked)
                           }
-                          aria-label={`Mark ${booking.student?.firstName} as present`}
+                          aria-label={`Mark ${student?.firstName} as present`}
                         />
                       </TableCell>
                     </TableRow>
