@@ -35,10 +35,12 @@ export default function Page() {
   const firestore = useFirestore();
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
+  // 1. Fetch the driver's profile first.
   const { data: driverProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
       useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
   
+  // 2. Fetch passengers, but only if driverProfile.busId exists.
   const passengersQuery = useMemoFirebase(
     () =>
       driverProfile?.busId && firestore
@@ -50,7 +52,6 @@ export default function Page() {
         : null,
     [driverProfile, firestore]
   );
-  
   const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(passengersQuery);
 
   useEffect(() => {
@@ -141,7 +142,7 @@ export default function Page() {
                     </Table>
                 ): (
                     <div className="text-center text-muted-foreground py-16">
-                        {isProfileLoading ? <Loader2 className="h-8 w-8 animate-spin text-primary" /> : (driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.')}
+                        {isProfileLoading ? <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" /> : (driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.')}
                     </div>
                 )}
             </CardContent>
