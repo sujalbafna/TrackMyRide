@@ -51,7 +51,7 @@ export default function StudentRegisterPage() {
               password: '',
               rollNumber: '',
               department: '',
-              year: undefined,
+              year: '',
             }}
           >
             <FormField

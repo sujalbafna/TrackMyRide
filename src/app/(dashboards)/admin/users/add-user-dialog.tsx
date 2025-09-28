@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { UserForm, userSchema } from './user-form';
 import { useFirestore, useAuth } from '@/firebase';
-import { doc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
@@ -43,13 +43,13 @@ export function AddUserDialog() {
       emergencyContactNumber: '',
       rollNumber: '',
       department: '',
-      year: undefined,
+      year: '',
       busId: '',
       stopId: '',
       employeeCode: '',
       designation: '',
       licenseNumber: '',
-      yearsOfExperience: undefined,
+      yearsOfExperience: '',
       routeId: '',
     },
   });

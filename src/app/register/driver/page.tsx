@@ -51,7 +51,7 @@ export default function DriverRegisterPage() {
               password: '',
               employeeCode: '',
               licenseNumber: '',
-              yearsOfExperience: undefined,
+              yearsOfExperience: '',
             }}
           >
             <FormField
