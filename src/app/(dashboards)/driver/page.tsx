@@ -25,6 +25,7 @@ import {
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import Link from 'next/link';
 
 export default function DriverDashboard() {
   const router = useRouter();
@@ -162,9 +163,11 @@ export default function DriverDashboard() {
                   <CardTitle>Safety</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Button variant="destructive" className="w-full">
-                    <Siren className="mr-2" /> Send Emergency Alert
-                  </Button>
+                  <Link href="/driver/sos" passHref>
+                    <Button variant="destructive" className="w-full">
+                      <Siren className="mr-2" /> Send Emergency Alert
+                    </Button>
+                  </Link>
                 </CardContent>
               </Card>
             </div>
@@ -174,3 +177,5 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    

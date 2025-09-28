@@ -100,5 +100,18 @@ export type Notification = {
     sentBy: string; // UID of admin
 };
 
+export type SOSAlert = {
+    id: string;
+    userId: string;
+    timestamp: any; // Firestore Timestamp
+    status: 'active' | 'acknowledged' | 'resolved';
+    location?: {
+        latitude: number;
+        longitude: number;
+    };
+    message?: string;
+};
+
 export type WithId<T> = T & { id: string };
 
+    
