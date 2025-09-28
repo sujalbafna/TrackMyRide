@@ -131,7 +131,7 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                <MapView stops={routeStops || []} buses={bus || undefined}/>
+                <MapView stops={routeStops || []} bus={bus || undefined}/>
               </div>
             </CardContent>
           </Card>

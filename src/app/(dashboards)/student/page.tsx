@@ -31,7 +31,7 @@ export default function StudentDashboard() {
   );
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
+  const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(
     useMemoFirebase(
       () => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null),
       [userProfile, firestore]
