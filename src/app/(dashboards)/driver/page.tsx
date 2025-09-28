@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -19,16 +19,19 @@ import {
   PlayCircle,
   Users,
   Siren,
-  Milestone,
   Loader2,
-  Bus as BusIcon
+  Bus as BusIcon,
+  User as UserIcon,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function DriverDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
       useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
@@ -42,8 +45,8 @@ export default function DriverDashboard() {
       useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile])
   );
   
-  const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
-      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus])
+  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
+      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id), where('userType', 'in', ['student', 'faculty'])) : null), [bus])
   );
 
   useEffect(() => {
@@ -79,7 +82,7 @@ export default function DriverDashboard() {
           />
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Your Route for Today: {route?.name || "Not Assigned"}</CardTitle>
@@ -89,6 +92,32 @@ export default function DriverDashboard() {
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
                     <p className="text-muted-foreground">Route Map Placeholder</p>
                   </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Passengers on your bus ({passengers?.length || 0})</CardTitle>
+                  <CardDescription>Students and faculty assigned to this bus route.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {passengers && passengers.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {passengers.map(p => (
+                                <div key={p.id} className="flex items-center gap-3">
+                                    <Avatar>
+                                        <AvatarImage src={userAvatar?.imageUrl} alt={p.firstName} data-ai-hint={userAvatar?.imageHint} />
+                                        <AvatarFallback>{p.firstName?.[0]}{p.lastName?.[0]}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-medium text-sm">{p.firstName} {p.lastName}</p>
+                                        <p className="text-xs text-muted-foreground capitalize">{p.userType}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ): (
+                        <p className="text-muted-foreground text-center py-4">No passengers assigned yet.</p>
+                    )}
                 </CardContent>
               </Card>
             </div>
@@ -120,7 +149,7 @@ export default function DriverDashboard() {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Passengers</CardTitle>
+                  <CardTitle>Total Passengers</CardTitle>
                   <CardDescription>Total passengers on your bus.</CardDescription>
                 </CardHeader>
                 <CardContent>

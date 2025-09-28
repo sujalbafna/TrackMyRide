@@ -15,13 +15,11 @@ export type UserProfile = {
   department?: string;
   year?: number;
   
-  // Student and Faculty can be assigned a stop
+  // Student and Faculty can be assigned a stop and bus
   stopId?: string;
-
-  // All non-admin users can be assigned to a bus
   busId?: string;
 
-  // Faculty & Driver specific
+  // Faculty & Admin & Driver specific
   employeeCode?: string;
   designation?: string;
   
@@ -102,5 +100,3 @@ export type Notification = {
 };
 
 export type WithId<T> = T & { id: string };
-
-    

@@ -294,37 +294,6 @@ export function UserForm({
                 )}
               />
             </div>
-            
-            {isEditing && (
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="busId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Assigned Bus ID</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="routeId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Assigned Route ID</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            )}
           </>
         )}
         
@@ -383,7 +352,7 @@ export function UserForm({
           />
         </div>
 
-        {isEditing && isStudent && (
+        {isEditing && (isStudent || isFaculty) && (
              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -392,7 +361,7 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Bus ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled />
+                        <Input placeholder="Assigned via Bus Mgmt" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -405,7 +374,38 @@ export function UserForm({
                     <FormItem>
                       <FormLabel>Assigned Stop ID</FormLabel>
                       <FormControl>
-                        <Input placeholder="Assigned by admin" {...field} disabled />
+                        <Input placeholder="Assigned via Route Mgmt" {...field} disabled />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+        )}
+
+         {isEditing && isDriver && (
+             <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="busId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Bus ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned via Bus Mgmt" {...field} disabled />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="routeId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Assigned Route ID</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Assigned via Route Mgmt" {...field} disabled />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
