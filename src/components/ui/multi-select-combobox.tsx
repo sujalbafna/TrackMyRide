@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -43,10 +44,14 @@ export function MultiSelectCombobox({
   const [open, setOpen] = React.useState(false);
 
   const handleSelect = (value: string) => {
+    // Find the option by its value to toggle selection
+    const option = options.find((opt) => opt.value === value);
+    if (!option) return;
+
     onChange(
-      selected.includes(value)
-        ? selected.filter((v) => v !== value)
-        : [...selected, value]
+      selected.includes(option.value)
+        ? selected.filter((v) => v !== option.value)
+        : [...selected, option.value]
     );
   };
   
@@ -109,7 +114,7 @@ export function MultiSelectCombobox({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.label}
+                  value={option.value} // Use value for matching
                   onSelect={() => handleSelect(option.value)}
                 >
                   <Check
