@@ -12,9 +12,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc, deleteDoc, writeBatch, collection } from 'firebase/firestore';
+import { doc, deleteDoc, writeBatch, collection, query, where } from 'firebase/firestore';
 import { UpdateBusDialog } from './update-bus-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useMemo } from 'react';
 
 const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
   if (window.confirm('Are you sure you want to delete this bus? This will unassign all passengers and cannot be undone.')) {
@@ -29,6 +30,8 @@ const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
         bus.passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
           batch.update(userRef, { busId: '' });
+          const publicUserRef = doc(firestore, 'publicUsers', passengerId);
+          batch.update(publicUserRef, { busId: '' });
         });
       }
 
@@ -51,21 +54,21 @@ const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
 
 export const columns = (drivers: UserProfile[]): ColumnDef<WithId<Bus>>[] => {
   
-  // We need passenger data here for the update dialog
   const PassengerDataFetcher = ({ row }: { row: any }) => {
     const firestore = useFirestore();
-    const { data: passengers, isLoading } = useCollection<UserProfile>(
+    const { data: users, isLoading } = useCollection<UserProfile>(
         useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore])
     );
     const { toast } = useToast();
     const bus = row.original;
 
-    if (isLoading || !passengers) {
+    const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+    const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
+
+    if (isLoading || !users) {
         return <div className="h-8 w-8" />;
     }
     
-    const passengerUsers = passengers.filter(u => u.userType === 'student' || u.userType === 'faculty');
-
     return (
         <div className="text-right">
           <DropdownMenu>
@@ -76,7 +79,7 @@ export const columns = (drivers: UserProfile[]): ColumnDef<WithId<Bus>>[] => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <UpdateBusDialog bus={bus} drivers={drivers} passengers={passengerUsers} />
+              <UpdateBusDialog bus={bus} drivers={drivers} students={students} faculty={faculty} />
               <DropdownMenuItem
                 onClick={() => handleDelete(firestore, bus, toast)}
                 className="text-destructive"

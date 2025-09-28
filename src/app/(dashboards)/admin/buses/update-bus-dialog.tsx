@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
-import { BusForm, busSchema } from './bus-form';
+import { BusForm, busSchema, BusFormValues } from './bus-form';
 import { useFirestore } from '@/firebase';
 import { doc, setDoc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -23,23 +23,27 @@ import { Pencil } from 'lucide-react';
 interface UpdateBusDialogProps {
   bus: WithId<Bus>;
   drivers: UserProfile[];
-  passengers: UserProfile[];
+  students: UserProfile[];
+  faculty: UserProfile[];
 }
 
-export function UpdateBusDialog({ bus, drivers, passengers }: UpdateBusDialogProps) {
+export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof busSchema>>({
+  const form = useForm<BusFormValues>({
     resolver: zodResolver(busSchema),
     defaultValues: {
-        ...bus,
-        passengerIds: bus.passengerIds || [],
+        busNumber: bus.busNumber,
+        capacity: bus.capacity,
+        driverId: bus.driverId,
+        studentIds: bus.passengerIds?.filter(id => students.some(s => s.id === id)) || [],
+        facultyIds: bus.passengerIds?.filter(id => faculty.some(f => f.id === id)) || [],
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof busSchema>) => {
+  const onSubmit = async (values: BusFormValues) => {
     if (!firestore) {
         toast({ variant: 'destructive', title: 'Error', description: 'Firestore not available' });
         return;
@@ -49,17 +53,21 @@ export function UpdateBusDialog({ bus, drivers, passengers }: UpdateBusDialogPro
       const batch = writeBatch(firestore);
       const busDocRef = doc(firestore, 'buses', bus.id);
 
-      const dataToUpdate: Partial<Bus> = { ...values };
-      if (values.driverId === 'unassigned') {
-        dataToUpdate.driverId = '';
-      }
+      const newPassengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
+
+      const dataToUpdate: Partial<Bus> = { 
+          busNumber: values.busNumber,
+          capacity: values.capacity,
+          driverId: values.driverId === 'unassigned' ? '' : values.driverId,
+          passengerIds: newPassengerIds,
+      };
+      
       batch.set(busDocRef, dataToUpdate, { merge: true });
 
       const originalPassengers = bus.passengerIds || [];
-      const newPassengers = values.passengerIds || [];
       
-      const passengersToRemove = originalPassengers.filter(id => !newPassengers.includes(id));
-      const passengersToAdd = newPassengers.filter(id => !originalPassengers.includes(id));
+      const passengersToRemove = originalPassengers.filter(id => !newPassengerIds.includes(id));
+      const passengersToAdd = newPassengerIds.filter(id => !originalPassengers.includes(id));
 
       // Remove busId from passengers who were unassigned
       passengersToRemove.forEach(passengerId => {
@@ -106,7 +114,7 @@ export function UpdateBusDialog({ bus, drivers, passengers }: UpdateBusDialogPro
         <DialogHeader>
           <DialogTitle>Edit Bus Details</DialogTitle>
         </DialogHeader>
-        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} passengers={passengers} buttonText="Save Changes" />
+        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} students={students} faculty={faculty} buttonText="Save Changes" />
       </DialogContent>
     </Dialog>
   );

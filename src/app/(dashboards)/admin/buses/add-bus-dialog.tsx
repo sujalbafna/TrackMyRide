@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
-import { BusForm, busSchema } from './bus-form';
+import { BusForm, BusFormValues, busSchema } from './bus-form';
 import { useFirestore } from '@/firebase';
 import { collection, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -23,25 +23,27 @@ import { UserProfile } from '@/lib/types';
 
 interface AddBusDialogProps {
   drivers: UserProfile[];
-  passengers: UserProfile[];
+  students: UserProfile[];
+  faculty: UserProfile[];
 }
 
-export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
+export function AddBusDialog({ drivers, students, faculty }: AddBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
 
-  const form = useForm<z.infer<typeof busSchema>>({
+  const form = useForm<BusFormValues>({
     resolver: zodResolver(busSchema),
     defaultValues: {
       busNumber: '',
       capacity: 40,
       driverId: undefined,
-      passengerIds: [],
+      studentIds: [],
+      facultyIds: [],
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof busSchema>) => {
+  const onSubmit = async (values: BusFormValues) => {
     if (!firestore) {
         toast({ variant: 'destructive', title: 'Error', description: 'Firestore not available' });
         return;
@@ -50,17 +52,23 @@ export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
       const batch = writeBatch(firestore);
       
       const busRef = doc(collection(firestore, 'buses'));
-      batch.set(busRef, { ...values, id: busRef.id });
+      const passengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
+      
+      batch.set(busRef, { 
+        busNumber: values.busNumber,
+        capacity: values.capacity,
+        driverId: values.driverId,
+        passengerIds: passengerIds,
+        id: busRef.id 
+      });
 
-      // Update busId for each assigned passenger in both users and publicUsers collections
-      if (values.passengerIds) {
-        values.passengerIds.forEach(passengerId => {
-            const userRef = doc(firestore, 'users', passengerId);
-            batch.update(userRef, { busId: busRef.id });
-            const publicUserRef = doc(firestore, 'publicUsers', passengerId);
-            batch.update(publicUserRef, { busId: busRef.id });
-        });
-      }
+      // Update busId for each assigned passenger
+      passengerIds.forEach(passengerId => {
+          const userRef = doc(firestore, 'users', passengerId);
+          batch.update(userRef, { busId: busRef.id });
+          const publicUserRef = doc(firestore, 'publicUsers', passengerId);
+          batch.update(publicUserRef, { busId: busRef.id });
+      });
 
       await batch.commit();
 
@@ -92,7 +100,7 @@ export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
         <DialogHeader>
           <DialogTitle>Add New Bus</DialogTitle>
         </DialogHeader>
-        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} passengers={passengers} buttonText="Add Bus" />
+        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} students={students} faculty={faculty} buttonText="Add Bus" />
       </DialogContent>
     </Dialog>
   );

@@ -35,7 +35,8 @@ export default function Page() {
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
   const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
-  const passengers = useMemo(() => users?.filter(u => u.userType === 'student' || u.userType === 'faculty') || [], [users]);
+  const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+  const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
 
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function Page() {
             description="Add, edit, remove buses, and assign them to drivers and passengers."
           />
           <div className="flex justify-end mb-4">
-            <AddBusDialog drivers={drivers} passengers={passengers} />
+            <AddBusDialog drivers={drivers} students={students} faculty={faculty} />
           </div>
           {isLoading ? (
             <div className="flex justify-center items-center h-96">
