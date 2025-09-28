@@ -1,4 +1,5 @@
 
+
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';
@@ -100,3 +101,4 @@ export type Notification = {
 };
 
 export type WithId<T> = T & { id: string };
+
