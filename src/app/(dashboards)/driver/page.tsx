@@ -46,7 +46,7 @@ export default function DriverDashboard() {
   );
   
   const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id), where('userType', 'in', ['student', 'faculty'])) : null), [bus])
+      useMemoFirebase(() => (userProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', userProfile.busId), where('userType', 'in', ['student', 'faculty'])) : null), [userProfile])
   );
 
   useEffect(() => {
@@ -177,5 +177,7 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
 
     
