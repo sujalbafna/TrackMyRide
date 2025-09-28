@@ -40,7 +40,7 @@ export default function Page() {
   );
   
   const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (driverProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', driverProfile.busId), where('userType', 'in', ['student', 'faculty'])) : null), [driverProfile])
+      useMemoFirebase(() => (driverProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', driverProfile.busId), where('userType', '==', 'student')) : null), [driverProfile])
   );
 
   useEffect(() => {
@@ -54,10 +54,7 @@ export default function Page() {
   const sortedPassengers = useMemo(() => {
     if (!passengers) return [];
     return passengers.sort((a, b) => {
-        if (a.userType === b.userType) {
-            return (a.firstName || '').localeCompare(b.firstName || '');
-        }
-        return a.userType === 'faculty' ? -1 : 1; // Show faculty first
+        return (a.firstName || '').localeCompare(b.firstName || '');
     })
   }, [passengers])
   
@@ -74,14 +71,14 @@ export default function Page() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title="Passenger List"
-            description="A list of all students and faculty assigned to your bus."
+            title="Student List"
+            description="A list of all students assigned to your bus."
           />
            <Card>
             <CardHeader>
-                <CardTitle>Total Passengers: {passengers?.length || 0}</CardTitle>
+                <CardTitle>Total Students: {passengers?.length || 0}</CardTitle>
                 <CardDescription>
-                Contact information for all assigned passengers.
+                Contact information for all assigned students.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -110,7 +107,7 @@ export default function Page() {
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <Badge variant={p.userType === 'faculty' ? 'secondary' : 'outline'} className='capitalize'>{p.userType}</Badge>
+                                        <Badge variant={'outline'} className='capitalize'>{p.userType}</Badge>
                                     </TableCell>
                                     <TableCell>
                                         {p.phoneNumber ? (
@@ -128,7 +125,7 @@ export default function Page() {
                     </Table>
                 ): (
                     <div className="text-center text-muted-foreground py-16">
-                        {driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.'}
+                        {driverProfile?.busId ? 'No students have been assigned to your bus yet.' : 'You have not been assigned to a bus.'}
                     </div>
                 )}
             </CardContent>
