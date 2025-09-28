@@ -298,20 +298,20 @@ export default function BookingPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Pickup Stop</FormLabel>
-                            <FormControl>
-                               <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select your pickup stop" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    {routeStops.map((stop) => (
-                                    <SelectItem key={stop.id} value={stop.id}>
-                                        {stop.name}
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                               </Select>
-                            </FormControl>
+                              </FormControl>
+                              <SelectContent>
+                                  {routeStops.map((stop) => (
+                                  <SelectItem key={stop.id} value={stop.id}>
+                                      {stop.name}
+                                  </SelectItem>
+                                  ))}
+                              </SelectContent>
+                            </Select>
                             <FormMessage />
                           </FormItem>
                         )}
