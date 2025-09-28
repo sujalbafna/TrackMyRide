@@ -139,16 +139,13 @@ export default function DriverDashboard() {
       }
   };
 
+  // Cleanup watcher on component unmount
   useEffect(() => {
-    if (bus) {
-        startLocationSharing();
-    }
-    // Cleanup watcher on component unmount
     return () => {
       stopLocationSharing();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bus]); // Run only when bus data is available
+  }, []);
 
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading;
   
