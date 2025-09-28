@@ -1,6 +1,6 @@
 
 'use client';
-import { useFieldArray, type UseFormReturn, Controller } from 'react-hook-form';
+import { useFieldArray, type UseFormReturn, Controller, useFormContext } from 'react-hook-form';
 import { z } from 'zod';
 import {
   Form,
@@ -66,6 +66,7 @@ const PassengerSelection = ({ control, stopIndex, allPassengers, assignedPasseng
     const filteredPassengers = allPassengers.filter(p => 
         `${p.firstName} ${p.lastName} ${p.email}`.toLowerCase().includes(search.toLowerCase())
     );
+    const form = useFormContext();
 
     const handleSelect = (passengerId: string) => {
         const isCurrentlySelected = assignedPassengers.some(p => p.passengerId === passengerId);
@@ -85,7 +86,6 @@ const PassengerSelection = ({ control, stopIndex, allPassengers, assignedPasseng
         form.setValue(`stops.${stopIndex}.passengers`, newPassengers);
     };
 
-    const form = useFormContext();
 
     return (
         <Card>
