@@ -67,8 +67,6 @@ export type Stop = {
     placeId?: string;
     stopOrder?: number;
     passengers?: StopPassenger[];
-    // Keeping this for backwards compatibility for a bit, but should be migrated to passengers
-    passengerIds?: string[];
 };
 
 export type Booking = {
