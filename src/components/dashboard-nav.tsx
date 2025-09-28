@@ -61,7 +61,6 @@ const navItems = {
   ],
   driver: [
     { href: "/driver", icon: Gauge, label: "Dashboard" },
-    { href: "/driver/passengers", icon: Users, label: "Passengers" },
     { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
     { href: "/driver/profile", icon: User, label: "Profile" },
     { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
