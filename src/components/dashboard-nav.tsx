@@ -1,7 +1,9 @@
+
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import {
   Bell,
   Bus,
@@ -77,9 +79,11 @@ const UserMenu = () => {
 
     const handleLogout = async () => {
         try {
-            await auth.signOut();
-            toast({ title: "Logged Out", description: "You have been successfully logged out." });
-            router.push('/');
+            if (auth) {
+                await auth.signOut();
+                toast({ title: "Logged Out", description: "You have been successfully logged out." });
+                router.push('/');
+            }
         } catch (error) {
             console.error("Logout error:", error);
             toast({ variant: 'destructive', title: "Logout Failed", description: "Could not log you out. Please try again." });
@@ -103,11 +107,38 @@ const UserMenu = () => {
     );
 }
 
-export function DashboardNav() {
-  const pathname = usePathname();
-  const currentRole = pathname.split('/')[1] as keyof typeof navItems;
-  const items = navItems[currentRole] || [];
+const NavItems = () => {
+    const pathname = usePathname();
+    const [currentPath, setCurrentPath] = useState('');
+    
+    useEffect(() => {
+        setCurrentPath(pathname);
+    }, [pathname]);
 
+    const currentRole = currentPath.split('/')[1] as keyof typeof navItems;
+    const items = navItems[currentRole] || [];
+
+    return (
+        <SidebarMenu>
+            {items.map((item) => (
+            <SidebarMenuItem key={item.label}>
+                <Link href={item.href} passHref>
+                <SidebarMenuButton
+                    isActive={currentPath === item.href}
+                    tooltip={{ children: item.label, side: "right" }}
+                >
+                    <item.icon />
+                    <span>{item.label}</span>
+                </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
+    );
+};
+
+
+export function DashboardNav() {
   return (
     <Sidebar>
       <SidebarHeader>
@@ -118,21 +149,7 @@ export function DashboardNav() {
         <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.label}>
-              <Link href={item.href} passHref>
-                <SidebarMenuButton
-                  isActive={pathname === item.href}
-                  tooltip={{ children: item.label, side: "right" }}
-                >
-                  <item.icon />
-                  <span>{item.label}</span>
-                </SidebarMenuButton>
-              </Link>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+        <NavItems />
       </SidebarContent>
       <SidebarFooter>
         <UserMenu />
