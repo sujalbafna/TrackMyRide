@@ -55,19 +55,6 @@ export default function DriverDashboard() {
   );
   const { data: bus, isLoading: busLoading } = useDoc<Bus>(busRef);
 
-  // 4. Fetch passengers, but only if userProfile.busId exists.
-  const passengersQuery = useMemoFirebase(
-    () =>
-      userProfile?.busId
-        ? query(
-            collection(firestore, 'users'),
-            where('busId', '==', userProfile.busId)
-          )
-        : null,
-    [userProfile]
-  );
-  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(passengersQuery);
-
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login/driver');
@@ -81,7 +68,7 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading;
   
   if (isUserLoading || isProfileLoading || !userProfile) {
     return (
@@ -99,9 +86,6 @@ export default function DriverDashboard() {
       </div>
     );
   }
-
-  const passengersToShow = passengers?.filter(p => p.id !== userProfile.id) || [];
-
 
   return (
     <SidebarInset>
@@ -123,34 +107,6 @@ export default function DriverDashboard() {
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
                     <p className="text-muted-foreground">Route Map Placeholder</p>
                   </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Passengers on your bus ({passengersToShow.length || 0})</CardTitle>
-                  <CardDescription>Students and faculty assigned to this bus route.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {passengersToShow && passengersToShow.length > 0 ? (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {passengersToShow.map(p => (
-                                <div key={p.id} className="flex items-center gap-3">
-                                    <Avatar>
-                                        <AvatarImage src={userAvatar?.imageUrl} alt={p.firstName} data-ai-hint={userAvatar?.imageHint} />
-                                        <AvatarFallback>{p.firstName?.[0]}{p.lastName?.[0]}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-medium text-sm">{p.firstName} {p.lastName}</p>
-                                        <p className="text-xs text-muted-foreground capitalize">{p.userType}</p>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ): (
-                        <div className="text-center text-muted-foreground py-8">
-                            {isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /> : <p>No passengers assigned yet.</p>}
-                        </div>
-                    )}
                 </CardContent>
               </Card>
             </div>
@@ -178,17 +134,6 @@ export default function DriverDashboard() {
                     <PlayCircle className="mr-2" /> Start Route
                   </Button>
                   <Button variant="destructive">Cancel Route</Button>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Total Passengers</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-4">
-                    <Users className="w-8 h-8 text-primary" />
-                    <p className="text-3xl font-bold">{passengersToShow.length || 0}</p>
-                  </div>
                 </CardContent>
               </Card>
               <Card>
