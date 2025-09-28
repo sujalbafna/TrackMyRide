@@ -39,9 +39,19 @@ export default function Page() {
       useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
   
-  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (driverProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', driverProfile.busId), where('userType', 'in', ['student', 'faculty'])) : null), [driverProfile])
+  const passengersQuery = useMemoFirebase(
+    () =>
+      driverProfile?.busId && firestore
+        ? query(
+            collection(firestore, 'users'),
+            where('busId', '==', driverProfile.busId),
+            where('userType', 'in', ['student', 'faculty'])
+          )
+        : null,
+    [driverProfile, firestore]
   );
+  
+  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(passengersQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
