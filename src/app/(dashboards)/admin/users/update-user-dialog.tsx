@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -87,6 +88,9 @@ export function UpdateUserDialog({ user }: UpdateUserDialogProps) {
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Edit User</DialogTitle>
+          <DialogDescription>
+            Make changes to this user's profile. Click save when you're done.
+          </DialogDescription>
         </DialogHeader>
         <UserForm form={form as any} onSubmit={onSubmit} buttonText="Save Changes" />
       </DialogContent>

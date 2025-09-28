@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -99,6 +100,9 @@ export function AddBusDialog({ drivers, students, faculty }: AddBusDialogProps) 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add New Bus</DialogTitle>
+          <DialogDescription>
+            Fill out the form to add a new bus and assign a driver and passengers.
+          </DialogDescription>
         </DialogHeader>
         <BusForm form={form} onSubmit={onSubmit} drivers={drivers} students={students} faculty={faculty} buttonText="Add Bus" />
       </DialogContent>

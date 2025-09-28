@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -8,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -125,6 +127,9 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
+          <DialogDescription>
+            Define a new route, add stops, and assign a bus and driver.
+          </DialogDescription>
         </DialogHeader>
         <RouteForm
           form={form}

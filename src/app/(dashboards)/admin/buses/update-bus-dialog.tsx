@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -113,6 +114,9 @@ export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDi
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Bus Details</DialogTitle>
+          <DialogDescription>
+            Update the bus information, driver, and passenger assignments.
+          </DialogDescription>
         </DialogHeader>
         <BusForm form={form} onSubmit={onSubmit} drivers={drivers} students={students} faculty={faculty} buttonText="Save Changes" />
       </DialogContent>

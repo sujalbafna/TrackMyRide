@@ -10,6 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -145,6 +146,9 @@ export function AddUserDialog() {
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Add New User</DialogTitle>
+          <DialogDescription>
+            Create a new user account and add their details to the system.
+          </DialogDescription>
         </DialogHeader>
         <UserForm form={form} onSubmit={onSubmit} buttonText="Add User" />
       </DialogContent>
