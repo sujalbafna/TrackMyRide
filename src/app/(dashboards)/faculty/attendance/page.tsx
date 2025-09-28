@@ -5,7 +5,7 @@ import {
   useFirestore,
   useMemoFirebase,
   useUser,
-  useDoc
+  useDoc,
 } from '@/firebase';
 import {
   collection,
@@ -38,13 +38,18 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { useMemo, useEffect, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+
 
 type MergedStudent = WithId<UserProfile> & {
   attendance?: WithId<Attendance>;
@@ -55,7 +60,9 @@ export default function AttendancePage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const todayStr = format(startOfToday(), 'yyyy-MM-dd');
+  
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const selectedDateStr = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : '';
   
   const [markedAttendance, setMarkedAttendance] = useState<{[key: string]: WithId<Attendance>}>({});
 
@@ -80,15 +87,16 @@ export default function AttendancePage() {
       ), [assignedBusId, firestore])
   );
 
-  // 4. Fetch today's attendance records for the students on this bus to see who is already marked.
+  // 4. Fetch attendance records for the selected date for students on this bus.
   useEffect(() => {
-    if (!firestore || !students || students.length === 0) return;
+    if (!firestore || !students || students.length === 0 || !selectedDateStr) return;
     
+    setMarkedAttendance({}); // Clear previous records when date changes
     const studentIds = students.map(s => s.id);
     const q = query(
         collection(firestore, 'attendance'),
         where('routeId', '==', assignedRouteId),
-        where('attendanceDate', '==', todayStr),
+        where('attendanceDate', '==', selectedDateStr),
         where('userId', 'in', studentIds)
     );
 
@@ -100,7 +108,7 @@ export default function AttendancePage() {
         });
         setMarkedAttendance(todaysAttendance);
     });
-  }, [students, firestore, assignedRouteId, todayStr]);
+  }, [students, firestore, assignedRouteId, selectedDateStr]);
 
 
   useEffect(() => {
@@ -109,7 +117,7 @@ export default function AttendancePage() {
     }
   }, [isUserLoading, user, router]);
 
-  // 6. Merge student data with their attendance record for today
+  // 6. Merge student data with their attendance record for the selected date
   const mergedStudents = useMemo<MergedStudent[]>(() => {
     if (!students) return [];
     return students.map((student) => ({
@@ -122,14 +130,16 @@ export default function AttendancePage() {
     student: MergedStudent,
     isPresent: boolean
   ) => {
-    if (!firestore || !user || !facultyProfile || !assignedBusId || !assignedRouteId) return;
+    if (!firestore || !user || !facultyProfile || !assignedBusId || !assignedRouteId || !selectedDate) return;
+    
+    const attendanceDateStr = format(selectedDate, 'yyyy-MM-dd');
 
     const attendanceRecord: Omit<Attendance, 'id'> = {
       userId: student.id,
-      bookingId: `manual-${todayStr}-${student.id}`, // Create a predictable ID
+      bookingId: `manual-${attendanceDateStr}-${student.id}`, // Create a predictable ID
       busId: assignedBusId,
       routeId: assignedRouteId,
-      attendanceDate: todayStr,
+      attendanceDate: attendanceDateStr,
       status: isPresent ? 'Present' : 'Absent',
       markedBy: user.uid,
       markedAt: Timestamp.now(),
@@ -189,15 +199,37 @@ export default function AttendancePage() {
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
-        <DashboardHeader
-          title="Bus Attendance Management"
-          description={`Mark attendance for ${
-            route?.name || 'your route'
-          } for ${format(new Date(), 'PPP')}`}
-        />
+        <div className="flex items-center justify-between mb-6">
+            <DashboardHeader
+            title="Bus Attendance Management"
+            description={`Mark or view attendance for ${route?.name || 'your route'}.`}
+            />
+             <Popover>
+                <PopoverTrigger asChild>
+                <Button
+                    variant={"outline"}
+                    className={cn(
+                    "w-[280px] justify-start text-left font-normal",
+                    !selectedDate && "text-muted-foreground"
+                    )}
+                >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
+                </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={setSelectedDate}
+                    initialFocus
+                />
+                </PopoverContent>
+            </Popover>
+        </div>
         <Card>
           <CardHeader>
-            <CardTitle>Passenger List</CardTitle>
+            <CardTitle>Passenger List for {selectedDate ? format(selectedDate, 'PPP') : ''}</CardTitle>
             <CardDescription>
               Mark each student as present. Changes are saved automatically.
             </CardDescription>
