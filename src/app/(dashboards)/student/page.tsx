@@ -75,7 +75,7 @@ export default function StudentDashboard() {
   
   const isLoading = isUserLoading || isProfileLoading || busLoading || stopLoading || routeLoading || driverLoading || notificationsLoading;
   
-  if (isLoading || !userProfile || userProfile.userType !== 'student') {
+  if (isLoading || !user || !userProfile || userProfile.userType !== 'student') {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
