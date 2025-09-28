@@ -1,4 +1,5 @@
 
+
 'use client';
 import {
   useCollection,
@@ -16,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { UserProfile } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AddUserDialog } from './add-user-dialog';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -57,9 +59,9 @@ export default function Page() {
           <div className="flex items-center justify-between mb-6">
             <DashboardHeader
               title="User Management"
-              description="View registered students, faculty, and drivers."
+              description="Add, edit, and manage registered students, faculty, and drivers."
             />
-            {/* The "Add User" button has been removed to facilitate self-registration. */}
+            <AddUserDialog />
           </div>
           
           <Tabs defaultValue="students">
