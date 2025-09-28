@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -33,21 +33,37 @@ export default function DriverDashboard() {
   const firestore = useFirestore();
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
- const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
-      useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
+  const userProfileRef = useMemoFirebase(
+    () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
+    [user, isUserLoading, firestore]
   );
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(
-      useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile])
+  const routeRef = useMemoFirebase(
+    () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
+    [userProfile]
   );
-  
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
-      useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile])
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
+
+  const busRef = useMemoFirebase(
+    () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
+    [userProfile]
   );
-  
-  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (userProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', userProfile.busId), where('userType', 'in', ['student', 'faculty'])) : null), [userProfile])
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(busRef);
+
+  const passengersQuery = useMemoFirebase(
+    () =>
+      userProfile?.busId
+        ? query(
+            collection(firestore, 'users'),
+            where('busId', '==', userProfile.busId),
+            where('userType', 'in', ['student', 'faculty'])
+          )
+        : null,
+    [userProfile]
   );
+  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(passengersQuery);
+
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -177,7 +193,3 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
-
-    
-
-    
