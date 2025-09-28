@@ -15,7 +15,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, Siren, Loader2, Book, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -89,7 +89,6 @@ export default function StudentDashboard() {
   }
 
   const quickLinks = [
-      { href: "/student/booking", icon: Book, label: "Bookings"},
       { href: "/student/profile", icon: ClipboardCheck, label: "Attendance"},
       { href: "/student/profile", icon: Bell, label: "Notifications"},
       { href: "/student/sos", icon: Siren, label: "SOS"},
@@ -193,5 +192,3 @@ export default function StudentDashboard() {
     </SidebarInset>
   );
 }
-
-    

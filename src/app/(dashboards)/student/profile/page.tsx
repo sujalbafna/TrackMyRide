@@ -82,7 +82,7 @@ export default function ProfilePage() {
 
   // Fetch user's attendance records
   const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
-    useMemoFirebase(() => (user && !isUserLoading && firestore ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid), orderBy('attendanceDate', 'desc')) : null), [user, firestore, isUserLoading])
+    useMemoFirebase(() => (user && !isUserLoading && firestore ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid)) : null), [user, firestore, isUserLoading])
   );
   
   // Fetch user's notifications
@@ -136,6 +136,12 @@ export default function ProfilePage() {
     }
   }
   
+  const sortedAttendance = useMemo(() => {
+    if (!attendance) return [];
+    return [...attendance].sort((a, b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime());
+  }, [attendance]);
+
+
   const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
@@ -340,8 +346,8 @@ export default function ProfilePage() {
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {attendance && attendance.length > 0 ? (
-                            attendance.map((record) => (
+                        {sortedAttendance && sortedAttendance.length > 0 ? (
+                            sortedAttendance.map((record) => (
                             <TableRow key={record.id}>
                                 <TableCell>{format(parseISO(record.attendanceDate), 'PPP')}</TableCell>
                                 <TableCell>

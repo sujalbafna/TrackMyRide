@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell,
-  Book,
   Bus,
   ChevronLeft,
   ClipboardCheck,
@@ -49,14 +48,13 @@ const navItems = {
   ],
   student: [
     { href: "/student", icon: Map, label: "Live Tracking" },
-    { href: "/student/booking", icon: Book, label: "Seat Booking" },
     { href: "/student/stops", icon: MapPin, label: "My Stop" },
     { href: "/student/profile", icon: User, label: "Profile" },
     { href: "/student/sos", icon: Siren, label: "Emergency SOS" },
   ],
   faculty: [
     { href: "/faculty", icon: Map, label: "Live Tracking" },
-    { href: "/faculty/booking", icon: Book, label: "Seat Booking" },
+    { href: "/faculty/booking", icon: ClipboardCheck, label: "Seat Booking" },
     { href: "/faculty/attendance", icon: ClipboardCheck, label: "Attendance" },
     { href: "/faculty/reports", icon: LineChart, label: "Reports" },
     { href: "/faculty/communication", icon: MessageSquare, label: "Announcements" },
