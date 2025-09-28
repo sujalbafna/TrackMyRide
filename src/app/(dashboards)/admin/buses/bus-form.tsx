@@ -17,6 +17,8 @@ import { UserProfile } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MultiSelectCombobox, ComboboxOption } from '@/components/ui/multi-select-combobox';
 import { useMemo } from 'react';
+import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export const busSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
@@ -127,38 +129,57 @@ export function BusForm({
             </FormItem>
           )}
         />
-         <FormField
-            control={form.control}
-            name="studentIds"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Assign Students</FormLabel>
-                    <MultiSelectCombobox
-                        options={studentOptions}
-                        selected={field.value || []}
-                        onChange={field.onChange}
-                        placeholder="Select students..."
-                    />
-                    <FormMessage />
-                </FormItem>
-            )}
-            />
-        <FormField
-            control={form.control}
-            name="facultyIds"
-            render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Assign Faculty</FormLabel>
-                    <MultiSelectCombobox
-                        options={facultyOptions}
-                        selected={field.value || []}
-                        onChange={field.onChange}
-                        placeholder="Select faculty..."
-                    />
-                    <FormMessage />
-                </FormItem>
-            )}
-            />
+        
+        <Separator />
+
+        <div className="space-y-4">
+            <h3 className="text-lg font-medium">Assign Passengers</h3>
+            <Card>
+                <CardHeader className='p-4'>
+                    <CardTitle className='text-base'>Students</CardTitle>
+                </CardHeader>
+                <CardContent className='p-4 pt-0'>
+                    <FormField
+                        control={form.control}
+                        name="studentIds"
+                        render={({ field }) => (
+                            <FormItem>
+                                <MultiSelectCombobox
+                                    options={studentOptions}
+                                    selected={field.value || []}
+                                    onChange={field.onChange}
+                                    placeholder="Select students..."
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className='p-4'>
+                    <CardTitle className='text-base'>Faculty</CardTitle>
+                </CardHeader>
+                <CardContent className='p-4 pt-0'>
+                    <FormField
+                        control={form.control}
+                        name="facultyIds"
+                        render={({ field }) => (
+                            <FormItem>
+                                <MultiSelectCombobox
+                                    options={facultyOptions}
+                                    selected={field.value || []}
+                                    onChange={field.onChange}
+                                    placeholder="Select faculty..."
+                                />
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                        />
+                </CardContent>
+            </Card>
+        </div>
         
         <div className="text-sm font-medium text-muted-foreground p-2 text-center rounded-md border">
             Available Seats: <span className='font-bold text-lg text-primary'>{availableSeats < 0 ? 0 : availableSeats}</span> / {capacity}
