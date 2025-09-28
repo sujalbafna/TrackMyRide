@@ -16,17 +16,20 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { RouteForm, routeSchema, type RouteFormValues } from './route-form';
 import { useFirestore } from '@/firebase';
-import { collection, writeBatch, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Bus, Route, UserProfile, WithId } from '@/lib/types';
+import { useMemo } from 'react';
 
 interface AddRouteDialogProps {
   buses: WithId<Bus>[];
   drivers: WithId<UserProfile>[];
   routes: WithId<Route>[];
+  students: WithId<UserProfile>[];
+  faculty: WithId<UserProfile>[];
 }
 
-export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) {
+export function AddRouteDialog({ buses, drivers, routes, students, faculty }: AddRouteDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -38,7 +41,7 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
       description: '',
       busId: 'unassigned',
       driverId: 'unassigned',
-      stops: [{ name: '' }],
+      stops: [{ name: '', passengerIds: [] }],
     },
   });
 
@@ -50,50 +53,56 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
 
     try {
       const batch = writeBatch(firestore);
-
-      // 1. Create the new route document
       const routeRef = doc(collection(firestore, 'routes'));
-      const stopIds: string[] = [];
+      const busId = values.busId !== 'unassigned' ? values.busId : '';
+      const driverId = values.driverId !== 'unassigned' ? values.driverId : '';
 
-      // 2. Create new stop documents for this route
+      const stopIds: string[] = [];
+      const allPassengerIds: string[] = [];
+
       for (let i = 0; i < values.stops.length; i++) {
-        const stop = values.stops[i];
-        if (stop.name.trim()) {
+        const stopData = values.stops[i];
+        if (stopData.name.trim()) {
           const stopRef = doc(collection(firestore, 'stops'));
           batch.set(stopRef, {
-            name: stop.name,
+            name: stopData.name,
             routeId: routeRef.id,
             stopOrder: i,
-            // Lat/Lng would be added here if we had map integration
-            latitude: 0,
-            longitude: 0,
+            passengerIds: stopData.passengerIds || [],
           });
           stopIds.push(stopRef.id);
+
+          if (stopData.passengerIds) {
+            stopData.passengerIds.forEach(passengerId => {
+              allPassengerIds.push(passengerId);
+              const userRef = doc(firestore, 'users', passengerId);
+              batch.update(userRef, {
+                busId: busId,
+                routeId: routeRef.id,
+                stopId: stopRef.id,
+              });
+            });
+          }
         }
       }
 
-      // 3. Set the route data with the order of stop IDs
       const newRoute: Omit<Route, 'id'> = {
         name: values.name,
         description: values.description,
-        busId: values.busId !== 'unassigned' ? values.busId : '',
-        driverId: values.driverId !== 'unassigned' ? values.driverId : '',
+        busId: busId,
+        driverId: driverId,
         stopOrder: stopIds,
       };
       batch.set(routeRef, newRoute);
 
-      // 4. Update bus with the new routeId
-      if (values.busId && values.busId !== 'unassigned') {
-        const busRef = doc(firestore, 'buses', values.busId);
-        batch.update(busRef, { routeId: routeRef.id });
+      if (busId) {
+        const busRef = doc(firestore, 'buses', busId);
+        batch.update(busRef, { routeId: routeRef.id, passengerIds: allPassengerIds });
       }
-      
-      // 5. Update driver with the new routeId
-      if (values.driverId && values.driverId !== 'unassigned') {
-        const driverRef = doc(firestore, 'users', values.driverId);
+      if (driverId) {
+        const driverRef = doc(firestore, 'users', driverId);
         batch.update(driverRef, { routeId: routeRef.id });
       }
-
 
       await batch.commit();
 
@@ -113,8 +122,12 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
     }
   };
   
-  const unassignedBuses = buses.filter(bus => !routes.some(r => r.busId === bus.id));
-  const unassignedDrivers = drivers.filter(driver => !routes.some(r => r.driverId === driver.id));
+  const unassignedBuses = useMemo(() => buses.filter(bus => !routes.some(r => r.busId === bus.id)), [buses, routes]);
+  const unassignedDrivers = useMemo(() => drivers.filter(driver => !routes.some(r => r.driverId === driver.id)), [drivers, routes]);
+  const allPassengersOnRoute = useMemo(() => {
+    const stops = form.watch('stops');
+    return stops.flatMap(stop => stop.passengerIds || []);
+  }, [form.watch('stops')]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -128,7 +141,7 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
           <DialogDescription>
-            Define a new route, add stops, and assign a bus and driver.
+            Define a new route, add stops, and assign a bus, driver and passengers.
           </DialogDescription>
         </DialogHeader>
         <RouteForm
@@ -136,6 +149,9 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
           onSubmit={onSubmit}
           buses={unassignedBuses}
           drivers={unassignedDrivers}
+          students={students}
+          faculty={faculty}
+          allPassengersOnRoute={allPassengersOnRoute}
           buttonText="Create Route"
         />
       </DialogContent>

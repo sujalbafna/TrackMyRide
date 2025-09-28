@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { Route, Bus, UserProfile, Stop, WithId } from '@/lib/types';
 import { AddRouteDialog } from './add-route-dialog';
 import { RouteList } from './route-list';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function RouteManagementPage() {
@@ -29,11 +29,11 @@ export default function RouteManagementPage() {
   const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
-
-  const { data: drivers, isLoading: driversLoading } = useCollection<WithId<UserProfile>>(
-    useMemoFirebase(() => (firestore && user && !isUserLoading ? query(collection(firestore, 'users'), where('userType', '==', 'driver')) : null), [firestore, user, isUserLoading])
-  );
   
+  const { data: users, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
+  );
+
   const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
@@ -44,7 +44,11 @@ export default function RouteManagementPage() {
     }
   }, [isUserLoading, user, router]);
 
-  const isLoading = routesLoading || driversLoading || busesLoading || stopsLoading || isUserLoading;
+  const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
+  const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+  const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
+
+  const isLoading = routesLoading || usersLoading || busesLoading || stopsLoading || isUserLoading;
 
   if (isLoading || !user) {
     return (
@@ -68,6 +72,8 @@ export default function RouteManagementPage() {
               buses={buses || []}
               drivers={drivers || []}
               routes={routes || []}
+              students={students || []}
+              faculty={faculty || []}
             />
           </div>
           <RouteList 
@@ -75,6 +81,8 @@ export default function RouteManagementPage() {
               stops={stops || []} 
               buses={buses || []}
               drivers={drivers || []}
+              students={students || []}
+              faculty={faculty || []}
           />
         </div>
       </main>

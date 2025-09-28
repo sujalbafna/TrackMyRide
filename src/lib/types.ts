@@ -55,12 +55,13 @@ export type Route = {
 export type Stop = {
     id: string;
     name: string;
-    latitude: number;
-    longitude: number;
+    latitude?: number;
+    longitude?: number;
     routeId?: string;
     address?: string;
     placeId?: string;
     stopOrder?: number;
+    passengerIds?: string[];
 };
 
 export type Booking = {

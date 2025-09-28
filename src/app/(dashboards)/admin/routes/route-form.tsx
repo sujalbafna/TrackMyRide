@@ -16,6 +16,7 @@ import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { Bus, UserProfile, WithId } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { AssignPassengersPopover } from './assign-passengers-popover';
 
 export const routeSchema = z.object({
   name: z.string().min(1, 'Route name is required'),
@@ -26,6 +27,7 @@ export const routeSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1, 'Stop name cannot be empty'),
+        passengerIds: z.array(z.string()).optional(),
       })
     )
     .min(1, 'At least one stop is required'),
@@ -38,7 +40,10 @@ interface RouteFormProps {
   onSubmit: (values: RouteFormValues) => void;
   buses: WithId<Bus>[];
   drivers: WithId<UserProfile>[];
+  students: WithId<UserProfile>[];
+  faculty: WithId<UserProfile>[];
   buttonText?: string;
+  allPassengersOnRoute: string[];
 }
 
 export function RouteForm({
@@ -46,7 +51,10 @@ export function RouteForm({
   onSubmit,
   buses,
   drivers,
+  students,
+  faculty,
   buttonText = 'Submit',
+  allPassengersOnRoute,
 }: RouteFormProps) {
   const {
     formState: { isSubmitting },
@@ -142,32 +150,59 @@ export function RouteForm({
         
         <div>
           <FormLabel>Stops</FormLabel>
-          <div className="space-y-2 mt-2">
-            {fields.map((field, index) => (
-              <div key={field.id} className="flex items-center gap-2">
-                <FormField
+          <div className="space-y-3 mt-2">
+            {fields.map((field, index) => {
+                const assignedIds = form.watch(`stops.${index}.passengerIds`) || [];
+                 // Get passenger IDs from OTHER stops
+                const assignedOnOtherStops = allPassengersOnRoute.filter(pId => !assignedIds.includes(pId));
+              
+              return (
+              <div key={field.id} className="p-3 border rounded-md bg-muted/50 space-y-3">
+                 <div className="flex items-start gap-2">
+                    <FormField
+                    control={control}
+                    name={`stops.${index}.name`}
+                    render={({ field }) => (
+                        <FormItem className="flex-grow">
+                        <FormLabel>Stop {index + 1} Name</FormLabel>
+                        <FormControl>
+                            <Input placeholder={`e.g., Central Park Gate`} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(index)}
+                        disabled={fields.length <= 1}
+                        className='mt-8'
+                    >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+
+                <Controller
                   control={control}
-                  name={`stops.${index}.name`}
+                  name={`stops.${index}.passengerIds`}
                   render={({ field }) => (
-                    <FormItem className="flex-grow">
-                      <FormControl>
-                        <Input placeholder={`Stop ${index + 1} Name`} {...field} />
-                      </FormControl>
-                       <FormMessage />
+                     <FormItem>
+                      <FormLabel>Passengers</FormLabel>
+                      <AssignPassengersPopover
+                        allStudents={students}
+                        allFaculty={faculty}
+                        assignedPassengerIds={field.value || []}
+                        onUpdate={(newIds) => field.onChange(newIds)}
+                        disabled={!form.watch('busId') || form.watch('busId') === 'unassigned'}
+                        assignedPassengersOnOtherStops={assignedOnOtherStops}
+                      />
                     </FormItem>
                   )}
                 />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => remove(index)}
-                  disabled={fields.length <= 1}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
               </div>
-            ))}
+            )})}
           </div>
            <FormMessage>{form.formState.errors.stops?.message}</FormMessage>
           <Button
@@ -175,7 +210,7 @@ export function RouteForm({
             variant="outline"
             size="sm"
             className="mt-2"
-            onClick={() => append({ name: '' })}
+            onClick={() => append({ name: '', passengerIds: [] })}
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Stop

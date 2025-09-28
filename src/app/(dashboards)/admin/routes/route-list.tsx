@@ -12,38 +12,49 @@ import { Button } from '@/components/ui/button';
 import { useFirestore } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 import { Bus, Route, Stop, UserProfile, WithId } from '@/lib/types';
-import { deleteDoc, doc } from 'firebase/firestore';
+import { deleteDoc, doc, writeBatch } from 'firebase/firestore';
 import { BusIcon, Trash2, UserCircle } from 'lucide-react';
+import { UpdateRouteDialog } from './update-route-dialog';
 
 interface RouteListProps {
   routes: WithId<Route>[];
   stops: WithId<Stop>[];
   buses: WithId<Bus>[];
   drivers: WithId<UserProfile>[];
+  students: WithId<UserProfile>[];
+  faculty: WithId<UserProfile>[];
 }
 
-export function RouteList({ routes, stops, buses, drivers }: RouteListProps) {
+export function RouteList({ routes, stops, buses, drivers, students, faculty }: RouteListProps) {
     const firestore = useFirestore();
     const { toast } = useToast();
 
     const handleDeleteRoute = async (route: WithId<Route>) => {
         if (!firestore) return;
-        if (!window.confirm(`Are you sure you want to delete "${route.name}"? This will delete all associated stops and cannot be undone.`)) {
+        if (!window.confirm(`Are you sure you want to delete "${route.name}"? This will unassign all passengers and delete all associated stops. This cannot be undone.`)) {
             return;
         }
 
         try {
-            // In a real app, you'd use a transaction or a batch write here.
-            // For simplicity, we'll delete docs one by one.
+            const batch = writeBatch(firestore);
             
-            // Delete all stops associated with this route
+            // 1. Delete all stops associated with this route
             const routeStops = stops.filter(s => s.routeId === route.id);
             for (const stop of routeStops) {
-                await deleteDoc(doc(firestore, 'stops', stop.id));
+                // 2. Unassign passengers from this stop
+                if (stop.passengerIds) {
+                    for (const passengerId of stop.passengerIds) {
+                        const userRef = doc(firestore, 'users', passengerId);
+                        batch.update(userRef, { stopId: '', busId: '', routeId: '' });
+                    }
+                }
+                batch.delete(doc(firestore, 'stops', stop.id));
             }
             
-            // Delete the route itself
-            await deleteDoc(doc(firestore, 'routes', route.id));
+            // 3. Delete the route itself
+            batch.delete(doc(firestore, 'routes', route.id));
+
+            await batch.commit();
 
             toast({
                 title: "Route Deleted",
@@ -101,11 +112,20 @@ export function RouteList({ routes, stops, buses, drivers }: RouteListProps) {
                         {route.description && <p className="mb-4 text-muted-foreground">{route.description}</p>}
                         <ol className="list-decimal list-inside space-y-2">
                         {routeStops.map((stop) => (
-                            <li key={stop.id}>{stop.name}</li>
+                            <li key={stop.id}>{stop.name} ({stop.passengerIds?.length || 0} passengers)</li>
                         ))}
                         </ol>
                     </div>
-                    <div>
+                    <div className='flex gap-2'>
+                        <UpdateRouteDialog 
+                            route={route} 
+                            routes={routes}
+                            stops={routeStops} 
+                            buses={buses} 
+                            drivers={drivers} 
+                            students={students} 
+                            faculty={faculty} 
+                        />
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteRoute(route)}>
                            <Trash2 className="h-4 w-4 text-destructive"/>
                            <span className="sr-only">Delete Route</span>
