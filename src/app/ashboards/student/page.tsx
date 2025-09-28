@@ -86,7 +86,6 @@ export default function StudentDashboard() {
   }
 
   const quickLinks = [
-      { href: "/student/booking", icon: Book, label: "Bookings"},
       { href: "/student/profile", icon: ClipboardCheck, label: "Attendance"},
       { href: "/student/profile", icon: Bell, label: "Notifications"},
       { href: "/student/sos", icon: Siren, label: "SOS"},
