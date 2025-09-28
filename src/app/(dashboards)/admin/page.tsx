@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId, Stop } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Bus as BusIcon, Users, Milestone, Siren, Loader2 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
+import { MapView } from '@/components/map-view';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -38,12 +39,17 @@ export default function AdminDashboard() {
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
   );
    // Fetch all buses
-  const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
+  const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
   // Fetch all routes
-  const { data: routes, isLoading: routesLoading } = useCollection<Route>(
+  const { data: routes, isLoading: routesLoading } = useCollection<WithId<Route>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
+  );
+  
+  // Fetch all stops
+  const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
+    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
 
   useEffect(() => {
@@ -55,7 +61,7 @@ export default function AdminDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading;
+  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading || stopsLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'admin') {
     return (
@@ -134,7 +140,7 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-muted-foreground">Map will be displayed here</p>
+                 <MapView stops={stops || []} buses={buses || []} />
               </div>
             </CardContent>
           </Card>

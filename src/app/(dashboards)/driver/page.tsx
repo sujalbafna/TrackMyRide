@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route, WithId } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId, Stop } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -26,6 +26,7 @@ import { DashboardHeader } from '@/components/dashboard-header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
+import { MapView } from '@/components/map-view';
 
 export default function DriverDashboard() {
   const router = useRouter();
@@ -33,27 +34,27 @@ export default function DriverDashboard() {
   const firestore = useFirestore();
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
-  // 1. Fetch the driver's profile first.
   const userProfileRef = useMemoFirebase(
     () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
     [user, isUserLoading, firestore]
   );
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  // 2. Fetch the assigned route, but only if userProfile.routeId exists.
   const routeRef = useMemoFirebase(
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
     [userProfile]
   );
   const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
-
-  // 3. Fetch the assigned bus, but only if userProfile.busId exists.
   const busRef = useMemoFirebase(
     () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
     [userProfile]
   );
   const { data: bus, isLoading: busLoading } = useDoc<Bus>(busRef);
+
+  const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
+    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
+  );
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -68,20 +69,11 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading;
   
-  if (isUserLoading || isProfileLoading || !userProfile) {
+  if (isLoading || !userProfile || userProfile.userType !== 'driver') {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
-  }
-  
-  if (userProfile.userType !== 'driver') {
-     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <p>Redirecting...</p>
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
@@ -105,7 +97,7 @@ export default function DriverDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                    <p className="text-muted-foreground">Route Map Placeholder</p>
+                    <MapView stops={routeStops || []} />
                   </div>
                 </CardContent>
               </Card>
@@ -130,10 +122,11 @@ export default function DriverDashboard() {
                   <CardDescription>Update your current status.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
-                  <Button variant="outline">
-                    <PlayCircle className="mr-2" /> Start Route
-                  </Button>
-                  <Button variant="destructive">Cancel Route</Button>
+                  <Link href="/driver/status" passHref>
+                    <Button variant="outline" className='w-full'>
+                      <PlayCircle className="mr-2" /> Update Status
+                    </Button>
+                  </Link>
                 </CardContent>
               </Card>
               <Card>

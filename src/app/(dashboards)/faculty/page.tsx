@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
-import { UserProfile, Route, Bus } from '@/lib/types';
+import { UserProfile, Route, Bus, Stop, WithId } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { ClipboardCheck, MessageSquare, Loader2, Users, Map as MapIcon } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
+import { MapView } from '@/components/map-view';
 
 export default function FacultyDashboard() {
   const router = useRouter();
@@ -32,12 +33,16 @@ export default function FacultyDashboard() {
       useMemoFirebase(() => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore])
   );
   
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
+  const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(
       useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore])
   );
   
   const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
       useMemoFirebase(() => (bus?.id && firestore ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus, firestore])
+  );
+  
+  const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
+    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
   );
 
 
@@ -54,7 +59,7 @@ export default function FacultyDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading || routeStopsLoading;
 
   if (isLoading || !userProfile || userProfile.userType !== 'faculty') {
     return (
@@ -126,7 +131,7 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                <MapIcon className="w-16 h-16 text-muted-foreground" />
+                <MapView stops={routeStops || []} buses={bus || undefined}/>
               </div>
             </CardContent>
           </Card>
