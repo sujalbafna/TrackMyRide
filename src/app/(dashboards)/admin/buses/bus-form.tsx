@@ -12,10 +12,10 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -57,11 +57,22 @@ export function BusForm({
     control,
   } = form;
 
+    const [studentSearch, setStudentSearch] = useState('');
+    const [facultySearch, setFacultySearch] = useState('');
+
     const capacity = useWatch({ control, name: 'capacity' });
     const selectedStudentIds = useWatch({ control, name: 'studentIds' }) || [];
     const selectedFacultyIds = useWatch({ control, name: 'facultyIds' }) || [];
     const totalSelected = selectedStudentIds.length + selectedFacultyIds.length;
     const availableSeats = capacity - totalSelected;
+
+    const filteredStudents = students.filter(s => 
+        `${s.firstName} ${s.lastName} ${s.email}`.toLowerCase().includes(studentSearch.toLowerCase())
+    );
+
+    const filteredFaculty = faculty.filter(f => 
+        `${f.firstName} ${f.lastName} ${f.email}`.toLowerCase().includes(facultySearch.toLowerCase())
+    );
 
 
   return (
@@ -72,7 +83,7 @@ export function BusForm({
           name="busNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Bus Number / License Plate</FormLabel>
+              <FormLabel>Bus Number</FormLabel>
               <FormControl>
                 <Input placeholder="e.g., KA01AB1234" {...field} />
               </FormControl>
@@ -127,14 +138,23 @@ export function BusForm({
                 <CardHeader className='p-4'>
                     <CardTitle className='text-base'>Students</CardTitle>
                 </CardHeader>
-                <CardContent className='p-4 pt-0'>
+                <CardContent className='p-4 pt-0 space-y-3'>
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Search students..." 
+                      className="pl-8" 
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                    />
+                  </div>
                   <FormField
                     control={control}
                     name="studentIds"
                     render={({ field }) => (
                       <FormItem>
                         <ScrollArea className="h-48 rounded-md border p-4">
-                          {students.map((student) => (
+                          {filteredStudents.length > 0 ? filteredStudents.map((student) => (
                             <FormField
                               key={student.id}
                               control={control}
@@ -166,7 +186,7 @@ export function BusForm({
                                 )
                               }}
                             />
-                          ))}
+                          )) : <p className='text-center text-sm text-muted-foreground py-4'>No students found.</p>}
                         </ScrollArea>
                         <FormMessage />
                       </FormItem>
@@ -179,14 +199,23 @@ export function BusForm({
                 <CardHeader className='p-4'>
                     <CardTitle className='text-base'>Faculty</CardTitle>
                 </CardHeader>
-                <CardContent className='p-4 pt-0'>
+                <CardContent className='p-4 pt-0 space-y-3'>
+                   <div className="relative">
+                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                      placeholder="Search faculty..." 
+                      className="pl-8" 
+                      value={facultySearch}
+                      onChange={(e) => setFacultySearch(e.target.value)}
+                    />
+                  </div>
                   <FormField
                     control={control}
                     name="facultyIds"
                     render={({ field }) => (
                       <FormItem>
                         <ScrollArea className="h-48 rounded-md border p-4">
-                          {faculty.map((member) => (
+                          {filteredFaculty.length > 0 ? filteredFaculty.map((member) => (
                             <FormField
                               key={member.id}
                               control={control}
@@ -218,7 +247,7 @@ export function BusForm({
                                 )
                               }}
                             />
-                          ))}
+                          )) : <p className='text-center text-sm text-muted-foreground py-4'>No faculty found.</p>}
                         </ScrollArea>
                         <FormMessage />
                       </FormItem>
