@@ -63,7 +63,7 @@ export default function Page() {
 
   const sortedPassengers = useMemo(() => {
     if (!passengers) return [];
-    return passengers.sort((a, b) => {
+    return [...passengers].sort((a, b) => {
         return (a.firstName || '').localeCompare(b.firstName || '');
     })
   }, [passengers])
@@ -135,7 +135,7 @@ export default function Page() {
                     </Table>
                 ): (
                     <div className="text-center text-muted-foreground py-16">
-                        {driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.'}
+                        {isProfileLoading ? <Loader2 className="h-8 w-8 animate-spin text-primary" /> : (driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.')}
                     </div>
                 )}
             </CardContent>
