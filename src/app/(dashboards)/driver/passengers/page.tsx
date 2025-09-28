@@ -64,7 +64,9 @@ export default function Page() {
   const sortedPassengers = useMemo(() => {
     if (!passengers) return [];
     return [...passengers].sort((a, b) => {
-        return (a.firstName || '').localeCompare(b.firstName || '');
+        const aName = `${a.firstName} ${a.lastName}`;
+        const bName = `${b.firstName} ${b.lastName}`;
+        return aName.localeCompare(bName);
     })
   }, [passengers])
   
