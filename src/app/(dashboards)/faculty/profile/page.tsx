@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { SidebarInset } from '@/components/ui/sidebar';
+import { useRouter } from 'next/navigation';
 
 // Schema for the profile update form
 const profileUpdateSchema = z.object({
@@ -44,6 +45,7 @@ const profileUpdateSchema = z.object({
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const { toast } = useToast();
 
   const userProfileRef = useMemoFirebase(
@@ -55,14 +57,20 @@ export default function ProfilePage() {
     useDoc<UserProfile>(userProfileRef);
     
   // Fetch the user's route
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile]));
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore]));
   
   // Fetch the user's bus
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile]));
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore]));
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
   });
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/faculty');
+    }
+  }, [isUserLoading, user, router]);
 
   // When userProfile data loads, reset the form with the current values
   useEffect(() => {
@@ -101,6 +109,14 @@ export default function ProfilePage() {
   
   const isLoading = isUserLoading || isProfileLoading || busLoading || routeLoading;
 
+  if(isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    )
+  }
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
@@ -108,11 +124,7 @@ export default function ProfilePage() {
           title="Profile Management"
           description="View and edit your profile information."
         />
-        {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
-          </div>
-        ) : !userProfile ? (
+        {!userProfile ? (
             <div className="text-center text-muted-foreground py-16">
                Could not load your profile. Please try logging in again.
             </div>

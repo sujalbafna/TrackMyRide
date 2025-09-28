@@ -5,15 +5,14 @@ import {
   useFirestore,
   useMemoFirebase,
   useUser,
+  useDoc
 } from '@/firebase';
 import {
   collection,
   query,
   where,
   Timestamp,
-  addDoc,
   doc,
-  setDoc,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -23,7 +22,7 @@ import {
   UserProfile,
   WithId,
 } from '@/lib/types';
-import { startOfToday, format, parseISO } from 'date-fns';
+import { startOfToday, format } from 'date-fns';
 import {
   Card,
   CardContent,
@@ -39,13 +38,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
-import { useMemo, useState } from 'react';
+import { useMemo, useEffect } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useRouter } from 'next/navigation';
 
 type MergedBooking = WithId<Booking> & {
   student?: WithId<UserProfile>;
@@ -55,6 +54,7 @@ type MergedBooking = WithId<Booking> & {
 export default function AttendancePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const { toast } = useToast();
   const todayStr = format(startOfToday(), 'yyyy-MM-dd');
 
@@ -66,7 +66,7 @@ export default function AttendancePage() {
   
   // 2. Get the assigned route details
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
-      useMemoFirebase(() => (assignedRouteId ? doc(firestore, 'routes', assignedRouteId) : null), [assignedRouteId])
+      useMemoFirebase(() => (assignedRouteId ? doc(firestore, 'routes', assignedRouteId) : null), [assignedRouteId, firestore])
   );
 
   // 3. Get all bookings for the assigned route for today with status 'Booked'
@@ -109,12 +109,18 @@ export default function AttendancePage() {
     useCollection<UserProfile>(
       useMemoFirebase(
         () =>
-          userIds.length > 0 && !isUserLoading
+          userIds.length > 0 && firestore && !isUserLoading
             ? query(collection(firestore, 'users'), where('id', 'in', userIds))
             : null,
         [userIds, firestore, isUserLoading]
       )
     );
+    
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/faculty');
+    }
+  }, [isUserLoading, user, router]);
 
   // 6. Merge all data
   const mergedBookings = useMemo<MergedBooking[]>(() => {
@@ -183,6 +189,14 @@ export default function AttendancePage() {
     attendanceLoading ||
     studentsLoading;
 
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
@@ -190,7 +204,7 @@ export default function AttendancePage() {
           title="Bus Attendance Management"
           description={`Mark attendance for ${
             route?.name || 'your route'
-          } for ${format(new Date(todayStr), 'PPP')}`}
+          } for ${format(new Date(), 'PPP')}`}
         />
         <Card>
           <CardHeader>
@@ -200,11 +214,7 @@ export default function AttendancePage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoading ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="w-12 h-12 animate-spin text-primary" />
-              </div>
-            ) : !assignedRouteId ? (
+            {!assignedRouteId ? (
               <div className="text-center text-muted-foreground py-16">
                 You have not been assigned a route. Please contact an administrator.
               </div>

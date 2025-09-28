@@ -7,7 +7,7 @@ import {
   useUser,
 } from '@/firebase';
 import { collection, query, orderBy } from 'firebase/firestore';
-import { Attendance, Booking, Bus, Route, Stop, UserProfile, WithId } from '@/lib/types';
+import { Attendance, Booking, Route, UserProfile, WithId } from '@/lib/types';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
@@ -27,10 +27,11 @@ import {
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useRouter } from 'next/navigation';
 
 
 type MergedBooking = WithId<Booking> & { user?: WithId<UserProfile>; route?: WithId<Route> };
@@ -66,6 +67,7 @@ a.setAttribute('download', `${filename}.csv`);
 export default function ReportsPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
 
   const { data: bookings, isLoading: bookingsLoading } = useCollection<Booking>(
     useMemoFirebase(
@@ -95,6 +97,12 @@ export default function ReportsPage() {
   const { data: routes, isLoading: routesLoading } = useCollection<Route>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
   );
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/admin');
+    }
+  }, [isUserLoading, user, router]);
 
 
   const mergedBookings = useMemo<MergedBooking[]>(() => {
@@ -147,6 +155,14 @@ export default function ReportsPage() {
 
   const isLoading = bookingsLoading || attendanceLoading || usersLoading || routesLoading || isUserLoading;
 
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
@@ -154,94 +170,88 @@ export default function ReportsPage() {
           title="Attendance & Booking Reports"
           description="View daily/monthly records of bookings and attendance."
         />
-        {isLoading ? (
-          <div className="flex justify-center items-center h-96">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          </div>
-        ) : (
-          <Tabs defaultValue="bookings">
-            <TabsList className="mb-4">
-              <TabsTrigger value="bookings">Bookings</TabsTrigger>
-              <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            </TabsList>
-            <TabsContent value="bookings">
-              <Card>
-                <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <CardTitle>Bookings Report</CardTitle>
-                      <CardDescription>A complete log of all seat reservations.</CardDescription>
-                    </div>
-                    <Button onClick={handleExportBookings} disabled={mergedBookings.length === 0}>Export CSV</Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>User</TableHead>
-                        <TableHead>Route</TableHead>
-                        <TableHead>Stop</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {mergedBookings.map(booking => (
-                            <TableRow key={booking.id}>
-                                <TableCell>{format(parseISO(booking.bookingDate), 'PPP')}</TableCell>
-                                <TableCell>{booking.user ? `${booking.user.firstName} ${booking.user.lastName}`: 'Unknown'}</TableCell>
-                                <TableCell>{booking.route?.name || 'Unknown'}</TableCell>
-                                <TableCell>{booking.boarding_stop.stop_name}</TableCell>
-                                <TableCell>
-                                    <Badge variant={booking.status === 'Booked' ? 'default' : 'destructive'}>{booking.status}</Badge>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
-            <TabsContent value="attendance">
-              <Card>
-                <CardHeader>
+        <Tabs defaultValue="bookings">
+          <TabsList className="mb-4">
+            <TabsTrigger value="bookings">Bookings</TabsTrigger>
+            <TabsTrigger value="attendance">Attendance</TabsTrigger>
+          </TabsList>
+          <TabsContent value="bookings">
+            <Card>
+              <CardHeader>
                 <div className="flex justify-between items-center">
-                    <div>
-                        <CardTitle>Attendance Report</CardTitle>
-                        <CardDescription>A log of all student attendance records.</CardDescription>
-                    </div>
-                    <Button onClick={handleExportAttendance} disabled={mergedAttendance.length === 0}>Export CSV</Button>
+                  <div>
+                    <CardTitle>Bookings Report</CardTitle>
+                    <CardDescription>A complete log of all seat reservations.</CardDescription>
                   </div>
-                </CardHeader>
-                <CardContent>
+                  <Button onClick={handleExportBookings} disabled={mergedBookings.length === 0}>Export CSV</Button>
+                </div>
+              </CardHeader>
+              <CardContent>
                 <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>User</TableHead>
-                        <TableHead>Route</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {mergedAttendance.map(att => (
-                            <TableRow key={att.id}>
-                                <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
-                                <TableCell>{att.user ? `${att.user.firstName} ${att.user.lastName}`: 'Unknown'}</TableCell>
-                                <TableCell>{att.route?.name || 'Unknown'}</TableCell>
-                                <TableCell>
-                                    <Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        )}
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Route</TableHead>
+                      <TableHead>Stop</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                      {mergedBookings.map(booking => (
+                          <TableRow key={booking.id}>
+                              <TableCell>{format(parseISO(booking.bookingDate), 'PPP')}</TableCell>
+                              <TableCell>{booking.user ? `${booking.user.firstName} ${booking.user.lastName}`: 'Unknown'}</TableCell>
+                              <TableCell>{booking.route?.name || 'Unknown'}</TableCell>
+                              <TableCell>{booking.boarding_stop.stop_name}</TableCell>
+                              <TableCell>
+                                  <Badge variant={booking.status === 'Booked' ? 'default' : 'destructive'}>{booking.status}</Badge>
+                              </TableCell>
+                          </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="attendance">
+            <Card>
+              <CardHeader>
+              <div className="flex justify-between items-center">
+                  <div>
+                      <CardTitle>Attendance Report</CardTitle>
+                      <CardDescription>A log of all student attendance records.</CardDescription>
+                  </div>
+                  <Button onClick={handleExportAttendance} disabled={mergedAttendance.length === 0}>Export CSV</Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+              <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>User</TableHead>
+                      <TableHead>Route</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                      {mergedAttendance.map(att => (
+                          <TableRow key={att.id}>
+                              <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
+                              <TableCell>{att.user ? `${att.user.firstName} ${att.user.lastName}`: 'Unknown'}</TableCell>
+                              <TableCell>{att.route?.name || 'Unknown'}</TableCell>
+                              <TableCell>
+                                  <Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge>
+                              </TableCell>
+                          </TableRow>
+                      ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </SidebarInset>
   );

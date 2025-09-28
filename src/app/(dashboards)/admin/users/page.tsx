@@ -31,7 +31,7 @@ export default function Page() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      router.push('/login');
+      router.push('/login/admin');
     }
   }, [isUserLoading, user, router]);
 
@@ -40,7 +40,9 @@ export default function Page() {
   const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
   const admins = useMemo(() => users?.filter(u => u.userType === 'admin') || [], [users]);
 
-  if (isUserLoading || !user) {
+  const isLoading = usersLoading || isUserLoading;
+
+  if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -60,32 +62,26 @@ export default function Page() {
             {/* The "Add User" button has been removed to facilitate self-registration. */}
           </div>
           
-          {usersLoading || isUserLoading ? (
-            <div className="flex justify-center items-center h-96">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            </div>
-          ) : (
-             <Tabs defaultValue="students">
-              <TabsList>
-                <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
-                <TabsTrigger value="faculty">Faculty ({faculty.length})</TabsTrigger>
-                <TabsTrigger value="drivers">Drivers ({drivers.length})</TabsTrigger>
-                <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
-              </TabsList>
-              <TabsContent value="students">
-                <UserTable columns={columns} data={students} emptyMessage="No students have registered yet." />
-              </TabsContent>
-              <TabsContent value="faculty">
-                <UserTable columns={columns} data={faculty} emptyMessage="No faculty members have registered yet." />
-              </TabsContent>
-              <TabsContent value="drivers">
-                <UserTable columns={columns} data={drivers} emptyMessage="No drivers have registered yet." />
-              </TabsContent>
-              <TabsContent value="admins">
-                <UserTable columns={columns} data={admins} emptyMessage="No admins found." />
-              </TabsContent>
-            </Tabs>
-          )}
+          <Tabs defaultValue="students">
+            <TabsList>
+              <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
+              <TabsTrigger value="faculty">Faculty ({faculty.length})</TabsTrigger>
+              <TabsTrigger value="drivers">Drivers ({drivers.length})</TabsTrigger>
+              <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
+            </TabsList>
+            <TabsContent value="students">
+              <UserTable columns={columns} data={students} emptyMessage="No students have registered yet." />
+            </TabsContent>
+            <TabsContent value="faculty">
+              <UserTable columns={columns} data={faculty} emptyMessage="No faculty members have registered yet." />
+            </TabsContent>
+            <TabsContent value="drivers">
+              <UserTable columns={columns} data={drivers} emptyMessage="No drivers have registered yet." />
+            </TabsContent>
+            <TabsContent value="admins">
+              <UserTable columns={columns} data={admins} emptyMessage="No admins found." />
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
     </SidebarInset>

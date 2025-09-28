@@ -6,7 +6,7 @@ import {
   useMemoFirebase,
   useUser,
 } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { BusTable } from './bus-table';
@@ -22,18 +22,18 @@ export default function Page() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
 
-  const busesRef = useMemoFirebase(
-    () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
-    [firestore, user, isUserLoading]
-  );
-  const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
-  
   const usersQuery = useMemoFirebase(
     () => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null),
     [firestore, user, isUserLoading]
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
 
+  const busesRef = useMemoFirebase(
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
+    [firestore, user, isUserLoading]
+  );
+  const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
+  
   const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
   const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
   const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
@@ -41,11 +41,13 @@ export default function Page() {
 
   useEffect(() => {
     if (!isUserLoading && !user) {
-      router.push('/login');
+      router.push('/login/admin');
     }
   }, [isUserLoading, user, router]);
 
-  if (isUserLoading || !user) {
+  const isLoading = busesLoading || usersLoading || isUserLoading;
+
+  if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -53,8 +55,6 @@ export default function Page() {
     );
   }
   
-  const isLoading = busesLoading || usersLoading || isUserLoading;
-
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">

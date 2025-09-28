@@ -48,6 +48,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
+import { useRouter } from 'next/navigation';
 
 // Schema for the profile update form
 const profileUpdateSchema = z.object({
@@ -63,6 +64,7 @@ const profileUpdateSchema = z.object({
 export default function ProfilePage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
   const { toast } = useToast();
 
   const userProfileRef = useMemoFirebase(
@@ -74,17 +76,17 @@ export default function ProfilePage() {
     useDoc<UserProfile>(userProfileRef);
     
   // Fetch the user's bus
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile]));
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore]));
 
   // Fetch the user's route
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile]));
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore]));
 
 
   // Fetch stops for the user's route
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
     useMemoFirebase(
       () =>
-        userProfile?.routeId && !isUserLoading
+        userProfile?.routeId && !isUserLoading && firestore
           ? query(
               collection(firestore, 'stops'),
               where('routeId', '==', userProfile.routeId)
@@ -96,18 +98,24 @@ export default function ProfilePage() {
 
   // Fetch user's attendance records
   const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
-    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid), orderBy('attendanceDate', 'desc')) : null), [user, firestore, isUserLoading])
+    useMemoFirebase(() => (user && !isUserLoading && firestore ? query(collection(firestore, 'attendance'), where('userId', '==', user.uid), orderBy('attendanceDate', 'desc')) : null), [user, firestore, isUserLoading])
   );
   
   // Fetch user's notifications
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
-    useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), orderBy('sentAt', 'desc')) : null), [user, isUserLoading, firestore])
+    useMemoFirebase(() => (user && !isUserLoading && firestore ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), orderBy('sentAt', 'desc')) : null), [user, isUserLoading, firestore])
   );
 
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
   });
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/student');
+    }
+  }, [isUserLoading, user, router]);
 
   // When userProfile data loads, reset the form with the current values
   useEffect(() => {
@@ -153,6 +161,13 @@ export default function ProfilePage() {
     return Math.round((presentCount / attendance.length) * 100);
   }, [attendance]);
 
+  if(isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <SidebarInset>
@@ -161,11 +176,7 @@ export default function ProfilePage() {
           title="Profile & History"
           description="View and edit your profile, and see your booking and attendance history."
         />
-        {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
-          </div>
-        ) : !userProfile ? (
+        {!userProfile ? (
             <div className="text-center text-muted-foreground py-16">
                Could not load your profile. Please try logging in again.
             </div>

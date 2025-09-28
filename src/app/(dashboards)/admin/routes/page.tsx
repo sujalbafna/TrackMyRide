@@ -14,10 +14,13 @@ import { Loader2 } from 'lucide-react';
 import { Route, Bus, UserProfile, Stop, WithId } from '@/lib/types';
 import { AddRouteDialog } from './add-route-dialog';
 import { RouteList } from './route-list';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function RouteManagementPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
 
   const { data: routes, isLoading: routesLoading } = useCollection<WithId<Route>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null), [firestore, user, isUserLoading])
@@ -34,8 +37,22 @@ export default function RouteManagementPage() {
   const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
   );
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/admin');
+    }
+  }, [isUserLoading, user, router]);
 
   const isLoading = routesLoading || driversLoading || busesLoading || stopsLoading || isUserLoading;
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <SidebarInset>
@@ -46,27 +63,19 @@ export default function RouteManagementPage() {
             description="Create, view, and manage bus routes, stops, and assignments."
           />
 
-          {isLoading ? (
-            <div className="flex justify-center items-center h-96">
-              <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            </div>
-          ) : (
-            <>
-            <div className="flex justify-end mb-4">
-              <AddRouteDialog
-                buses={buses || []}
-                drivers={drivers || []}
-                routes={routes || []}
-              />
-            </div>
-            <RouteList 
-                routes={routes || []} 
-                stops={stops || []} 
-                buses={buses || []}
-                drivers={drivers || []}
+          <div className="flex justify-end mb-4">
+            <AddRouteDialog
+              buses={buses || []}
+              drivers={drivers || []}
+              routes={routes || []}
             />
-            </>
-          )}
+          </div>
+          <RouteList 
+              routes={routes || []} 
+              stops={stops || []} 
+              buses={buses || []}
+              drivers={drivers || []}
+          />
         </div>
       </main>
     </SidebarInset>

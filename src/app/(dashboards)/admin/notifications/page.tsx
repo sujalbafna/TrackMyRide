@@ -45,7 +45,8 @@ import { Notification as NotificationType, UserProfile, WithId } from '@/lib/typ
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 
 const notificationSchema = z.object({
   message: z.string().min(10, 'Message must be at least 10 characters.'),
@@ -54,6 +55,7 @@ const notificationSchema = z.object({
 
 export default function NotificationPage() {
   const { user, isUserLoading } = useUser();
+  const router = useRouter();
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -76,6 +78,13 @@ export default function NotificationPage() {
   const {
     formState: { isSubmitting },
   } = form;
+  
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login/admin');
+    }
+  }, [isUserLoading, user, router]);
+
 
   async function onSubmit(values: z.infer<typeof notificationSchema>) {
     if (!firestore || !user || !allUsers || allUsers.length === 0) {
@@ -132,7 +141,15 @@ export default function NotificationPage() {
   }
   
   const sentNotifications = notifications?.filter(n => n.userId === 'all');
-  const isLoading = usersLoading || isUserLoading;
+  const isLoading = usersLoading || notificationsLoading || isUserLoading;
+
+  if (isLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <SidebarInset>
