@@ -15,10 +15,11 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MultiSelectCombobox, ComboboxOption } from '@/components/ui/multi-select-combobox';
 import { useMemo } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 export const busSchema = z.object({
   busNumber: z.string().min(1, 'Bus number is required'),
@@ -55,18 +56,6 @@ export function BusForm({
     formState: { isSubmitting },
     control,
   } = form;
-  
-  const studentOptions = useMemo<ComboboxOption[]>(() => 
-    students.map(p => ({
-        value: p.id,
-        label: `${p.firstName} ${p.lastName} (${p.email})`
-    })), [students]);
-
-  const facultyOptions = useMemo<ComboboxOption[]>(() =>
-    faculty.map(p => ({
-        value: p.id,
-        label: `${p.firstName} ${p.lastName} (${p.email})`
-    })), [faculty]);
 
     const capacity = useWatch({ control, name: 'capacity' });
     const selectedStudentIds = useWatch({ control, name: 'studentIds' }) || [];
@@ -139,21 +128,50 @@ export function BusForm({
                     <CardTitle className='text-base'>Students</CardTitle>
                 </CardHeader>
                 <CardContent className='p-4 pt-0'>
-                    <FormField
-                        control={form.control}
-                        name="studentIds"
-                        render={({ field }) => (
-                            <FormItem>
-                                <MultiSelectCombobox
-                                    options={studentOptions}
-                                    selected={field.value || []}
-                                    onChange={field.onChange}
-                                    placeholder="Select students..."
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                        />
+                  <FormField
+                    control={control}
+                    name="studentIds"
+                    render={({ field }) => (
+                      <FormItem>
+                        <ScrollArea className="h-48 rounded-md border p-4">
+                          {students.map((student) => (
+                            <FormField
+                              key={student.id}
+                              control={control}
+                              name="studentIds"
+                              render={({ field }) => {
+                                return (
+                                  <FormItem
+                                    key={student.id}
+                                    className="flex flex-row items-start space-x-3 space-y-0 mb-3"
+                                  >
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value?.includes(student.id)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([...(field.value || []), student.id])
+                                            : field.onChange(
+                                                field.value?.filter(
+                                                  (value) => value !== student.id
+                                                )
+                                              )
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="font-normal text-sm">
+                                      {student.firstName} {student.lastName} ({student.email})
+                                    </FormLabel>
+                                  </FormItem>
+                                )
+                              }}
+                            />
+                          ))}
+                        </ScrollArea>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
             </Card>
 
@@ -162,21 +180,50 @@ export function BusForm({
                     <CardTitle className='text-base'>Faculty</CardTitle>
                 </CardHeader>
                 <CardContent className='p-4 pt-0'>
-                    <FormField
-                        control={form.control}
-                        name="facultyIds"
-                        render={({ field }) => (
-                            <FormItem>
-                                <MultiSelectCombobox
-                                    options={facultyOptions}
-                                    selected={field.value || []}
-                                    onChange={field.onChange}
-                                    placeholder="Select faculty..."
-                                />
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                        />
+                  <FormField
+                    control={control}
+                    name="facultyIds"
+                    render={({ field }) => (
+                      <FormItem>
+                        <ScrollArea className="h-48 rounded-md border p-4">
+                          {faculty.map((member) => (
+                            <FormField
+                              key={member.id}
+                              control={control}
+                              name="facultyIds"
+                              render={({ field }) => {
+                                return (
+                                  <FormItem
+                                    key={member.id}
+                                    className="flex flex-row items-start space-x-3 space-y-0 mb-3"
+                                  >
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value?.includes(member.id)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([...(field.value || []), member.id])
+                                            : field.onChange(
+                                                field.value?.filter(
+                                                  (value) => value !== member.id
+                                                )
+                                              )
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="font-normal text-sm">
+                                      {member.firstName} {member.lastName} ({member.email})
+                                    </FormLabel>
+                                  </FormItem>
+                                )
+                              }}
+                            />
+                          ))}
+                        </ScrollArea>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
             </Card>
         </div>
