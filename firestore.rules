@@ -1,9 +1,8 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
+    // ---------------- HELPERS ----------------
     function isSignedIn() {
       return request.auth != null;
     }
@@ -15,76 +14,86 @@ service cloud.firestore {
     function isUser(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
-    function getRole(userId) {
-      return getUserData(userId).userType;
+
+    function isAdmin() {
+      return isSignedIn() && getUserData(request.auth.uid).userType == 'admin';
     }
 
-    function isAdmin(userId) {
-      return isSignedIn() && getRole(userId) == 'admin';
+    function isDriver() {
+      return isSignedIn() && getUserData(request.auth.uid).userType == 'driver';
     }
 
-    function isDriver(userId) {
-      return isSignedIn() && getRole(userId) == 'driver';
+    function isFaculty() {
+      return isSignedIn() && getUserData(request.auth.uid).userType == 'faculty';
     }
 
-    function isFaculty(userId) {
-      return isSignedIn() && getRole(userId) == 'faculty';
+    function isStudent() {
+      return isSignedIn() && getUserData(request.auth.uid).userType == 'student';
     }
 
-    function isStudent(userId) {
-      return isSignedIn() && getRole(userId) == 'student';
-    }
+    // ---------------- COLLECTIONS ----------------
 
-    // Rules for collections
     match /users/{userId} {
-      allow read, update: if isUser(userId) || isAdmin(request.auth.uid);
-      allow create: if request.auth.uid == userId;
-      allow delete: if isAdmin(request.auth.uid);
+      allow read, update: if isUser(userId) || isAdmin();
+      allow create: if request.auth.uid == userId; // Allow user to create their own profile
+      allow list, delete: if isAdmin();
     }
 
     match /publicUsers/{userId} {
-      allow read: if isSignedIn();
-      allow create: if request.auth.uid == userId;
-      allow update: if isUser(userId) || isAdmin(request.auth.uid);
-      allow delete: if isAdmin(request.auth.uid);
-    }
-
-    match /routes/{routeId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin(request.auth.uid);
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if request.auth.uid == userId; // Allow user to create their own public profile
+      allow update: if isUser(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /buses/{busId} {
       allow read: if isSignedIn();
-      allow create, delete: if isAdmin(request.auth.uid);
-      allow update: if isAdmin(request.auth.uid) || (isDriver(request.auth.uid) && getUserData(request.auth.uid).busId == busId);
+      allow create, update, delete: if isAdmin();
+      // A driver can update the location of their assigned bus
+      allow update: if isDriver() && getUserData(request.auth.uid).busId == busId;
     }
     
+    match /routes/{routeId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
     match /stops/{stopId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin(request.auth.uid);
+      allow create, update, delete: if isAdmin();
     }
 
     match /bookings/{bookingId} {
-      allow read: if isUser(resource.data.userId) || isAdmin(request.auth.uid) || (isDriver(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId);
-      allow create: if isUser(request.resource.data.userId);
-      allow update, delete: if isUser(resource.data.userId) || isAdmin(request.auth.uid);
+      allow read, create, update, delete: if isUser(resource.data.userId);
+      allow list: if isAdmin() || isDriver() || isFaculty();
     }
 
     match /attendance/{attendanceId} {
-      allow read: if isUser(resource.data.userId) || isAdmin(request.auth.uid) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == resource.data.routeId);
-      allow write: if isAdmin(request.auth.uid) || (isFaculty(request.auth.uid) && getUserData(request.auth.uid).routeId == request.resource.data.routeId);
+      allow read: if isUser(resource.data.userId) || isAdmin();
+      allow list: if isAdmin() || isFaculty();
+      allow create, update: if isFaculty() || isAdmin();
     }
 
     match /notifications/{notificationId} {
-      allow read: if isUser(resource.data.userId) || resource.data.userId == 'all' || isAdmin(request.auth.uid);
-      allow write: if isAdmin(request.auth.uid);
+      allow read: if isUser(resource.data.userId) || resource.data.userId == 'all' || isAdmin();
+      allow list, create, update, delete: if isAdmin();
     }
-
-    match /emergencyAlerts/{alertId} {
-      allow create: if isSignedIn();
-      allow read, update, delete: if isAdmin(request.auth.uid);
+    
+    match /sos/{sosId} {
+        allow create: if isSignedIn();
+        allow read, list, update, delete: if isAdmin();
+    }
+    
+    match /busStatus/{statusId} {
+        allow read: if isSignedIn();
+        allow create, update: if isDriver() || isAdmin();
+        allow delete: if isAdmin();
+    }
+    
+    match /reports/{reportId} {
+        allow read, list: if isFaculty() || isDriver() || isAdmin();
+        allow create, update, delete: if isAdmin();
     }
   }
 }
