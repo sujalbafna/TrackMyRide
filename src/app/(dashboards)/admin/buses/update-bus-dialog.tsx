@@ -18,7 +18,7 @@ import { BusForm, busSchema, BusFormValues } from './bus-form';
 import { useFirestore } from '@/firebase';
 import { doc, setDoc, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Bus, UserProfile, WithId } from '@/lib/types';
+import { Bus, UserProfile, WithId, Route } from '@/lib/types';
 import { Pencil } from 'lucide-react';
 
 interface UpdateBusDialogProps {
@@ -26,9 +26,10 @@ interface UpdateBusDialogProps {
   drivers: UserProfile[];
   students: UserProfile[];
   faculty: UserProfile[];
+  routes: WithId<Route>[];
 }
 
-export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDialogProps) {
+export function UpdateBusDialog({ bus, drivers, students, faculty, routes }: UpdateBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -55,12 +56,16 @@ export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDi
       const busDocRef = doc(firestore, 'buses', bus.id);
 
       const newPassengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
+      
+      const assignedRoute = routes.find(r => r.busId === bus.id);
+      const routeId = assignedRoute ? assignedRoute.id : '';
 
       const dataToUpdate: Partial<Bus> = { 
           busNumber: values.busNumber,
           capacity: values.capacity,
           driverId: values.driverId === 'unassigned' ? '' : values.driverId,
           passengerIds: newPassengerIds,
+          routeId: routeId,
       };
       
       batch.set(busDocRef, dataToUpdate, { merge: true });
@@ -70,16 +75,16 @@ export function UpdateBusDialog({ bus, drivers, students, faculty }: UpdateBusDi
       const passengersToRemove = originalPassengers.filter(id => !newPassengerIds.includes(id));
       const passengersToAdd = newPassengerIds.filter(id => !originalPassengers.includes(id));
 
-      // Remove busId from passengers who were unassigned
+      // Remove busId and routeId from passengers who were unassigned
       passengersToRemove.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
-        batch.update(userRef, { busId: '' });
+        batch.update(userRef, { busId: '', routeId: '' });
       });
 
-      // Add busId to newly assigned passengers
+      // Add busId and routeId to newly assigned passengers
       passengersToAdd.forEach(passengerId => {
         const userRef = doc(firestore, 'users', passengerId);
-        batch.update(userRef, { busId: bus.id });
+        batch.update(userRef, { busId: bus.id, routeId: routeId });
       });
 
       await batch.commit();

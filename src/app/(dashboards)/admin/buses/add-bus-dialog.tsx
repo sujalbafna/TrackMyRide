@@ -19,16 +19,17 @@ import { BusForm, BusFormValues, busSchema } from './bus-form';
 import { useFirestore } from '@/firebase';
 import { collection, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, WithId, Route } from '@/lib/types';
 
 
 interface AddBusDialogProps {
   drivers: UserProfile[];
   students: UserProfile[];
   faculty: UserProfile[];
+  routes: WithId<Route>[];
 }
 
-export function AddBusDialog({ drivers, students, faculty }: AddBusDialogProps) {
+export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -54,19 +55,23 @@ export function AddBusDialog({ drivers, students, faculty }: AddBusDialogProps) 
       
       const busRef = doc(collection(firestore, 'buses'));
       const passengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
+
+      const assignedRoute = routes.find(r => r.busId === busRef.id);
+      const routeId = assignedRoute ? assignedRoute.id : '';
       
       batch.set(busRef, { 
         busNumber: values.busNumber,
         capacity: values.capacity,
         driverId: values.driverId,
         passengerIds: passengerIds,
-        id: busRef.id 
+        id: busRef.id,
+        routeId: routeId,
       });
 
-      // Update busId for each assigned passenger
+      // Update busId and routeId for each assigned passenger
       passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
-          batch.update(userRef, { busId: busRef.id });
+          batch.update(userRef, { busId: busRef.id, routeId: routeId });
       });
 
       await batch.commit();

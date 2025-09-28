@@ -15,7 +15,7 @@ import { Loader2 } from 'lucide-react';
 import { AddBusDialog } from './add-bus-dialog';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Route, WithId } from '@/lib/types';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -34,6 +34,12 @@ export default function Page() {
   );
   const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
   
+  const routesRef = useMemoFirebase(
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null),
+    [firestore, user, isUserLoading]
+  );
+  const { data: routes, isLoading: routesLoading } = useCollection<WithId<Route>>(routesRef);
+  
   const drivers = useMemo(() => users?.filter(u => u.userType === 'driver') || [], [users]);
   const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
   const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
@@ -45,7 +51,7 @@ export default function Page() {
     }
   }, [isUserLoading, user, router]);
 
-  const isLoading = busesLoading || usersLoading || isUserLoading;
+  const isLoading = busesLoading || usersLoading || routesLoading || isUserLoading;
 
   if (isLoading || !user) {
     return (
@@ -64,7 +70,7 @@ export default function Page() {
             description="Add, edit, remove buses, and assign them to drivers and passengers."
           />
           <div className="flex justify-end mb-4">
-            <AddBusDialog drivers={drivers} students={students} faculty={faculty} />
+            <AddBusDialog drivers={drivers} students={students} faculty={faculty} routes={routes || []} />
           </div>
           {isLoading ? (
             <div className="flex justify-center items-center h-96">

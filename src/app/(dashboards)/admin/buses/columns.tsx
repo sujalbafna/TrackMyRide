@@ -2,7 +2,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { Bus, UserProfile, WithId } from '@/lib/types';
+import { Bus, UserProfile, WithId, Route } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,7 @@ const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
       if (bus.passengerIds) {
         bus.passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
-          batch.update(userRef, { busId: '' });
+          batch.update(userRef, { busId: '', routeId: '' });
         });
       }
 
@@ -54,16 +54,20 @@ export const columns = (drivers: UserProfile[]): ColumnDef<WithId<Bus>>[] => {
   
   const PassengerDataFetcher = ({ row }: { row: any }) => {
     const firestore = useFirestore();
-    const { data: users, isLoading } = useCollection<UserProfile>(
+    const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
         useMemoFirebase(() => firestore ? collection(firestore, 'users') : null, [firestore])
     );
+    const { data: routes, isLoading: routesLoading } = useCollection<WithId<Route>>(
+        useMemoFirebase(() => firestore ? collection(firestore, 'routes') : null, [firestore])
+    );
+
     const { toast } = useToast();
     const bus = row.original;
 
     const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
     const faculty = useMemo(() => users?.filter(u => u.userType === 'faculty') || [], [users]);
 
-    if (isLoading || !users) {
+    if (usersLoading || routesLoading || !users || !routes) {
         return <div className="h-8 w-8" />;
     }
     
@@ -77,7 +81,7 @@ export const columns = (drivers: UserProfile[]): ColumnDef<WithId<Bus>>[] => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <UpdateBusDialog bus={bus} drivers={drivers} students={students} faculty={faculty} />
+              <UpdateBusDialog bus={bus} drivers={drivers} students={students} faculty={faculty} routes={routes} />
               <DropdownMenuItem
                 onClick={() => handleDelete(firestore, bus, toast)}
                 className="text-destructive"
