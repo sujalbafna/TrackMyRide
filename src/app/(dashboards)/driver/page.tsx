@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { UserProfile, Bus, Route, WithId, Stop } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -17,22 +17,28 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   PlayCircle,
-  Users,
   Siren,
   Loader2,
   Bus as BusIcon,
+  Map,
+  Power,
+  PowerOff,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
 import { MapView } from '@/components/map-view';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export default function DriverDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+  const { toast } = useToast();
+
+  const [isSharingLocation, setIsSharingLocation] = useState(false);
+  const locationWatchId = useRef<number | null>(null);
 
   const userProfileRef = useMemoFirebase(
     () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
@@ -42,15 +48,15 @@ export default function DriverDashboard() {
 
   const routeRef = useMemoFirebase(
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
-    [userProfile]
+    [userProfile, firestore]
   );
   const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
   const busRef = useMemoFirebase(
     () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
-    [userProfile]
+    [userProfile, firestore]
   );
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(busRef);
+  const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
 
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
     useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
@@ -69,6 +75,62 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
+  const handleLocationSharing = () => {
+    if (isSharingLocation) {
+      // Stop sharing
+      if (locationWatchId.current) {
+        navigator.geolocation.clearWatch(locationWatchId.current);
+        locationWatchId.current = null;
+      }
+      setIsSharingLocation(false);
+      toast({ title: "Location sharing stopped." });
+      return;
+    }
+
+    // Start sharing
+    if (!navigator.geolocation) {
+      toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing." });
+      return;
+    }
+    if (!bus) {
+      toast({ variant: 'destructive', title: "Bus not assigned", description: "Cannot share location without an assigned bus." });
+      return;
+    }
+
+    locationWatchId.current = navigator.geolocation.watchPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        const busDocRef = doc(firestore, 'buses', bus.id);
+        await updateDoc(busDocRef, {
+          currentLatitude: latitude,
+          currentLongitude: longitude,
+        });
+        if (!isSharingLocation) {
+            setIsSharingLocation(true);
+            toast({ title: "Live location is now active!" });
+        }
+      },
+      (error) => {
+        let message = "An unknown error occurred.";
+        if(error.code === error.PERMISSION_DENIED) message = "You must enable GPS and grant location permissions to use this feature.";
+        if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable.";
+        
+        toast({ variant: 'destructive', title: "Could not get location", description: message });
+        setIsSharingLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+  
+  // Cleanup watcher on component unmount
+  useEffect(() => {
+    return () => {
+      if (locationWatchId.current) {
+        navigator.geolocation.clearWatch(locationWatchId.current);
+      }
+    };
+  }, []);
+
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'driver') {
@@ -97,7 +159,7 @@ export default function DriverDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                    <MapView stops={routeStops || []} />
+                    <MapView stops={routeStops || []} buses={[]} />
                   </div>
                 </CardContent>
               </Card>
@@ -114,6 +176,21 @@ export default function DriverDashboard() {
                             <p className='font-bold text-xl'>{bus?.busNumber || "Not Assigned"}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'}</p>
                         </div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                      <CardTitle>Live Location</CardTitle>
+                      <CardDescription>Enable GPS and share your live location.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-2">
+                      <Button onClick={handleLocationSharing} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
+                          {isSharingLocation ? <PowerOff className="mr-2" /> : <Power className="mr-2" />}
+                          {isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}
+                      </Button>
+                      <div className={cn("flex items-center justify-center gap-2 text-sm p-2 rounded-md", isSharingLocation ? 'bg-green-100 text-green-800' : 'bg-muted text-muted-foreground')}>
+                          {isSharingLocation ? "Location sharing is active." : "Location sharing is inactive."}
+                      </div>
                     </CardContent>
                 </Card>
               <Card>
