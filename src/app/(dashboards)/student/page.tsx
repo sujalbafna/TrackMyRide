@@ -15,7 +15,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle, Phone } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -141,11 +141,17 @@ export default function StudentDashboard() {
                       <p className="text-lg font-bold">{bus?.busNumber || 'N/A'}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <UserCircle className="w-6 h-6 text-primary" />
+                  <div className="flex items-start gap-4">
+                    <UserCircle className="w-6 h-6 text-primary mt-1" />
                     <div>
                       <p className="text-sm text-muted-foreground">Driver</p>
                       <p className="text-lg font-bold">{driver ? `${driver.firstName} ${driver.lastName}` : 'N/A'}</p>
+                      {driver?.phoneNumber && (
+                        <a href={`tel:${driver.phoneNumber}`} className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1">
+                          <Phone className='w-3 h-3'/>
+                          {driver.phoneNumber}
+                        </a>
+                      )}
                     </div>
                   </div>
                    <div className="flex items-center gap-4">
