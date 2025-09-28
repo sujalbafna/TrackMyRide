@@ -1,6 +1,6 @@
 import { SidebarInset } from "@/components/ui/sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
-import { PlaceholderContent } from "@/components/placeholder-content";
+import { OptimizerTool } from "./optimizer-tool";
 
 export default function Page() {
   return (
@@ -8,10 +8,10 @@ export default function Page() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title="Analytics"
-            description="Seat utilization, route efficiency, and bus usage statistics."
+            title="Route Optimization"
+            description="Use AI to analyze traffic, student locations, and current routes to suggest more efficient paths."
           />
-          <PlaceholderContent />
+          <OptimizerTool />
         </div>
       </main>
     </SidebarInset>
