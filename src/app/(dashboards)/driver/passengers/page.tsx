@@ -40,7 +40,7 @@ export default function Page() {
   );
   
   const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (driverProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', driverProfile.busId), where('userType', '==', 'student')) : null), [driverProfile])
+      useMemoFirebase(() => (driverProfile?.busId ? query(collection(firestore, 'users'), where('busId', '==', driverProfile.busId), where('userType', 'in', ['student', 'faculty'])) : null), [driverProfile])
   );
 
   useEffect(() => {
@@ -71,14 +71,14 @@ export default function Page() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title="Student List"
-            description="A list of all students assigned to your bus."
+            title="Passenger List"
+            description="A list of all passengers assigned to your bus."
           />
            <Card>
             <CardHeader>
-                <CardTitle>Total Students: {passengers?.length || 0}</CardTitle>
+                <CardTitle>Total Passengers: {passengers?.length || 0}</CardTitle>
                 <CardDescription>
-                Contact information for all assigned students.
+                Contact information for all assigned passengers.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -125,7 +125,7 @@ export default function Page() {
                     </Table>
                 ): (
                     <div className="text-center text-muted-foreground py-16">
-                        {driverProfile?.busId ? 'No students have been assigned to your bus yet.' : 'You have not been assigned to a bus.'}
+                        {driverProfile?.busId ? 'No passengers have been assigned to your bus yet.' : 'You have not been assigned to a bus.'}
                     </div>
                 )}
             </CardContent>
