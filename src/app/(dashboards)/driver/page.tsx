@@ -33,37 +33,32 @@ export default function DriverDashboard() {
   const firestore = useFirestore();
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
-  const userProfileRef = useMemoFirebase(
-    () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
-    [user, isUserLoading, firestore]
+  // 1. Fetch the driver's profile first.
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+    useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const routeRef = useMemoFirebase(
-    () => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null),
-    [userProfile, firestore]
+  // 2. Fetch the assigned route, but only if userProfile.routeId exists.
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(
+    useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile])
   );
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
-  const busRef = useMemoFirebase(
-    () => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null),
-    [userProfile, firestore]
+  // 3. Fetch the assigned bus, but only if userProfile.busId exists.
+  const { data: bus, isLoading: busLoading } = useDoc<Bus>(
+    useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile])
   );
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(busRef);
 
-  const passengersQuery = useMemoFirebase(
-    () =>
-      userProfile?.busId && firestore
-        ? query(
-            collection(firestore, 'users'),
-            where('busId', '==', userProfile.busId),
-            where('userType', 'in', ['student', 'faculty'])
-          )
-        : null,
-    [userProfile, firestore]
+  // 4. Fetch passengers, but only if userProfile.busId exists.
+  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(
+    useMemoFirebase(() => (
+      userProfile?.busId ?
+      query(
+        collection(firestore, 'users'),
+        where('busId', '==', userProfile.busId),
+        where('userType', 'in', ['student', 'faculty'])
+      ) : null
+    ), [userProfile])
   );
-  const { data: passengers, isLoading: passengersLoading } = useCollection<WithId<UserProfile>>(passengersQuery);
-
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -80,13 +75,22 @@ export default function DriverDashboard() {
   
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading;
   
-  if (isLoading || !userProfile || userProfile.userType !== 'driver') {
+  if (isUserLoading || isProfileLoading || !userProfile) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
+  
+  if (userProfile.userType !== 'driver') {
+     return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </div>
+    );
+  }
+
 
   return (
     <SidebarInset>
@@ -132,7 +136,9 @@ export default function DriverDashboard() {
                             ))}
                         </div>
                     ): (
-                        <p className="text-muted-foreground text-center py-4">No passengers assigned yet.</p>
+                        <div className="text-center text-muted-foreground py-8">
+                            {isLoading ? <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" /> : <p>No passengers assigned yet.</p>}
+                        </div>
                     )}
                 </CardContent>
               </Card>
