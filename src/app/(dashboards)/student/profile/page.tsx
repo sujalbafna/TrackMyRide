@@ -56,7 +56,6 @@ const profileUpdateSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   phoneNumber: z.string().optional(),
   address: z.string().optional(),
-  stopId: z.string().optional(),
   emergencyContactName: z.string().optional(),
   emergencyContactNumber: z.string().optional(),
 });
@@ -80,21 +79,6 @@ export default function ProfilePage() {
 
   // Fetch the user's route
   const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore]));
-
-
-  // Fetch stops for the user's route
-  const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
-    useMemoFirebase(
-      () =>
-        userProfile?.routeId && !isUserLoading && firestore
-          ? query(
-              collection(firestore, 'stops'),
-              where('routeId', '==', userProfile.routeId)
-            )
-          : null,
-      [userProfile, firestore, isUserLoading]
-    )
-  );
 
   // Fetch user's attendance records
   const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
@@ -125,7 +109,6 @@ export default function ProfilePage() {
         lastName: userProfile.lastName,
         phoneNumber: userProfile.phoneNumber || '',
         address: userProfile.address || '',
-        stopId: userProfile.stopId || '',
         emergencyContactName: userProfile.emergencyContactName || '',
         emergencyContactNumber: userProfile.emergencyContactNumber || '',
       });
@@ -153,7 +136,7 @@ export default function ProfilePage() {
     }
   }
   
-  const isLoading = isUserLoading || isProfileLoading || stopsLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
+  const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
     if (!attendance || attendance.length === 0) return 0;
@@ -255,30 +238,6 @@ export default function ProfilePage() {
                             <FormControl>
                                 <Input {...field} />
                             </FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                        />
-                        <FormField
-                        control={form.control}
-                        name="stopId"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>My Pickup Stop</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select your pickup stop" />
-                                </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                {stops?.map((stop) => (
-                                    <SelectItem key={stop.id} value={stop.id}>
-                                    {stop.name}
-                                    </SelectItem>
-                                ))}
-                                </SelectContent>
-                            </Select>
                             <FormMessage />
                             </FormItem>
                         )}
