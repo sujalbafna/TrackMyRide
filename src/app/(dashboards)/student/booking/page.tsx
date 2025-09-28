@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +14,7 @@ import {
   where,
   Timestamp,
   setDoc,
+  getCountFromServer,
 } from 'firebase/firestore';
 import { format, startOfToday, parseISO } from 'date-fns';
 import { CalendarIcon, Loader2, XCircle } from 'lucide-react';
@@ -36,6 +37,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -82,6 +84,7 @@ export default function BookingPage() {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [bookedSeats, setBookedSeats] = useState(0);
 
   const userProfileRef = useMemoFirebase(
     () => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null),
@@ -98,6 +101,8 @@ export default function BookingPage() {
       bookingDate: today,
     },
   });
+  
+  const selectedDate = form.watch('bookingDate');
 
   useEffect(() => {
     if (userProfile?.stopId) {
@@ -132,6 +137,31 @@ export default function BookingPage() {
   const assignedBus = buses?.find((b) => b.id === userProfile?.busId);
   const routeStops =
     stops?.filter((s) => assignedRoute?.stopOrder?.includes(s.id)) || [];
+    
+  useEffect(() => {
+    const fetchBookedSeats = async () => {
+      if (!assignedBus || !selectedDate || !firestore) return;
+      
+      const dateStr = format(selectedDate, 'yyyy-MM-dd');
+      const bookingsForDateQuery = query(
+        collection(firestore, 'bookings'),
+        where('busId', '==', assignedBus.id),
+        where('bookingDate', '==', dateStr),
+        where('status', '==', 'Booked')
+      );
+
+      try {
+        const snapshot = await getCountFromServer(bookingsForDateQuery);
+        setBookedSeats(snapshot.data().count);
+      } catch (error) {
+        console.error("Error fetching booked seats count:", error);
+        // Handle error appropriately, maybe set a state
+      }
+    };
+
+    fetchBookedSeats();
+  }, [selectedDate, assignedBus, firestore]);
+
 
   const onSubmit = async (values: z.infer<typeof bookingSchema>) => {
     if (!user || !userProfile || !assignedRoute || !assignedBus || !firestore) {
@@ -141,6 +171,15 @@ export default function BookingPage() {
         description: 'Missing required user or route information.',
       });
       return;
+    }
+    
+    if (assignedBus.capacity && bookedSeats >= assignedBus.capacity) {
+        toast({
+            variant: 'destructive',
+            title: 'Bus is Full',
+            description: 'There are no available seats for the selected date.',
+        });
+        return;
     }
 
     const selectedStop = stops?.find((s) => s.id === values.stopId);
@@ -182,6 +221,8 @@ export default function BookingPage() {
         },
         createdAt: Timestamp.now(),
       });
+      
+      setBookedSeats(prev => prev + 1); // Optimistically update the count
 
       toast({
         title: 'Booking Confirmed!',
@@ -207,6 +248,7 @@ export default function BookingPage() {
     try {
       // Instead of deleting, we update the status to 'Cancelled'
       await setDoc(doc(firestore, 'bookings', bookingId), { status: 'Cancelled' }, { merge: true });
+      setBookedSeats(prev => (prev > 0 ? prev - 1 : 0)); // Optimistically update count
       toast({
         title: 'Booking Cancelled',
         description: 'Your booking has been successfully cancelled.',
@@ -224,6 +266,8 @@ export default function BookingPage() {
   const isLoading = isUserLoading || isProfileLoading || routesLoading || stopsLoading || busesLoading || bookingsLoading;
   
   const sortedBookings = bookings?.sort((a,b) => parseISO(b.bookingDate).getTime() - parseISO(a.bookingDate).getTime());
+  
+  const availableSeats = assignedBus ? assignedBus.capacity - bookedSeats : 0;
 
   return (
     <SidebarInset>
@@ -298,20 +342,20 @@ export default function BookingPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Pickup Stop</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select your pickup stop" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                  {routeStops.map((stop) => (
-                                  <SelectItem key={stop.id} value={stop.id}>
-                                      {stop.name}
-                                  </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
+                             <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select your pickup stop" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {routeStops.map((stop) => (
+                                    <SelectItem key={stop.id} value={stop.id}>
+                                        {stop.name}
+                                    </SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -324,6 +368,13 @@ export default function BookingPage() {
                   </Form>
                 )}
               </CardContent>
+               {assignedBus && (
+                <CardFooter>
+                    <div className="text-sm font-medium text-muted-foreground p-2 text-center rounded-md border w-full">
+                       Seats Available: <span className='font-bold text-lg text-primary'>{availableSeats < 0 ? 0 : availableSeats}</span> / {assignedBus.capacity}
+                    </div>
+                </CardFooter>
+              )}
             </Card>
 
             <Card>
