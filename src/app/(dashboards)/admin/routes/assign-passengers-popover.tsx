@@ -122,6 +122,12 @@ export function AssignPassengersPopover({
                         disabled={isDisabled}
                         className="mr-2"
                         aria-labelledby={`user-${student.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        onCheckedChange={() => {
+                            if (!isDisabled) {
+                                handleSelect(student.id)
+                            }
+                        }}
                       />
                       <div id={`user-${student.id}`} className="flex-grow">
                           <p>{student.firstName} {student.lastName}</p>
@@ -170,6 +176,12 @@ export function AssignPassengersPopover({
                         disabled={isDisabled}
                         className="mr-2"
                         aria-labelledby={`user-${faculty.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        onCheckedChange={() => {
+                            if (!isDisabled) {
+                                handleSelect(faculty.id)
+                            }
+                        }}
                       />
                        <div id={`user-${faculty.id}`} className="flex-grow">
                           <p>{faculty.firstName} {faculty.lastName}</p>
