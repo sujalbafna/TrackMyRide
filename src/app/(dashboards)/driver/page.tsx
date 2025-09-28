@@ -188,9 +188,9 @@ export default function DriverDashboard() {
                           {isSharingLocation ? <PowerOff className="mr-2" /> : <Power className="mr-2" />}
                           {isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}
                       </Button>
-                      <div className={cn("flex items-center justify-center gap-2 text-sm p-2 rounded-md", isSharingLocation ? 'bg-green-100 text-green-800' : 'bg-muted text-muted-foreground')}>
+                      <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
                           {isSharingLocation ? "Location sharing is active." : "Location sharing is inactive."}
-                      </div>
+                      </Badge>
                     </CardContent>
                 </Card>
               <Card>
