@@ -21,7 +21,6 @@ import {
   Siren,
   Loader2,
   Bus as BusIcon,
-  User as UserIcon,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -150,7 +149,6 @@ export default function DriverDashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle>Total Passengers</CardTitle>
-                  <CardDescription>Total passengers on your bus.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center gap-4">

@@ -15,11 +15,9 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { Clock, MapPin, Bus as BusIcon, User, Siren, Loader2, Book, ClipboardCheck, Bell } from 'lucide-react';
+import { MapPin, Bus as BusIcon, User, Siren, Loader2, Book, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { format } from 'date-fns';
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -141,32 +139,16 @@ export default function StudentDashboard() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Next Stop</CardTitle>
+                  <CardTitle>Route Information</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-4">
-                    <Clock className="w-6 h-6 text-primary" />
+                    <Milestone className="w-6 h-6 text-primary" />
                     <div>
-                      <p className="text-sm text-muted-foreground">
-                        Estimated Arrival
-                      </p>
-                      <p className="text-lg font-bold">--:--</p>
+                      <p className="text-sm text-muted-foreground">Route Name</p>
+                      <p className="text-lg font-bold">{route?.name || 'Not Assigned'}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <MapPin className="w-6 h-6 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Your Stop</p>
-                      <p className="text-lg font-bold">{stop?.name || 'Not Assigned'}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Trip Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
                   <div className="flex items-center gap-4">
                     <BusIcon className="w-6 h-6 text-primary" />
                     <div>
@@ -175,10 +157,17 @@ export default function StudentDashboard() {
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <User className="w-6 h-6 text-primary" />
+                    <UserCircle className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Driver</p>
                       <p className="text-lg font-bold">{driver ? `${driver.firstName} ${driver.lastName}` : 'N/A'}</p>
+                    </div>
+                  </div>
+                   <div className="flex items-center gap-4">
+                    <MapPin className="w-6 h-6 text-primary" />
+                    <div>
+                      <p className="text-sm text-muted-foreground">Your Stop</p>
+                      <p className="text-lg font-bold">{stop?.name || 'Not Assigned'}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -189,8 +178,7 @@ export default function StudentDashboard() {
                 </CardHeader>
                 <CardContent className="space-y-1 text-sm">
                     <p><span className='font-semibold'>Department:</span> {userProfile.department || 'N/A'}</p>
-                    <p><span className='font-semibold'>Assigned Route:</span> {route?.name || 'N/A'}</p>
-                    <p><span className='font-semibold'>Assigned Seat:</span> {'Not implemented'}</p>
+                    <p><span className='font-semibold'>Roll Number:</span> {userProfile.rollNumber || 'N/A'}</p>
                 </CardContent>
               </Card>
             </div>
