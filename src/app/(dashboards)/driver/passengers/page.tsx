@@ -92,7 +92,11 @@ export default function Page() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                {passengers && passengers.length > 0 ? (
+                {isLoading ? (
+                    <div className="flex justify-center items-center py-16">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                ) : passengers && passengers.length > 0 ? (
                     <Table>
                         <TableHeader>
                             <TableRow>
