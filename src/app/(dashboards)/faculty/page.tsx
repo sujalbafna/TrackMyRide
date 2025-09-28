@@ -86,10 +86,10 @@ export default function FacultyDashboard() {
              <Card>
               <CardHeader>
                 <CardTitle>Assigned Bus</CardTitle>
-                <CardDescription>Your bus license plate</CardDescription>
+                <CardDescription>Your bus number</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold">{bus?.licensePlate || 'N/A'}</p>
+                <p className="text-2xl font-bold">{bus?.busNumber || 'N/A'}</p>
               </CardContent>
             </Card>
              <Card>

@@ -35,7 +35,7 @@ export type UserProfile = {
 
 export type Bus = {
   id: string;
-  licensePlate: string;
+  busNumber: string;
   capacity: number;
   driverId?: string;
   routeId?: string;

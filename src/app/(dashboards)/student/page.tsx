@@ -171,7 +171,7 @@ export default function StudentDashboard() {
                     <BusIcon className="w-6 h-6 text-primary" />
                     <div>
                       <p className="text-sm text-muted-foreground">Bus Number</p>
-                      <p className="text-lg font-bold">{bus?.licensePlate || 'N/A'}</p>
+                      <p className="text-lg font-bold">{bus?.busNumber || 'N/A'}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">

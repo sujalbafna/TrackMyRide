@@ -34,7 +34,7 @@ export function AddBusDialog({ drivers, passengers }: AddBusDialogProps) {
   const form = useForm<z.infer<typeof busSchema>>({
     resolver: zodResolver(busSchema),
     defaultValues: {
-      licensePlate: '',
+      busNumber: '',
       capacity: 40,
       driverId: undefined,
       passengerIds: [],

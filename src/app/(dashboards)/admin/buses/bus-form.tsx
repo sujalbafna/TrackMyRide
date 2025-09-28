@@ -1,3 +1,4 @@
+
 'use client';
 import { Controller, UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -18,7 +19,7 @@ import { MultiSelectCombobox, ComboboxOption } from '@/components/ui/multi-selec
 import { useMemo } from 'react';
 
 export const busSchema = z.object({
-  licensePlate: z.string().min(1, 'License plate is required'),
+  busNumber: z.string().min(1, 'Bus number is required'),
   capacity: z.coerce.number().min(1, 'Capacity must be at least 1'),
   driverId: z.string().optional(),
   passengerIds: z.array(z.string()).optional(),
@@ -55,10 +56,10 @@ export function BusForm({
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
           control={form.control}
-          name="licensePlate"
+          name="busNumber"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>License Plate</FormLabel>
+              <FormLabel>Bus Number / License Plate</FormLabel>
               <FormControl>
                 <Input placeholder="e.g., KA01AB1234" {...field} />
               </FormControl>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -84,7 +85,7 @@ export function RouteList({ routes, stops, buses, drivers }: RouteListProps) {
                 <div className='flex items-center gap-4'>
                     <Badge variant={assignedBus ? "secondary" : "outline"}>
                         <BusIcon className="mr-2 h-4 w-4"/>
-                        {assignedBus ? assignedBus.licensePlate : 'No Bus'}
+                        {assignedBus ? assignedBus.busNumber : 'No Bus'}
                     </Badge>
                      <Badge variant={assignedDriver ? "secondary" : "outline"}>
                         <UserCircle className="mr-2 h-4 w-4"/>

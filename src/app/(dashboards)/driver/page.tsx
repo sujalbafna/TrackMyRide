@@ -101,7 +101,7 @@ export default function DriverDashboard() {
                     <CardContent className="flex items-center gap-4">
                         <BusIcon className="w-8 h-8 text-primary" />
                         <div>
-                            <p className='font-bold text-xl'>{bus?.licensePlate || "Not Assigned"}</p>
+                            <p className='font-bold text-xl'>{bus?.busNumber || "Not Assigned"}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'}</p>
                         </div>
                     </CardContent>

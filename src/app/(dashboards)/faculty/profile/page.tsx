@@ -169,7 +169,7 @@ export default function ProfilePage() {
                   <div className="grid grid-cols-2 gap-4">
                       <FormItem>
                           <FormLabel>Assigned Bus</FormLabel>
-                          <Input value={bus?.licensePlate || 'Not Assigned'} disabled />
+                          <Input value={bus?.busNumber || 'Not Assigned'} disabled />
                       </FormItem>
                       <FormItem>
                           <FormLabel>Assigned Route</FormLabel>

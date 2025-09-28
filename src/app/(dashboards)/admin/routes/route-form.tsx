@@ -1,3 +1,4 @@
+
 'use client';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -103,7 +104,7 @@ export function RouteForm({
                     <SelectItem value="unassigned">Unassigned</SelectItem>
                     {buses.map((bus) => (
                       <SelectItem key={bus.id} value={bus.id}>
-                        {bus.licensePlate} (Cap: {bus.capacity})
+                        {bus.busNumber} (Cap: {bus.capacity})
                       </SelectItem>
                     ))}
                   </SelectContent>

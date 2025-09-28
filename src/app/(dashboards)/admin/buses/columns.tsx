@@ -1,3 +1,4 @@
+
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
@@ -92,8 +93,8 @@ export const columns = (drivers: UserProfile[]): ColumnDef<WithId<Bus>>[] => {
   
   return [
   {
-    accessorKey: 'licensePlate',
-    header: 'License Plate',
+    accessorKey: 'busNumber',
+    header: 'Bus Number',
   },
   {
     accessorKey: 'capacity',
