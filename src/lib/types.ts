@@ -1,7 +1,4 @@
 
-
-
-
 export type UserProfile = {
   id: string;
   userType: 'student' | 'faculty' | 'driver' | 'admin';
@@ -12,18 +9,27 @@ export type UserProfile = {
   address?: string;
   emergencyContactName?: string;
   emergencyContactNumber?: string;
-  stopId?: string;
+
   // Student specific
   rollNumber?: string;
   department?: string;
   year?: number;
+  
+  // Student and Faculty can be assigned a stop
+  stopId?: string;
+
+  // All non-admin users can be assigned to a bus
   busId?: string;
+
   // Faculty & Driver specific
   employeeCode?: string;
   designation?: string;
+  
   // Driver Specific
   licenseNumber?: string;
   yearsOfExperience?: number;
+
+  // Faculty and Drivers are assigned to routes
   routeId?: string;
 };
 
