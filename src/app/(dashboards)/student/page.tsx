@@ -88,12 +88,6 @@ export default function StudentDashboard() {
     );
   }
 
-  const quickLinks = [
-      { href: "/student/profile", icon: ClipboardCheck, label: "Attendance"},
-      { href: "/student/profile", icon: Bell, label: "Notifications"},
-      { href: "/student/sos", icon: Siren, label: "SOS"},
-  ];
-
   const recentAlert = sortedNotifications?.find(n => n.type === 'emergency' || n.type === 'delay_alert');
 
   return (
@@ -112,19 +106,6 @@ export default function StudentDashboard() {
                 <AlertDescription>{recentAlert.message}</AlertDescription>
             </Alert>
           )}
-
-          <div className='grid grid-cols-1 md:grid-cols-4 gap-6 mb-6'>
-              {quickLinks.map(link => (
-                  <Link href={link.href} key={link.label}>
-                    <Card className='hover:bg-muted transition-colors h-full'>
-                        <CardContent className='pt-6 flex flex-col items-center justify-center text-center'>
-                            <link.icon className='w-8 h-8 mb-2 text-primary'/>
-                            <p className='font-semibold'>{link.label}</p>
-                        </CardContent>
-                    </Card>
-                  </Link>
-              ))}
-          </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2">
