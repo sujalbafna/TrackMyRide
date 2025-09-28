@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { cn } from '@/lib/utils';
 
 
 const SOSCard = ({ alert, userProfile }: { alert: WithId<SOSAlert>, userProfile?: WithId<UserProfile> }) => {
@@ -182,5 +183,7 @@ export default function Page() {
     </SidebarInset>
   );
 }
+
+    
 
     
