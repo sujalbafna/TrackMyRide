@@ -17,16 +17,17 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { UserProfile, WithId } from '@/lib/types';
+import { StopPassenger, UserProfile, WithId } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface AssignPassengersPopoverProps {
   allStudents: WithId<UserProfile>[];
   allFaculty: WithId<UserProfile>[];
-  assignedPassengerIds: string[];
-  onUpdate: (newPassengerIds: string[]) => void;
+  assignedPassengers: StopPassenger[];
+  onUpdate: (newPassengers: StopPassenger[]) => void;
   disabled: boolean;
   assignedPassengersOnOtherStops: string[];
 }
@@ -34,7 +35,7 @@ interface AssignPassengersPopoverProps {
 export function AssignPassengersPopover({
   allStudents,
   allFaculty,
-  assignedPassengerIds,
+  assignedPassengers,
   onUpdate,
   disabled,
   assignedPassengersOnOtherStops,
@@ -42,14 +43,27 @@ export function AssignPassengersPopover({
   const [open, setOpen] = useState(false);
 
   const allUsers = [...allStudents, ...allFaculty];
+  const assignedPassengerIds = assignedPassengers.map(p => p.passengerId);
 
   const handleSelect = (userId: string) => {
-    const newIds = assignedPassengerIds.includes(userId)
-      ? assignedPassengerIds.filter((id) => id !== userId)
-      : [...assignedPassengerIds, userId];
-    onUpdate(newIds);
+    const isCurrentlySelected = assignedPassengerIds.includes(userId);
+    let newPassengers: StopPassenger[];
+
+    if (isCurrentlySelected) {
+      newPassengers = assignedPassengers.filter((p) => p.passengerId !== userId);
+    } else {
+      newPassengers = [...assignedPassengers, { passengerId: userId, type: 'pickup' }];
+    }
+    onUpdate(newPassengers);
   };
   
+  const handleTypeChange = (userId: string, type: 'pickup' | 'dropoff') => {
+      const newPassengers = assignedPassengers.map(p => 
+        p.passengerId === userId ? { ...p, type } : p
+      );
+      onUpdate(newPassengers);
+  }
+
   const getPassengerName = (userId: string) => {
     const user = allUsers.find(u => u.id === userId);
     return user ? `${user.firstName} ${user.lastName}` : 'Unknown';
@@ -87,7 +101,8 @@ export function AssignPassengersPopover({
             <CommandEmpty>No users found.</CommandEmpty>
             <CommandGroup heading="Students">
               {allStudents.map((student) => {
-                const isSelected = assignedPassengerIds.includes(student.id);
+                const selection = assignedPassengers.find(p => p.passengerId === student.id);
+                const isSelected = !!selection;
                 const isDisabled = !isSelected && assignedPassengersOnOtherStops.includes(student.id);
 
                 return (
@@ -101,17 +116,31 @@ export function AssignPassengersPopover({
                     }}
                     className={cn('cursor-pointer', isDisabled && 'opacity-50 cursor-not-allowed')}
                   >
-                    <div className='flex items-center w-full'>
+                    <div className='flex items-center w-full gap-2'>
                       <Checkbox
                         checked={isSelected}
                         disabled={isDisabled}
                         className="mr-2"
                         aria-labelledby={`user-${student.id}`}
                       />
-                      <div id={`user-${student.id}`}>
+                      <div id={`user-${student.id}`} className="flex-grow">
                           <p>{student.firstName} {student.lastName}</p>
                            {isDisabled && <p className='text-xs text-destructive'>Assigned to another stop</p>}
                       </div>
+                      {isSelected && (
+                          <Select
+                            value={selection.type}
+                            onValueChange={(value: 'pickup' | 'dropoff') => handleTypeChange(student.id, value)}
+                          >
+                              <SelectTrigger className='w-[100px] h-7 text-xs'>
+                                  <SelectValue/>
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value='pickup'>Pickup</SelectItem>
+                                  <SelectItem value='dropoff'>Drop-off</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      )}
                     </div>
                   </CommandItem>
                 );
@@ -120,7 +149,8 @@ export function AssignPassengersPopover({
             
             <CommandGroup heading="Faculty">
               {allFaculty.map((faculty) => {
-                const isSelected = assignedPassengerIds.includes(faculty.id);
+                const selection = assignedPassengers.find(p => p.passengerId === faculty.id);
+                const isSelected = !!selection;
                 const isDisabled = !isSelected && assignedPassengersOnOtherStops.includes(faculty.id);
 
                 return (
@@ -134,17 +164,31 @@ export function AssignPassengersPopover({
                     }}
                     className={cn('cursor-pointer', isDisabled && 'opacity-50 cursor-not-allowed')}
                   >
-                    <div className='flex items-center w-full'>
+                     <div className='flex items-center w-full gap-2'>
                       <Checkbox
                         checked={isSelected}
                         disabled={isDisabled}
                         className="mr-2"
                         aria-labelledby={`user-${faculty.id}`}
                       />
-                       <div id={`user-${faculty.id}`}>
+                       <div id={`user-${faculty.id}`} className="flex-grow">
                           <p>{faculty.firstName} {faculty.lastName}</p>
                            {isDisabled && <p className='text-xs text-destructive'>Assigned to another stop</p>}
                       </div>
+                       {isSelected && (
+                          <Select
+                            value={selection.type}
+                            onValueChange={(value: 'pickup' | 'dropoff') => handleTypeChange(faculty.id, value)}
+                          >
+                              <SelectTrigger className='w-[100px] h-7 text-xs'>
+                                  <SelectValue/>
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value='pickup'>Pickup</SelectItem>
+                                  <SelectItem value='dropoff'>Drop-off</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      )}
                     </div>
                   </CommandItem>
                 );

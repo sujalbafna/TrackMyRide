@@ -43,7 +43,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.map(s => ({ name: s.name, passengerIds: s.passengerIds || [] })),
+      stops: stops.map(s => ({ name: s.name, passengers: s.passengers || [] })),
     },
   });
 
@@ -62,7 +62,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
       // --- Passenger and Stop Management ---
       const newStopIds: string[] = [];
       const newPassengerIds: Set<string> = new Set();
-      const originalPassengerIds: Set<string> = new Set(stops.flatMap(s => s.passengerIds || []));
+      const originalPassengerIds: Set<string> = new Set(stops.flatMap(s => s.passengers?.map(p => p.passengerId) || []));
 
       // First, handle existing stops that might be updated or deleted
       for (const stop of stops) {
@@ -88,11 +88,11 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
             name: stopData.name,
             routeId: route.id,
             stopOrder: i,
-            passengerIds: stopData.passengerIds || [],
+            passengers: stopData.passengers || [],
         });
         newStopIds.push(stopRef.id);
         
-        stopData.passengerIds?.forEach(id => newPassengerIds.add(id));
+        stopData.passengers?.forEach(p => newPassengerIds.add(p.passengerId));
       }
       
       // Determine which passengers were removed
@@ -108,9 +108,9 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
       for (let i = 0; i < values.stops.length; i++) {
         const stopData = values.stops[i];
         const stopId = newStopIds[i]; // Assuming order is preserved
-        if (stopData.passengerIds) {
-            for (const passengerId of stopData.passengerIds) {
-                const userRef = doc(firestore, 'users', passengerId);
+        if (stopData.passengers) {
+            for (const p of stopData.passengers) {
+                const userRef = doc(firestore, 'users', p.passengerId);
                 batch.update(userRef, {
                     busId: busId,
                     routeId: route.id,
@@ -167,7 +167,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
   const unassignedDrivers = useMemo(() => drivers.filter(driver => !routes.some(r => r.driverId === driver.id && r.id !== route.id)), [drivers, routes, route.id]);
   const allPassengersOnRoute = useMemo(() => {
     const stops = form.watch('stops');
-    return stops.flatMap(stop => stop.passengerIds || []);
+    return stops.flatMap(stop => stop.passengers?.map(p => p.passengerId) || []);
   }, [form.watch('stops')]);
 
   return (

@@ -52,6 +52,11 @@ export type Route = {
     stopOrder?: string[];
 };
 
+export type StopPassenger = {
+  passengerId: string;
+  type: 'pickup' | 'dropoff';
+}
+
 export type Stop = {
     id: string;
     name: string;
@@ -61,6 +66,8 @@ export type Stop = {
     address?: string;
     placeId?: string;
     stopOrder?: number;
+    passengers?: StopPassenger[];
+    // Keeping this for backwards compatibility for a bit, but should be migrated to passengers
     passengerIds?: string[];
 };
 

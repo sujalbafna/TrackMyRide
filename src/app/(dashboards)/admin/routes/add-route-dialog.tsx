@@ -41,7 +41,7 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
       description: '',
       busId: 'unassigned',
       driverId: 'unassigned',
-      stops: [{ name: '', passengerIds: [] }],
+      stops: [{ name: '', passengers: [] }],
     },
   });
 
@@ -68,14 +68,14 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
             name: stopData.name,
             routeId: routeRef.id,
             stopOrder: i,
-            passengerIds: stopData.passengerIds || [],
+            passengers: stopData.passengers || [],
           });
           stopIds.push(stopRef.id);
 
-          if (stopData.passengerIds) {
-            stopData.passengerIds.forEach(passengerId => {
-              allPassengerIds.push(passengerId);
-              const userRef = doc(firestore, 'users', passengerId);
+          if (stopData.passengers) {
+            stopData.passengers.forEach(p => {
+              allPassengerIds.push(p.passengerId);
+              const userRef = doc(firestore, 'users', p.passengerId);
               batch.update(userRef, {
                 busId: busId,
                 routeId: routeRef.id,
@@ -126,7 +126,7 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
   const unassignedDrivers = useMemo(() => drivers.filter(driver => !routes.some(r => r.driverId === driver.id)), [drivers, routes]);
   const allPassengersOnRoute = useMemo(() => {
     const stops = form.watch('stops');
-    return stops.flatMap(stop => stop.passengerIds || []);
+    return stops.flatMap(stop => stop.passengers?.map(p => p.passengerId) || []);
   }, [form.watch('stops')]);
 
   return (

@@ -42,9 +42,9 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
             const routeStops = stops.filter(s => s.routeId === route.id);
             for (const stop of routeStops) {
                 // 2. Unassign passengers from this stop
-                if (stop.passengerIds) {
-                    for (const passengerId of stop.passengerIds) {
-                        const userRef = doc(firestore, 'users', passengerId);
+                if (stop.passengers) {
+                    for (const p of stop.passengers) {
+                        const userRef = doc(firestore, 'users', p.passengerId);
                         batch.update(userRef, { stopId: '', busId: '', routeId: '' });
                     }
                 }
@@ -112,7 +112,7 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
                         {route.description && <p className="mb-4 text-muted-foreground">{route.description}</p>}
                         <ol className="list-decimal list-inside space-y-2">
                         {routeStops.map((stop) => (
-                            <li key={stop.id}>{stop.name} ({stop.passengerIds?.length || 0} passengers)</li>
+                            <li key={stop.id}>{stop.name} ({stop.passengers?.length || 0} passengers)</li>
                         ))}
                         </ol>
                     </div>

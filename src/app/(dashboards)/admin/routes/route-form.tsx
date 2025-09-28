@@ -13,7 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
-import { Bus, UserProfile, WithId } from '@/lib/types';
+import { Bus, UserProfile, WithId, StopPassenger } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { AssignPassengersPopover } from './assign-passengers-popover';
@@ -27,7 +27,10 @@ export const routeSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1, 'Stop name cannot be empty'),
-        passengerIds: z.array(z.string()).optional(),
+        passengers: z.array(z.object({
+          passengerId: z.string(),
+          type: z.enum(['pickup', 'dropoff']),
+        })).optional(),
       })
     )
     .min(1, 'At least one stop is required'),
@@ -152,7 +155,9 @@ export function RouteForm({
           <FormLabel>Stops</FormLabel>
           <div className="space-y-3 mt-2">
             {fields.map((field, index) => {
-                const assignedIds = form.watch(`stops.${index}.passengerIds`) || [];
+                const assignedPassengers = form.watch(`stops.${index}.passengers`) || [];
+                const assignedIds = assignedPassengers.map(p => p.passengerId);
+
                  // Get passenger IDs from OTHER stops
                 const assignedOnOtherStops = allPassengersOnRoute.filter(pId => !assignedIds.includes(pId));
               
@@ -186,15 +191,15 @@ export function RouteForm({
 
                 <Controller
                   control={control}
-                  name={`stops.${index}.passengerIds`}
+                  name={`stops.${index}.passengers`}
                   render={({ field }) => (
                      <FormItem>
                       <FormLabel>Passengers</FormLabel>
                       <AssignPassengersPopover
                         allStudents={students}
                         allFaculty={faculty}
-                        assignedPassengerIds={field.value || []}
-                        onUpdate={(newIds) => field.onChange(newIds)}
+                        assignedPassengers={field.value || []}
+                        onUpdate={(newPassengers) => field.onChange(newPassengers)}
                         disabled={!form.watch('busId') || form.watch('busId') === 'unassigned'}
                         assignedPassengersOnOtherStops={assignedOnOtherStops}
                       />
@@ -210,7 +215,7 @@ export function RouteForm({
             variant="outline"
             size="sm"
             className="mt-2"
-            onClick={() => append({ name: '', passengerIds: [] })}
+            onClick={() => append({ name: '', passengers: [] })}
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Stop
