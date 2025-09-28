@@ -75,19 +75,7 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const handleLocationSharing = () => {
-    if (isSharingLocation) {
-      // Stop sharing
-      if (locationWatchId.current) {
-        navigator.geolocation.clearWatch(locationWatchId.current);
-        locationWatchId.current = null;
-      }
-      setIsSharingLocation(false);
-      toast({ title: "Location sharing stopped." });
-      return;
-    }
-
-    // Start sharing
+  const startLocationSharing = () => {
     if (!navigator.geolocation) {
       toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing." });
       return;
@@ -97,14 +85,21 @@ export default function DriverDashboard() {
       return;
     }
 
+    if (locationWatchId.current !== null) {
+      // Already watching
+      return;
+    }
+
     locationWatchId.current = navigator.geolocation.watchPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        const busDocRef = doc(firestore, 'buses', bus.id);
-        await updateDoc(busDocRef, {
-          currentLatitude: latitude,
-          currentLongitude: longitude,
-        });
+        if (bus) {
+            const busDocRef = doc(firestore, 'buses', bus.id);
+            await updateDoc(busDocRef, {
+              currentLatitude: latitude,
+              currentLongitude: longitude,
+            });
+        }
         if (!isSharingLocation) {
             setIsSharingLocation(true);
             toast({ title: "Live location is now active!" });
@@ -115,21 +110,45 @@ export default function DriverDashboard() {
         if(error.code === error.PERMISSION_DENIED) message = "You must enable GPS and grant location permissions to use this feature.";
         if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable.";
         
-        toast({ variant: 'destructive', title: "Could not get location", description: message });
-        setIsSharingLocation(false);
+        toast({ variant: 'destructive', title: "Could not get location", description: message, duration: 10000 });
+        
+        if (isSharingLocation) {
+            stopLocationSharing();
+        }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
   
-  // Cleanup watcher on component unmount
-  useEffect(() => {
-    return () => {
-      if (locationWatchId.current) {
+  const stopLocationSharing = () => {
+    if (locationWatchId.current !== null) {
         navigator.geolocation.clearWatch(locationWatchId.current);
+        locationWatchId.current = null;
       }
+      if(isSharingLocation) {
+        setIsSharingLocation(false);
+        toast({ title: "Location sharing stopped." });
+      }
+  }
+
+  const handleToggleLocation = () => {
+      if (isSharingLocation) {
+          stopLocationSharing();
+      } else {
+          startLocationSharing();
+      }
+  };
+
+  useEffect(() => {
+    if (bus) {
+        startLocationSharing();
+    }
+    // Cleanup watcher on component unmount
+    return () => {
+      stopLocationSharing();
     };
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bus]); // Run only when bus data is available
 
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading;
   
@@ -181,10 +200,10 @@ export default function DriverDashboard() {
                 <Card>
                     <CardHeader>
                       <CardTitle>Live Location</CardTitle>
-                      <CardDescription>Enable GPS and share your live location.</CardDescription>
+                      <CardDescription>Enable GPS to share your live location.</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
-                      <Button onClick={handleLocationSharing} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
+                      <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
                           {isSharingLocation ? <PowerOff className="mr-2" /> : <Power className="mr-2" />}
                           {isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}
                       </Button>
