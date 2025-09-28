@@ -4,7 +4,7 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { collection, doc, query, where, limit } from 'firebase/firestore';
+import { collection, doc, query, where, limit, orderBy } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { UserProfile, Bus, Stop, Route, Notification as NotificationType, WithId } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -32,32 +32,32 @@ export default function StudentDashboard() {
 
   const { data: bus, isLoading: busLoading } = useDoc<Bus>(
     useMemoFirebase(
-      () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
-      [userProfile]
+      () => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null),
+      [userProfile, firestore]
     )
   );
 
   const { data: stop, isLoading: stopLoading } = useDoc<Stop>(
     useMemoFirebase(
-      () => (userProfile?.stopId ? doc(firestore, 'stops', userProfile.stopId) : null),
-      [userProfile]
+      () => (userProfile?.stopId && firestore ? doc(firestore, 'stops', userProfile.stopId) : null),
+      [userProfile, firestore]
     )
   );
   
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
     useMemoFirebase(
-      () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
-      [userProfile]
+      () => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null),
+      [userProfile, firestore]
     )
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
-    useMemoFirebase(() => (bus?.driverId ? doc(firestore, 'users', bus.driverId) : null), [bus])
+    useMemoFirebase(() => (bus?.driverId && firestore ? doc(firestore, 'users', bus.driverId) : null), [bus, firestore])
   );
 
-  const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
-      useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), limit(5)) : null), [user, isUserLoading, firestore])
-  );
+  const notificationsQuery = useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), limit(5)) : null), [user, isUserLoading, firestore]);
+
+  const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(notificationsQuery);
 
 
   useEffect(() => {
@@ -76,7 +76,8 @@ export default function StudentDashboard() {
   const isLoading = isUserLoading || isProfileLoading || busLoading || stopLoading || routeLoading || driverLoading || notificationsLoading;
   
   const sortedNotifications = useMemo(() => {
-    return notifications?.sort((a, b) => b.sentAt.toDate() - a.sentAt.toDate()) || [];
+    if (!notifications) return [];
+    return [...notifications].sort((a, b) => b.sentAt.toDate() - a.sentAt.toDate());
   }, [notifications]);
   
   if (isLoading || !user || !userProfile || userProfile.userType !== 'student') {

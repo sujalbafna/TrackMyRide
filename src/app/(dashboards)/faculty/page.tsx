@@ -29,15 +29,15 @@ export default function FacultyDashboard() {
   );
 
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
-      useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile])
+      useMemoFirebase(() => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore])
   );
   
   const { data: bus, isLoading: busLoading } = useDoc<Bus>(
-      useMemoFirebase(() => (route?.busId ? doc(firestore, 'buses', route.busId) : null), [route])
+      useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore])
   );
   
   const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
-      useMemoFirebase(() => (bus?.id ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus])
+      useMemoFirebase(() => (bus?.id && firestore ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus, firestore])
   );
 
 
