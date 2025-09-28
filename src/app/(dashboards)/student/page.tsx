@@ -4,7 +4,7 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { collection, doc, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, doc, query, where, limit } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { UserProfile, Bus, Stop, Route, Notification as NotificationType, WithId } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -15,7 +15,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, User, Siren, Loader2, Book, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, Book, ClipboardCheck, Bell, Milestone, UserCircle } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -52,11 +52,11 @@ export default function StudentDashboard() {
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
-      useMemoFirebase(() => (route?.driverId ? doc(firestore, 'users', route.driverId) : null), [route])
+    useMemoFirebase(() => (bus?.driverId ? doc(firestore, 'users', bus.driverId) : null), [bus])
   );
 
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
-      useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), orderBy('sentAt', 'desc'), limit(5)) : null), [user, isUserLoading, firestore])
+      useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), limit(5)) : null), [user, isUserLoading, firestore])
   );
 
 
@@ -75,6 +75,10 @@ export default function StudentDashboard() {
   
   const isLoading = isUserLoading || isProfileLoading || busLoading || stopLoading || routeLoading || driverLoading || notificationsLoading;
   
+  const sortedNotifications = useMemo(() => {
+    return notifications?.sort((a, b) => b.sentAt.toDate() - a.sentAt.toDate()) || [];
+  }, [notifications]);
+  
   if (isLoading || !user || !userProfile || userProfile.userType !== 'student') {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -90,7 +94,7 @@ export default function StudentDashboard() {
       { href: "/student/sos", icon: Siren, label: "SOS"},
   ];
 
-  const recentAlert = notifications?.find(n => n.type === 'emergency' || n.type === 'delay_alert');
+  const recentAlert = sortedNotifications?.find(n => n.type === 'emergency' || n.type === 'delay_alert');
 
   return (
     <SidebarInset>
