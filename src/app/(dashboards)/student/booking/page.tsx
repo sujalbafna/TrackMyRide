@@ -133,7 +133,7 @@ export default function BookingPage() {
   const routeStops =
     stops?.filter((s) => assignedRoute?.stopOrder?.includes(s.id)) || [];
 
-  async function onSubmit(values: z.infer<typeof bookingSchema>>) {
+  const onSubmit = async (values: z.infer<typeof bookingSchema>) => {
     if (!user || !userProfile || !assignedRoute || !assignedBus || !firestore) {
       toast({
         variant: 'destructive',
@@ -389,3 +389,5 @@ export default function BookingPage() {
     </SidebarInset>
   );
 }
+
+    
