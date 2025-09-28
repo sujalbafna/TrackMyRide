@@ -43,15 +43,11 @@ export function MultiSelectCombobox({
 }: MultiSelectComboboxProps) {
   const [open, setOpen] = React.useState(false);
 
-  const handleSelect = (value: string) => {
-    // Find the option by its value to toggle selection
-    const option = options.find((opt) => opt.value === value);
-    if (!option) return;
-
+  const handleSelect = (currentValue: string) => {
     onChange(
-      selected.includes(option.value)
-        ? selected.filter((v) => v !== option.value)
-        : [...selected, option.value]
+      selected.includes(currentValue)
+        ? selected.filter((v) => v !== currentValue)
+        : [...selected, currentValue]
     );
   };
   
@@ -79,7 +75,7 @@ export function MultiSelectCombobox({
                     variant="secondary"
                     className="mr-1"
                   >
-                    {option?.label}
+                    {option?.label || value}
                     <button
                         className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                         onKeyDown={(e) => {
@@ -114,8 +110,10 @@ export function MultiSelectCombobox({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  value={option.value} // Use value for matching
-                  onSelect={() => handleSelect(option.value)}
+                  value={option.value}
+                  onSelect={(currentValue) => {
+                    handleSelect(currentValue);
+                  }}
                 >
                   <Check
                     className={cn(
