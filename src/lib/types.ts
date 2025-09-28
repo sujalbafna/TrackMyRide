@@ -50,6 +50,7 @@ export type Route = {
     busId?: string;
     driverId?: string;
     stopOrder?: string[];
+    status?: 'Not Started' | 'In Progress' | 'Completed' | 'Cancelled';
 };
 
 export type StopPassenger = {
