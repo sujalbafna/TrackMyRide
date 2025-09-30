@@ -147,7 +147,7 @@ export default function ReportsPage() {
                 student_name: `${student.firstName} ${student.lastName}`,
                 student_email: student.email,
                 attendance_date: a.attendanceDate,
-                status: a.status,
+                status: a.status === 'Present' ? 'P' : 'A',
                 marked_at: a.markedAt.toDate().toISOString(),
                 marked_by_id: a.markedBy,
             }))
@@ -181,7 +181,7 @@ export default function ReportsPage() {
                         <CardTitle>Attendance Log</CardTitle>
                         <CardDescription>A log of all student attendance records grouped by bus.</CardDescription>
                     </div>
-                    <Button onClick={handleExportAttendance} disabled={busData.length === 0}>Export All as CSV</Button>
+                    <Button onClick={handleExportAttendance} disabled={busData.length === 0}>Export Report</Button>
                 </div>
                 <div className="mt-4 relative max-w-sm">
                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
