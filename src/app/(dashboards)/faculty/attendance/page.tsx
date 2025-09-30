@@ -89,7 +89,7 @@ export default function AttendancePage() {
 
   // 4. Fetch attendance records for the selected date for students on this bus.
   useEffect(() => {
-    if (!firestore || !students || students.length === 0 || !selectedDateStr) return;
+    if (!firestore || !students || students.length === 0 || !selectedDateStr || !assignedRouteId) return;
     
     setMarkedAttendance({}); // Clear previous records when date changes
     const studentIds = students.map(s => s.id);
