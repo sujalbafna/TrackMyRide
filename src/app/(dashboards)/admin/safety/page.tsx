@@ -104,7 +104,7 @@ export default function Page() {
         useMemoFirebase(() => (firestore ? query(collection(firestore, 'sosAlerts'), orderBy('timestamp', 'desc')) : null), [firestore])
     );
     
-    const userIds = useMemo(() => alerts?.map(a => a.userId) || [], [alerts]);
+    const userIds = useMemo(() => alerts?.map(a => a.userId).filter((id, index, self) => self.indexOf(id) === index && id) || [], [alerts]);
     
     const { data: users, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
         useMemoFirebase(() => (firestore && userIds.length > 0 ? query(collection(firestore, 'users'), where('id', 'in', userIds)) : null), [firestore, userIds])
@@ -183,7 +183,3 @@ export default function Page() {
     </SidebarInset>
   );
 }
-
-    
-
-    
