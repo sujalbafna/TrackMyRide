@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import { Loader2, Search } from 'lucide-react';
 import { useMemo, useEffect, useState } from 'react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, getMonth, getYear } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
@@ -44,7 +44,7 @@ type PivotedStudent = WithId<UserProfile> & {
 
 type BusWithPivotedData = WithId<Bus> & {
     students: PivotedStudent[];
-    uniqueDates: string[];
+    displayColumns: string[]; // Can be a date 'yyyy-MM-dd' or a summary 'summary-yyyy-MM'
 };
 
 // A simple CSV downloader function
@@ -127,11 +127,35 @@ export default function ReportsPage() {
                 attendance: attendanceRecord,
             };
         });
+        
+        // --- Logic to inject monthly summary columns ---
+        const displayColumns: string[] = [];
+        let lastMonth: number | null = null;
+        let lastYear: number | null = null;
+        
+        uniqueDates.forEach(dateStr => {
+            const dateObj = parseISO(dateStr);
+            const currentMonth = getMonth(dateObj);
+            const currentYear = getYear(dateObj);
+
+            if (lastMonth !== null && lastYear !== null && (currentMonth !== lastMonth || currentYear !== lastYear)) {
+                 displayColumns.push(`summary-${lastYear}-${lastMonth}`);
+            }
+            displayColumns.push(dateStr);
+            lastMonth = currentMonth;
+            lastYear = currentYear;
+        });
+
+        // Add the final month's summary if there are any dates
+        if (lastMonth !== null && lastYear !== null) {
+            displayColumns.push(`summary-${lastYear}-${lastMonth}`);
+        }
+        // --- End of injection logic ---
 
         return {
             ...bus,
             students: pivotedStudents,
-            uniqueDates,
+            displayColumns,
         };
     });
 
@@ -139,18 +163,27 @@ export default function ReportsPage() {
 
   const handleExportAttendance = () => {
     const dataToExport = busData.flatMap(bus => {
-        const studentRows = bus.students.map(student => {
-            const row: {[key: string]: string} = {
+        return bus.students.map(student => {
+            const row: {[key: string]: string | number} = {
                 'bus_number': bus.busNumber,
                 'student_name': `${student.firstName} ${student.lastName}`,
                 'student_email': student.email || '',
             };
-            bus.uniqueDates.forEach(date => {
-                row[date] = student.attendance[date] || '';
+            bus.displayColumns.forEach(col => {
+                if(col.startsWith('summary-')) {
+                    const [, year, month] = col.split('-').map(Number);
+                    const monthDates = Object.keys(student.attendance).filter(dateStr => {
+                        const d = parseISO(dateStr);
+                        return getYear(d) === year && getMonth(d) === month;
+                    });
+                    const presentCount = monthDates.filter(date => student.attendance[date] === 'P').length;
+                    row[`${format(new Date(year, month), 'MMM yyyy')} Total`] = presentCount;
+                } else {
+                    row[col] = student.attendance[col] || '';
+                }
             });
             return row;
         });
-        return studentRows;
     });
     downloadCSV(dataToExport, 'overall_attendance_report');
   }
@@ -178,7 +211,7 @@ export default function ReportsPage() {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
                         <CardTitle>Attendance Matrix</CardTitle>
-                        <CardDescription>A pivot-table view of all student attendance records.</CardDescription>
+                        <CardDescription>A pivot-table view of all student attendance records with monthly totals.</CardDescription>
                     </div>
                     <Button onClick={handleExportAttendance} disabled={busData.length === 0}>Export Report</Button>
                 </div>
@@ -208,15 +241,19 @@ export default function ReportsPage() {
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent className="p-2">
-                                    {bus.students.length > 0 && bus.uniqueDates.length > 0 ? (
+                                    {bus.students.length > 0 && bus.displayColumns.length > 0 ? (
                                         <div className="overflow-x-auto">
                                             <Table className="min-w-full">
                                                 <TableHeader>
                                                     <TableRow>
                                                         <TableHead className="sticky left-0 bg-card z-10">Student Name</TableHead>
-                                                        {bus.uniqueDates.map(date => (
-                                                            <TableHead key={date} className="text-center">{format(parseISO(date), 'MMM d')}</TableHead>
-                                                        ))}
+                                                        {bus.displayColumns.map(col => {
+                                                            if (col.startsWith('summary-')) {
+                                                                const [, year, month] = col.split('-').map(Number);
+                                                                return <TableHead key={col} className="text-center font-bold bg-muted">{format(new Date(year, month), 'MMM')} Total</TableHead>;
+                                                            }
+                                                            return <TableHead key={col} className="text-center">{format(parseISO(col), 'MMM d')}</TableHead>;
+                                                        })}
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>
@@ -225,17 +262,28 @@ export default function ReportsPage() {
                                                             <TableCell className="sticky left-0 bg-card z-10 font-medium whitespace-nowrap">
                                                                 {student.firstName} {student.lastName}
                                                             </TableCell>
-                                                            {bus.uniqueDates.map(date => (
-                                                                <TableCell key={date} className="text-center">
-                                                                    {student.attendance[date] ? (
-                                                                        <Badge variant={student.attendance[date] === 'P' ? 'secondary' : 'outline'}>
-                                                                            {student.attendance[date]}
-                                                                        </Badge>
-                                                                    ) : (
-                                                                        '-'
-                                                                    )}
-                                                                </TableCell>
-                                                            ))}
+                                                            {bus.displayColumns.map(col => {
+                                                                if (col.startsWith('summary-')) {
+                                                                    const [, year, month] = col.split('-').map(Number);
+                                                                    const monthDates = Object.keys(student.attendance).filter(dateStr => {
+                                                                        const d = parseISO(dateStr);
+                                                                        return getYear(d) === year && getMonth(d) === month;
+                                                                    });
+                                                                    const presentCount = monthDates.filter(date => student.attendance[date] === 'P').length;
+                                                                    return <TableCell key={col} className="text-center font-bold bg-muted">{presentCount}</TableCell>;
+                                                                }
+                                                                return (
+                                                                    <TableCell key={col} className="text-center">
+                                                                        {student.attendance[col] ? (
+                                                                            <Badge variant={student.attendance[col] === 'P' ? 'secondary' : 'outline'}>
+                                                                                {student.attendance[col]}
+                                                                            </Badge>
+                                                                        ) : (
+                                                                            '-'
+                                                                        )}
+                                                                    </TableCell>
+                                                                )
+                                                            })}
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>
