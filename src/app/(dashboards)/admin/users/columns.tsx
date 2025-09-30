@@ -1,7 +1,7 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Bus, WithId } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +14,8 @@ import { useFirestore } from '@/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { UpdateUserDialog } from './update-user-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+
 
 const handleDelete = async (firestore: any, id: string, toast: any) => {
   if (window.confirm('Are you sure you want to delete this user? This will also remove their authentication record and cannot be undone.')) {
@@ -37,7 +39,7 @@ const handleDelete = async (firestore: any, id: string, toast: any) => {
   }
 };
 
-export const columns: ColumnDef<UserProfile>[] = [
+export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
   {
     accessorKey: 'firstName',
     header: 'First Name',
@@ -56,6 +58,19 @@ export const columns: ColumnDef<UserProfile>[] = [
     cell: ({ row }) => {
       const user = row.original;
       return <span className="capitalize">{user.userType}</span>;
+    }
+  },
+  {
+    accessorKey: 'busId',
+    header: 'Bus Allotment',
+    cell: ({ row }) => {
+        const user = row.original;
+        if (user.userType === 'admin' || user.userType === 'driver') return 'N/A';
+        const assignedBus = buses.find(bus => bus.id === user.busId);
+        if (assignedBus) {
+            return <Badge variant="secondary">{assignedBus.busNumber}</Badge>;
+        }
+        return <Badge variant="outline">Unassigned</Badge>;
     }
   },
   {

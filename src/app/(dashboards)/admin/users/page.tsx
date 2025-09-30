@@ -15,7 +15,7 @@ import { columns } from './columns';
 import { Loader2, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, Bus, WithId } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddUserDialog } from './add-user-dialog';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,12 @@ export default function Page() {
     [firestore, user, isUserLoading]
   );
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersRef);
+
+  const busesRef = useMemoFirebase(
+    () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
+    [firestore, user, isUserLoading]
+  );
+  const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(busesRef);
 
 
   useEffect(() => {
@@ -56,7 +62,7 @@ export default function Page() {
   const drivers = useMemo(() => filteredUsers?.filter(u => u.userType === 'driver') || [], [filteredUsers]);
   const admins = useMemo(() => filteredUsers?.filter(u => u.userType === 'admin') || [], [filteredUsers]);
 
-  const isLoading = usersLoading || isUserLoading;
+  const isLoading = usersLoading || isUserLoading || busesLoading;
 
   if (isLoading || !user) {
     return (
@@ -98,16 +104,16 @@ export default function Page() {
               <TabsTrigger value="admins">Admins ({admins.length})</TabsTrigger>
             </TabsList>
             <TabsContent value="students">
-              <UserTable columns={columns} data={students} emptyMessage="No students match your search." />
+              <UserTable columns={columns(buses || [])} data={students} emptyMessage="No students match your search." />
             </TabsContent>
             <TabsContent value="faculty">
-              <UserTable columns={columns} data={faculty} emptyMessage="No faculty members match your search." />
+              <UserTable columns={columns(buses || [])} data={faculty} emptyMessage="No faculty members match your search." />
             </TabsContent>
             <TabsContent value="drivers">
-              <UserTable columns={columns} data={drivers} emptyMessage="No drivers match your search." />
+              <UserTable columns={columns(buses || [])} data={drivers} emptyMessage="No drivers match your search." />
             </TabsContent>
             <TabsContent value="admins">
-              <UserTable columns={columns} data={admins} emptyMessage="No admins match your search." />
+              <UserTable columns={columns(buses || [])} data={admins} emptyMessage="No admins match your search." />
             </TabsContent>
           </Tabs>
         </div>
