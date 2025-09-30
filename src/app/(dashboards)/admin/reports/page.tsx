@@ -6,7 +6,7 @@ import {
   useMemoFirebase,
   useUser,
 } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { Attendance, Bus, UserProfile, WithId } from '@/lib/types';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -25,19 +25,26 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { useMemo, useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
+type MergedAttendance = WithId<Attendance> & { user?: WithId<UserProfile> };
 
-type MergedAttendance = WithId<Attendance> & { user?: WithId<UserProfile>; bus?: WithId<Bus> };
+type StudentWithAttendance = WithId<UserProfile> & {
+    attendanceRecords: MergedAttendance[];
+    monthlySummary: { [month: string]: { present: number; total: number } };
+};
+
+type BusWithStudents = WithId<Bus> & {
+    students: StudentWithAttendance[];
+};
+
 
 // A simple CSV downloader function
 function downloadCSV(data: any[], filename: string) {
@@ -70,34 +77,18 @@ export default function ReportsPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [busNameSearch, setBusNameSearch] = useState('');
 
-  const attendanceQuery = useMemoFirebase(() => {
-    if (!firestore || !user || isUserLoading) return null;
-
-    if (selectedDate) {
-      const dateString = format(selectedDate, 'yyyy-MM-dd');
-      return query(
-        collection(firestore, 'attendance'),
-        where('attendanceDate', '==', dateString)
-      );
-    }
-    
-    // Return a query that fetches nothing if no date is selected
-    return query(collection(firestore, 'attendance'), where('attendanceDate', '==', ''));
-
-  }, [firestore, user, isUserLoading, selectedDate]);
-
-
-  const { data: attendance, isLoading: attendanceLoading } = useCollection<Attendance>(attendanceQuery);
+  const { data: attendance, isLoading: attendanceLoading } = useCollection<Attendance>(
+      useMemoFirebase(() => (firestore ? collection(firestore, 'attendance') : null), [firestore])
+  );
   
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
+    useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
   );
 
   const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
-    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null), [firestore, user, isUserLoading])
+    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
   );
 
   useEffect(() => {
@@ -107,38 +98,62 @@ export default function ReportsPage() {
   }, [isUserLoading, user, router]);
 
 
-  const mergedAttendance = useMemo<MergedAttendance[]>(() => {
-    if (!attendance || !users || !buses) return [];
+  const busData = useMemo<BusWithStudents[]>(() => {
+    if (!buses || !users || !attendance) return [];
 
-    let filteredData = attendance.map(att => ({
-        ...att,
-        user: users.find(u => u.id === att.userId),
-        bus: buses.find(b => b.id === att.busId)
-    }));
-
+    let filteredBuses = buses;
     if (busNameSearch) {
-        filteredData = filteredData.filter(att => 
-            att.bus?.busNumber.toLowerCase().includes(busNameSearch.toLowerCase())
-        );
+        filteredBuses = buses.filter(b => b.busNumber.toLowerCase().includes(busNameSearch.toLowerCase()));
     }
-    
-    return filteredData.sort((a,b) => (a.bus?.busNumber || '').localeCompare(b.bus?.busNumber || ''));
 
-  }, [attendance, users, buses, busNameSearch]);
+    return filteredBuses.map(bus => {
+        const studentsOnBus = users.filter(u => u.userType === 'student' && u.busId === bus.id);
+
+        const studentsWithAttendance: StudentWithAttendance[] = studentsOnBus.map(student => {
+            const studentAttendance = attendance.filter(a => a.userId === student.id);
+            const monthlySummary: { [month: string]: { present: number; total: number } } = {};
+
+            studentAttendance.forEach(att => {
+                const month = format(parseISO(att.attendanceDate), 'yyyy-MM');
+                if (!monthlySummary[month]) {
+                    monthlySummary[month] = { present: 0, total: 0 };
+                }
+                monthlySummary[month].total++;
+                if (att.status === 'Present') {
+                    monthlySummary[month].present++;
+                }
+            });
+
+            return {
+                ...student,
+                attendanceRecords: studentAttendance.sort((a,b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime()),
+                monthlySummary,
+            };
+        });
+
+        return {
+            ...bus,
+            students: studentsWithAttendance,
+        };
+    });
+
+  }, [buses, users, attendance, busNameSearch]);
 
   const handleExportAttendance = () => {
-    const dataToExport = mergedAttendance.map(a => ({
-        attendance_id: a.id,
-        attendance_date: a.attendanceDate,
-        status: a.status,
-        bus_number: a.bus?.busNumber,
-        user_id: a.userId,
-        user_name: `${a.user?.firstName} ${a.user?.lastName}`,
-        user_email: a.user?.email,
-        marked_by_id: a.markedBy,
-        marked_at: a.markedAt.toDate().toISOString(),
-    }));
-    downloadCSV(dataToExport, 'attendance_report');
+    const dataToExport = busData.flatMap(bus => 
+        bus.students.flatMap(student => 
+            student.attendanceRecords.map(a => ({
+                bus_number: bus.busNumber,
+                student_name: `${student.firstName} ${student.lastName}`,
+                student_email: student.email,
+                attendance_date: a.attendanceDate,
+                status: a.status,
+                marked_at: a.markedAt.toDate().toISOString(),
+                marked_by_id: a.markedBy,
+            }))
+        )
+    );
+    downloadCSV(dataToExport, 'overall_attendance_report');
   }
 
 
@@ -156,97 +171,95 @@ export default function ReportsPage() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <DashboardHeader
-          title="Attendance Report"
-          description="View daily records of attendance. Select a date to begin."
+          title="Overall Attendance Report"
+          description="View attendance records grouped by bus and student."
         />
         <Card>
             <CardHeader>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <CardTitle>Attendance Log</CardTitle>
-                    <CardDescription>A log of all student attendance records for the selected date.</CardDescription>
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <CardTitle>Attendance Log</CardTitle>
+                        <CardDescription>A log of all student attendance records grouped by bus.</CardDescription>
+                    </div>
+                    <Button onClick={handleExportAttendance} disabled={busData.length === 0}>Export All as CSV</Button>
                 </div>
-                <div className='flex gap-2 w-full sm:w-auto'>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                        <Button
-                            variant={"outline"}
-                            className={cn(
-                            "w-full sm:w-[240px] justify-start text-left font-normal",
-                            !selectedDate && "text-muted-foreground"
-                            )}
-                        >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
-                        </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                            mode="single"
-                            selected={selectedDate}
-                            onSelect={setSelectedDate}
-                            initialFocus
-                        />
-                        </PopoverContent>
-                    </Popover>
-                    <Button onClick={handleExportAttendance} disabled={!mergedAttendance || mergedAttendance.length === 0}>Export CSV</Button>
+                <div className="mt-4 relative max-w-sm">
+                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        placeholder="Search by Bus Number..."
+                        value={busNameSearch}
+                        onChange={(e) => setBusNameSearch(e.target.value)}
+                        className="pl-8"
+                    />
                 </div>
-            </div>
-            <div className="mt-4">
-                <Input 
-                    placeholder="Search by Bus Name..."
-                    value={busNameSearch}
-                    onChange={(e) => setBusNameSearch(e.target.value)}
-                    className="max-w-sm"
-                    disabled={!selectedDate}
-                />
-            </div>
             </CardHeader>
             <CardContent>
-            <Table>
-                <TableHeader>
-                <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Bus</TableHead>
-                    <TableHead>User</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Marked At</TableHead>
-                </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {isLoading ? (
-                        <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
-                                <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-                            </TableCell>
-                        </TableRow>
-                    ) : !selectedDate ? (
-                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                Please select a date to view attendance records.
-                            </TableCell>
-                        </TableRow>
-                    ) : mergedAttendance.length > 0 ? (
-                        mergedAttendance.map(att => (
-                            <TableRow key={att.id}>
-                                <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
-                                <TableCell>{att.bus?.busNumber || 'Unknown Bus'}</TableCell>
-                                <TableCell>{att.user ? `${att.user.firstName} ${att.user.lastName}`: 'Unknown User'}</TableCell>
-                                <TableCell>
-                                    <Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge>
-                                </TableCell>
-                                <TableCell>{format(att.markedAt.toDate(), 'p')}</TableCell>
-                            </TableRow>
-                        ))
-                    ) : (
-                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                                No attendance records found for this date.
-                            </TableCell>
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
+                {isLoading ? (
+                    <div className="h-48 flex items-center justify-center">
+                        <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
+                    </div>
+                ) : busData.length > 0 ? (
+                    <Accordion type="multiple" className="w-full">
+                        {busData.map(bus => (
+                            <AccordionItem key={bus.id} value={bus.id}>
+                                <AccordionTrigger className="hover:bg-muted/50 px-4">
+                                    <div className="flex justify-between w-full pr-4">
+                                        <h3 className="font-semibold text-lg">{bus.busNumber}</h3>
+                                        <Badge variant="secondary">{bus.students.length} Students</Badge>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="p-2">
+                                    {bus.students.length > 0 ? (
+                                        <Accordion type="multiple" className="w-full">
+                                            {bus.students.map(student => (
+                                                <AccordionItem key={student.id} value={student.id} className="border-b-0">
+                                                    <AccordionTrigger className="hover:bg-blue-50/50 px-4 py-2 rounded-md">
+                                                         <div className="flex justify-between w-full pr-4 items-center">
+                                                            <p>{student.firstName} {student.lastName}</p>
+                                                            <div className='flex gap-2 flex-wrap justify-end'>
+                                                                {Object.entries(student.monthlySummary).map(([month, summary]) => (
+                                                                    <Badge key={month} variant="outline">
+                                                                        {format(parseISO(`${month}-01`), 'MMM yyyy')}: {summary.present}/{summary.total}
+                                                                    </Badge>
+                                                                ))}
+                                                            </div>
+                                                         </div>
+                                                    </AccordionTrigger>
+                                                    <AccordionContent className="px-2 pt-2">
+                                                        <Table>
+                                                            <TableHeader>
+                                                                <TableRow>
+                                                                    <TableHead>Date</TableHead>
+                                                                    <TableHead>Status</TableHead>
+                                                                    <TableHead>Marked At</TableHead>
+                                                                </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                                {student.attendanceRecords.map(att => (
+                                                                    <TableRow key={att.id}>
+                                                                        <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
+                                                                        <TableCell><Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge></TableCell>
+                                                                        <TableCell>{format(att.markedAt.toDate(), 'p')}</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                            ))}
+                                        </Accordion>
+                                    ) : (
+                                        <p className="text-center text-muted-foreground p-4">No students assigned to this bus.</p>
+                                    )}
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+                ) : (
+                    <div className="h-48 flex items-center justify-center text-muted-foreground">
+                        <p>No attendance records found matching your search.</p>
+                    </div>
+                )}
             </CardContent>
         </Card>
       </main>
