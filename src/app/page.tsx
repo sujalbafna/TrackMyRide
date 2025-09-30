@@ -5,9 +5,9 @@ import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/ca
 export default function Home() {
   const roles = [
     { name: "Admin", href: "/login/admin", icon: <UserCog className="w-10 h-10" />, description: "Manage buses, routes, users, and view analytics." },
-    { name: "Student", href: "/login/student", icon: <User className="w-10 h-10" />, description: "Track your bus, book seats, and manage your profile." },
-    { name: "Faculty", href: "/login/faculty", icon: <UserCheck className="w-10 h-10" />, description: "Mark attendance, manage bookings, and communicate." },
-    { name: "Driver", href: "/login/driver", icon: <CircleUserRound className="w-10 h-10" />, description: "View your route, manage passengers, and send alerts." },
+    { name: "Student", href: "/login/student", icon: <User className="w-10 h-10" />, description: "Track your bus, view route info, and manage your profile." },
+    { name: "Faculty", href: "/login/faculty", icon: <UserCheck className="w-10 h-10" />, description: "Mark attendance, communicate with passengers, and view route details." },
+    { name: "Driver", href: "/login/driver", icon: <CircleUserRound className="w-10 h-10" />, description: "View your route, manage status, and send emergency alerts." },
   ];
 
   return (
