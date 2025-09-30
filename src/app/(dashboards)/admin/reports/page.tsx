@@ -231,7 +231,6 @@ export default function ReportsPage() {
                                                                 <TableRow>
                                                                     <TableHead>Date</TableHead>
                                                                     <TableHead>Status</TableHead>
-                                                                    <TableHead>Marked At</TableHead>
                                                                 </TableRow>
                                                             </TableHeader>
                                                             <TableBody>
@@ -239,7 +238,6 @@ export default function ReportsPage() {
                                                                     <TableRow key={att.id}>
                                                                         <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
                                                                         <TableCell><Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge></TableCell>
-                                                                        <TableCell>{format(att.markedAt.toDate(), 'p')}</TableCell>
                                                                     </TableRow>
                                                                 ))}
                                                             </TableBody>
