@@ -53,7 +53,7 @@ export default function StudentDashboard() {
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
-    useMemoFirebase(() => (bus?.driverId && firestore ? doc(firestore, 'users', bus.driverId) : null), [bus, firestore])
+    useMemoFirebase(() => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null), [route, firestore])
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
@@ -63,7 +63,7 @@ export default function StudentDashboard() {
     )
   );
 
-  const notificationsQuery = useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), limit(5)) : null), [user, isUserLoading, firestore]);
+  const notificationsQuery = useMemoFirebase(() => (user && !isUserLoading ? query(collection(firestore, 'notifications'), where('userId', '==', user.uid), orderBy('sentAt', 'desc'), limit(5)) : null), [user, isUserLoading, firestore]);
 
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(notificationsQuery);
 
