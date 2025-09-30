@@ -59,14 +59,12 @@ const navItems = {
   faculty: [
     { href: "/faculty", icon: Map, label: "Live Tracking" },
     { href: "/faculty/attendance", icon: ClipboardCheck, label: "Attendance" },
-    { href: "/faculty/reports", icon: LineChart, label: "Reports" },
     { href: "/faculty/communication", icon: MessageSquare, label: "Announcements" },
     { href: "/faculty/profile", icon: User, label: "Profile" },
   ],
   driver: [
     { href: "/driver", icon: Gauge, label: "Dashboard" },
     { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
-    { href: "/driver/passengers", icon: Users, label: "Passengers" },
     { href: "/driver/profile", icon: User, label: "Profile" },
     { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
   ],
