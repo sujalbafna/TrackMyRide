@@ -34,17 +34,18 @@ import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
-type MergedAttendance = WithId<Attendance> & { user?: WithId<UserProfile> };
-
-type StudentWithAttendance = WithId<UserProfile> & {
-    attendanceRecords: MergedAttendance[];
-    monthlySummary: { [month: string]: { present: number; total: number } };
+type StudentAttendanceRecord = {
+    [date: string]: 'P' | 'A';
 };
 
-type BusWithStudents = WithId<Bus> & {
-    students: StudentWithAttendance[];
+type PivotedStudent = WithId<UserProfile> & {
+    attendance: StudentAttendanceRecord;
 };
 
+type BusWithPivotedData = WithId<Bus> & {
+    students: PivotedStudent[];
+    uniqueDates: string[];
+};
 
 // A simple CSV downloader function
 function downloadCSV(data: any[], filename: string) {
@@ -66,7 +67,7 @@ function downloadCSV(data: any[], filename: string) {
     const a = document.createElement('a');
     a.setAttribute('hidden', '');
     a.setAttribute('href', url);
-a.setAttribute('download', `${filename}.csv`);
+    a.setAttribute('download', `${filename}.csv`);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -98,7 +99,7 @@ export default function ReportsPage() {
   }, [isUserLoading, user, router]);
 
 
-  const busData = useMemo<BusWithStudents[]>(() => {
+  const busData = useMemo<BusWithPivotedData[]>(() => {
     if (!buses || !users || !attendance) return [];
 
     let filteredBuses = buses;
@@ -108,51 +109,49 @@ export default function ReportsPage() {
 
     return filteredBuses.map(bus => {
         const studentsOnBus = users.filter(u => u.userType === 'student' && u.busId === bus.id);
+        const studentIdsOnBus = studentsOnBus.map(s => s.id);
+        const attendanceForBus = attendance.filter(a => studentIdsOnBus.includes(a.userId));
+        
+        const uniqueDates = [...new Set(attendanceForBus.map(a => a.attendanceDate))].sort((a,b) => parseISO(a).getTime() - parseISO(b).getTime());
 
-        const studentsWithAttendance: StudentWithAttendance[] = studentsOnBus.map(student => {
-            const studentAttendance = attendance.filter(a => a.userId === student.id);
-            const monthlySummary: { [month: string]: { present: number; total: number } } = {};
-
+        const pivotedStudents: PivotedStudent[] = studentsOnBus.map(student => {
+            const studentAttendance = attendanceForBus.filter(a => a.userId === student.id);
+            const attendanceRecord: StudentAttendanceRecord = {};
+            
             studentAttendance.forEach(att => {
-                const month = format(parseISO(att.attendanceDate), 'yyyy-MM');
-                if (!monthlySummary[month]) {
-                    monthlySummary[month] = { present: 0, total: 0 };
-                }
-                monthlySummary[month].total++;
-                if (att.status === 'Present') {
-                    monthlySummary[month].present++;
-                }
+                attendanceRecord[att.attendanceDate] = att.status === 'Present' ? 'P' : 'A';
             });
 
             return {
                 ...student,
-                attendanceRecords: studentAttendance.sort((a,b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime()),
-                monthlySummary,
+                attendance: attendanceRecord,
             };
         });
 
         return {
             ...bus,
-            students: studentsWithAttendance,
+            students: pivotedStudents,
+            uniqueDates,
         };
     });
 
   }, [buses, users, attendance, busNameSearch]);
 
   const handleExportAttendance = () => {
-    const dataToExport = busData.flatMap(bus => 
-        bus.students.flatMap(student => 
-            student.attendanceRecords.map(a => ({
-                bus_number: bus.busNumber,
-                student_name: `${student.firstName} ${student.lastName}`,
-                student_email: student.email,
-                attendance_date: a.attendanceDate,
-                status: a.status === 'Present' ? 'P' : 'A',
-                marked_at: a.markedAt.toDate().toISOString(),
-                marked_by_id: a.markedBy,
-            }))
-        )
-    );
+    const dataToExport = busData.flatMap(bus => {
+        const studentRows = bus.students.map(student => {
+            const row: {[key: string]: string} = {
+                'bus_number': bus.busNumber,
+                'student_name': `${student.firstName} ${student.lastName}`,
+                'student_email': student.email || '',
+            };
+            bus.uniqueDates.forEach(date => {
+                row[date] = student.attendance[date] || '';
+            });
+            return row;
+        });
+        return studentRows;
+    });
     downloadCSV(dataToExport, 'overall_attendance_report');
   }
 
@@ -172,14 +171,14 @@ export default function ReportsPage() {
       <main className="p-4 md:p-6 lg:p-8">
         <DashboardHeader
           title="Overall Attendance Report"
-          description="View attendance records grouped by bus and student."
+          description="View attendance records in a matrix, grouped by bus and student."
         />
         <Card>
             <CardHeader>
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <CardTitle>Attendance Log</CardTitle>
-                        <CardDescription>A log of all student attendance records grouped by bus.</CardDescription>
+                        <CardTitle>Attendance Matrix</CardTitle>
+                        <CardDescription>A pivot-table view of all student attendance records.</CardDescription>
                     </div>
                     <Button onClick={handleExportAttendance} disabled={busData.length === 0}>Export Report</Button>
                 </div>
@@ -209,45 +208,41 @@ export default function ReportsPage() {
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent className="p-2">
-                                    {bus.students.length > 0 ? (
-                                        <Accordion type="multiple" className="w-full">
-                                            {bus.students.map(student => (
-                                                <AccordionItem key={student.id} value={student.id} className="border-b-0">
-                                                    <AccordionTrigger className="hover:bg-blue-50/50 px-4 py-2 rounded-md">
-                                                         <div className="flex justify-between w-full pr-4 items-center">
-                                                            <p>{student.firstName} {student.lastName}</p>
-                                                            <div className='flex gap-2 flex-wrap justify-end'>
-                                                                {Object.entries(student.monthlySummary).map(([month, summary]) => (
-                                                                    <Badge key={month} variant="outline">
-                                                                        {format(parseISO(`${month}-01`), 'MMM yyyy')}: {summary.present}/{summary.total}
-                                                                    </Badge>
-                                                                ))}
-                                                            </div>
-                                                         </div>
-                                                    </AccordionTrigger>
-                                                    <AccordionContent className="px-2 pt-2">
-                                                        <Table>
-                                                            <TableHeader>
-                                                                <TableRow>
-                                                                    <TableHead>Date</TableHead>
-                                                                    <TableHead>Status</TableHead>
-                                                                </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                                {student.attendanceRecords.map(att => (
-                                                                    <TableRow key={att.id}>
-                                                                        <TableCell>{format(parseISO(att.attendanceDate), 'PPP')}</TableCell>
-                                                                        <TableCell><Badge variant={att.status === 'Present' ? 'secondary' : 'outline'}>{att.status}</Badge></TableCell>
-                                                                    </TableRow>
-                                                                ))}
-                                                            </TableBody>
-                                                        </Table>
-                                                    </AccordionContent>
-                                                </AccordionItem>
-                                            ))}
-                                        </Accordion>
+                                    {bus.students.length > 0 && bus.uniqueDates.length > 0 ? (
+                                        <div className="overflow-x-auto">
+                                            <Table className="min-w-full">
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="sticky left-0 bg-card z-10">Student Name</TableHead>
+                                                        {bus.uniqueDates.map(date => (
+                                                            <TableHead key={date} className="text-center">{format(parseISO(date), 'MMM d')}</TableHead>
+                                                        ))}
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {bus.students.map(student => (
+                                                        <TableRow key={student.id}>
+                                                            <TableCell className="sticky left-0 bg-card z-10 font-medium whitespace-nowrap">
+                                                                {student.firstName} {student.lastName}
+                                                            </TableCell>
+                                                            {bus.uniqueDates.map(date => (
+                                                                <TableCell key={date} className="text-center">
+                                                                    {student.attendance[date] ? (
+                                                                        <Badge variant={student.attendance[date] === 'P' ? 'secondary' : 'outline'}>
+                                                                            {student.attendance[date]}
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        '-'
+                                                                    )}
+                                                                </TableCell>
+                                                            ))}
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
                                     ) : (
-                                        <p className="text-center text-muted-foreground p-4">No students assigned to this bus.</p>
+                                        <p className="text-center text-muted-foreground p-4">No attendance records or students found for this bus.</p>
                                     )}
                                 </AccordionContent>
                             </AccordionItem>
