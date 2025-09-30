@@ -127,7 +127,7 @@ export default function StudentDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                     <MapView stops={routeStops || []} bus={bus || undefined} userStop={userStop || undefined} />
+                     <MapView stops={routeStops || []} buses={bus || undefined} userStop={userStop || undefined} />
                   </div>
                 </CardContent>
               </Card>
