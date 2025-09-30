@@ -8,6 +8,7 @@ import {
   Bell,
   Bus,
   ChevronLeft,
+  CircleUserRound,
   ClipboardCheck,
   Gauge,
   LineChart,
@@ -43,6 +44,7 @@ const navItems = {
     { href: "/admin/users", icon: Users, label: "Users" },
     { href: "/admin/buses", icon: Bus, label: "Buses" },
     { href: "/admin/routes", icon: Milestone, label: "Routes" },
+    { href: "/admin/drivers", icon: CircleUserRound, label: "Drivers" },
     { href: "/admin/reports", icon: ClipboardCheck, label: "Reports" },
     { href: "/admin/notifications", icon: Bell, label: "Notifications" },
     { href: "/admin/safety", icon: Siren, label: "Safety Alerts" },
@@ -64,6 +66,7 @@ const navItems = {
   driver: [
     { href: "/driver", icon: Gauge, label: "Dashboard" },
     { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
+    { href: "/driver/passengers", icon: Users, label: "Passengers" },
     { href: "/driver/profile", icon: User, label: "Profile" },
     { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
   ],
