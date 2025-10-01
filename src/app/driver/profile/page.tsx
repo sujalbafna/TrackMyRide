@@ -62,6 +62,14 @@ export default function ProfilePage() {
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      phoneNumber: '',
+      address: '',
+      emergencyContactName: '',
+      emergencyContactNumber: '',
+    },
   });
 
   // When userProfile data loads, reset the form with the current values
