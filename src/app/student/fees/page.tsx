@@ -73,17 +73,17 @@ export default function StudentFeePage() {
   const sortedFees = useMemo(() => {
     if (!fees) return [];
     // Perform client-side sorting here
-    return [...fees].map(fee => {
+    const processedFees = fees.map(fee => {
         if (isOverdue(fee)) {
             return { ...fee, status: 'overdue' as const };
         }
         return fee;
-    }).sort((a, b) => {
+    });
+
+    return processedFees.sort((a, b) => {
         const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
-        const aStatus = isOverdue(a) ? 'overdue' : a.status;
-        const bStatus = isOverdue(b) ? 'overdue' : b.status;
-        if (statusOrder[aStatus] !== statusOrder[bStatus]) {
-            return statusOrder[aStatus] - statusOrder[bStatus];
+        if (statusOrder[a.status] !== statusOrder[b.status]) {
+            return statusOrder[a.status] - statusOrder[b.status];
         }
         return b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime();
     });
@@ -173,14 +173,14 @@ export default function StudentFeePage() {
             ) : sortedFees && sortedFees.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2">
                     {sortedFees.map(fee => (
-                        <Card key={fee.id} className={cn(isOverdue(fee) && 'border-destructive')}>
+                        <Card key={fee.id} className={cn(fee.status === 'overdue' && 'border-destructive')}>
                             <CardHeader className='flex-row justify-between items-start'>
                                 <div>
                                     <CardTitle>{fee.description}</CardTitle>
                                     <CardDescription>Due by {fee.dueDate ? format(fee.dueDate.toDate(), 'PPP') : 'N/A'}</CardDescription>
                                 </div>
-                                <Badge variant={getStatusVariant(isOverdue(fee) ? 'overdue' : fee.status)} className="capitalize">
-                                    {isOverdue(fee) ? 'overdue' : fee.status}
+                                <Badge variant={getStatusVariant(fee.status)} className="capitalize">
+                                    {fee.status}
                                 </Badge>
                             </CardHeader>
                             <CardContent>
