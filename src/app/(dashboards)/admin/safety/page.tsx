@@ -104,10 +104,16 @@ export default function Page() {
         useMemoFirebase(() => (firestore ? query(collection(firestore, 'sosAlerts'), orderBy('timestamp', 'desc')) : null), [firestore])
     );
     
-    const userIds = useMemo(() => alerts?.map(a => a.userId).filter((id, index, self) => self.indexOf(id) === index && id) || [], [alerts]);
+    const userIdsWithAlerts = useMemo(() => {
+        if (!alerts) return [];
+        // Create a unique set of user IDs from the alerts
+        const ids = alerts.map(a => a.userId).filter(id => !!id);
+        return [...new Set(ids)];
+    }, [alerts]);
     
     const { data: users, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
-        useMemoFirebase(() => (firestore && userIds.length > 0 ? query(collection(firestore, 'users'), where('id', 'in', userIds)) : null), [firestore, userIds])
+        // Only query for users if there are user IDs to fetch
+        useMemoFirebase(() => (firestore && userIdsWithAlerts.length > 0 ? query(collection(firestore, 'users'), where('id', 'in', userIdsWithAlerts)) : null), [firestore, userIdsWithAlerts])
     );
     
     useEffect(() => {
