@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { FeeForm, feeSchema, FeeFormValues } from './fee-form';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { collection, writeBatch, doc, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile } from '@/lib/types';
 import { format } from 'date-fns';
@@ -33,7 +33,7 @@ export function AssignFeeDialog({ students }: AssignFeeDialogProps) {
   const form = useForm<FeeFormValues>({
     resolver: zodResolver(feeSchema),
     defaultValues: {
-      studentId: '',
+      studentIds: [],
       amount: 0,
       description: '',
       dueDate: undefined,
@@ -46,18 +46,25 @@ export function AssignFeeDialog({ students }: AssignFeeDialogProps) {
       return;
     }
     try {
-      await addDoc(collection(firestore, 'fees'), {
-        studentId: values.studentId,
-        amount: values.amount,
-        description: values.description,
-        status: 'pending',
-        createdAt: Timestamp.now(),
-        dueDate: Timestamp.fromDate(values.dueDate),
+      const batch = writeBatch(firestore);
+
+      values.studentIds.forEach(studentId => {
+          const feeRef = doc(collection(firestore, 'fees'));
+          batch.set(feeRef, {
+            studentId: studentId,
+            amount: values.amount,
+            description: values.description,
+            status: 'pending',
+            createdAt: Timestamp.now(),
+            dueDate: Timestamp.fromDate(values.dueDate),
+          });
       });
+
+      await batch.commit();
 
       toast({
         title: 'Success',
-        description: 'Fee has been assigned successfully.',
+        description: `Fee has been assigned to ${values.studentIds.length} student(s).`,
       });
       setOpen(false);
       form.reset();
@@ -83,7 +90,7 @@ export function AssignFeeDialog({ students }: AssignFeeDialogProps) {
         <DialogHeader>
           <DialogTitle>Assign a New Fee</DialogTitle>
           <DialogDescription>
-            Select a student and enter the fee details below.
+            Select one or more students and enter the fee details below.
           </DialogDescription>
         </DialogHeader>
         <FeeForm form={form} onSubmit={onSubmit} students={students} buttonText="Assign Fee" />

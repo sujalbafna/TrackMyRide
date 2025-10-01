@@ -12,22 +12,17 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, Check, ChevronsUpDown } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Badge } from '@/components/ui/badge';
 
 export const feeSchema = z.object({
-  studentId: z.string().min(1, 'Please select a student.'),
+  studentIds: z.array(z.string()).min(1, 'Please select at least one student.'),
   amount: z.coerce.number().positive('Amount must be greater than 0.'),
   description: z.string().min(3, 'Description is required.'),
   dueDate: z.date({
@@ -52,31 +47,73 @@ export function FeeForm({
 }: FeeFormProps) {
   const {
     formState: { isSubmitting },
+    control
   } = form;
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <FormField
-          control={form.control}
-          name="studentId"
+          control={control}
+          name="studentIds"
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>Student</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a student" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {students.map(student => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.firstName} {student.lastName} ({student.rollNumber || student.email})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <FormItem className="flex flex-col">
+              <FormLabel>Students</FormLabel>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      className={cn(
+                        "w-full justify-between",
+                        !field.value?.length && "text-muted-foreground"
+                      )}
+                    >
+                      <span className="truncate">
+                        {field.value?.length > 0
+                          ? `${field.value.length} student(s) selected`
+                          : "Select students..."}
+                      </span>
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-[370px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search students..." />
+                    <CommandList>
+                      <CommandEmpty>No students found.</CommandEmpty>
+                      <CommandGroup>
+                        {students.map((student) => (
+                          <CommandItem
+                            value={`${student.firstName} ${student.lastName} ${student.email}`}
+                            key={student.id}
+                            onSelect={() => {
+                              const selectedIds = field.value || [];
+                              const isSelected = selectedIds.includes(student.id);
+                              const newSelectedIds = isSelected
+                                ? selectedIds.filter((id) => id !== student.id)
+                                : [...selectedIds, student.id];
+                              field.onChange(newSelectedIds);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                (field.value || []).includes(student.id)
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            {student.firstName} {student.lastName} ({student.rollNumber || student.email})
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
               <FormMessage />
             </FormItem>
           )}
