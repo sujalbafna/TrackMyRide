@@ -1,4 +1,3 @@
-
 'use client';
 import {
   useCollection,
@@ -15,7 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { AddBusDialog } from './add-bus-dialog';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
-import { UserProfile, Route, WithId } from '@/lib/types';
+import { UserProfile, Route, WithId, Bus } from '@/lib/types';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -32,7 +31,7 @@ export default function Page() {
     () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
     [firestore, user, isUserLoading]
   );
-  const { data: buses, isLoading: busesLoading } = useCollection(busesRef);
+  const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(busesRef);
   
   const routesRef = useMemoFirebase(
     () => (firestore && user && !isUserLoading ? collection(firestore, 'routes') : null),

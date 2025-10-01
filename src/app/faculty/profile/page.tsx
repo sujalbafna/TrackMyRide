@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -235,7 +234,8 @@ export default function ProfilePage() {
                   <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Save Changes
-                  </Button>גם</form>
+                  </Button>
+                </form>
               </Form>
             </CardContent>
           </Card>

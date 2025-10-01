@@ -1,4 +1,3 @@
-
 'use client';
 import {
   useCollection,
@@ -88,7 +87,7 @@ export default function ReportsPage() {
     useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
   );
 
-  const { data: buses, isLoading: busesLoading } = useCollection<Bus>(
+  const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
   );
 

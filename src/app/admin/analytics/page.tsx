@@ -1,4 +1,3 @@
-
 import { SidebarInset } from "@/components/ui/sidebar";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { OptimizerTool } from "./optimizer-tool";
