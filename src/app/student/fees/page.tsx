@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -80,7 +81,7 @@ export default function StudentFeePage() {
         const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
         const aStatus = isOverdue(a) ? 'overdue' : a.status;
         const bStatus = isOverdue(b) ? 'overdue' : b.status;
-        return statusOrder[aStatus] - statusOrder[bStatus] || b.createdAt.toDate() - a.createdAt.toDate();
+        return statusOrder[aStatus] - statusOrder[bStatus] || b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime();
     });
   }, [fees]);
   
