@@ -75,10 +75,10 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
     header: 'Amount',
     cell: ({ row }) => {
         const amount = parseFloat(row.getValue('amount'))
-        const formatted = new Intl.NumberFormat('en-IN', {
-            style: 'currency',
-            currency: 'INR',
-        }).format(amount);
+        const formatted = `₹${amount.toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`;
         return <div className="font-medium">{formatted}</div>
     }
   },

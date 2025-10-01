@@ -185,10 +185,10 @@ export default function StudentFeePage() {
                             </CardHeader>
                             <CardContent>
                                 <p className="text-4xl font-bold">
-                                    {new Intl.NumberFormat('en-IN', {
-                                        style: 'currency',
-                                        currency: 'INR',
-                                    }).format(fee.amount)}
+                                    ₹{fee.amount.toLocaleString('en-IN', {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                    })}
                                 </p>
                             </CardContent>
                             {fee.status !== 'paid' && (
