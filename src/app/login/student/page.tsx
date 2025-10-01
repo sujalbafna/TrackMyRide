@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserProfile } from '@/lib/types';
 import { collection, query, where } from 'firebase/firestore';
+import Image from 'next/image';
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -55,9 +56,9 @@ export default function StudentLoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4 relative">
        <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-lg font-semibold text-foreground">
-          <Bus className="h-6 w-6 text-primary" />
-          <span>Track My Ride</span>
-        </Link>
+        <Image src="/logo.png" alt="Logo" width={32} height={32} />
+        <span>MIT Art, Design & Technology</span>
+      </Link>
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
             <div className="p-3 bg-primary/10 rounded-full text-primary mb-2">
