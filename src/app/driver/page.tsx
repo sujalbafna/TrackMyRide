@@ -82,17 +82,17 @@ export default function DriverDashboard() {
     }
     if(isSharingLocation) {
       setIsSharingLocation(false);
-      toast({ title: "Location sharing stopped." });
+      toast({ title: "Location sharing stopped. / लोकेशन शेयरिंग बंद हो गई है।" });
     }
   }
 
   const startLocationSharing = () => {
     if (!navigator.geolocation) {
-      toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing." });
+      toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing. / आपका ब्राउज़र लोकेशन शेयरिंग का समर्थन नहीं करता है।" });
       return;
     }
     if (!bus) {
-      toast({ variant: 'destructive', title: "Bus not assigned", description: "Cannot share location without an assigned bus." });
+      toast({ variant: 'destructive', title: "Bus not assigned", description: "Cannot share location without an assigned bus. / सौंपी गई बस के बिना लोकेशन साझा नहीं की जा सकती।" });
       return;
     }
 
@@ -101,7 +101,7 @@ export default function DriverDashboard() {
     }
 
     setIsSharingLocation(true);
-    toast({ title: "Starting live location..." });
+    toast({ title: "Starting live location... / लाइव लोकेशन शुरू हो रहा है..." });
 
     locationWatchId.current = navigator.geolocation.watchPosition(
       async (position) => {
@@ -115,11 +115,11 @@ export default function DriverDashboard() {
         }
       },
       (error) => {
-        let message = "An unknown error occurred.";
-        if(error.code === error.PERMISSION_DENIED) message = "You must enable GPS and grant location permissions to use this feature.";
-        if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable.";
+        let message = "An unknown error occurred. / एक अज्ञात त्रुटि हुई।";
+        if(error.code === error.PERMISSION_DENIED) message = "You must enable GPS and grant location permissions to use this feature. / इस सुविधा का उपयोग करने के लिए आपको जीपीएस सक्षम करना होगा और स्थान की अनुमति देनी होगी।";
+        if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable. / स्थान की जानकारी उपलब्ध नहीं है।";
         
-        toast({ variant: 'destructive', title: "Could not get location", description: message, duration: 10000 });
+        toast({ variant: 'destructive', title: "Could not get location / लोकेशन प्राप्त नहीं हो सकी", description: message, duration: 10000 });
         stopLocationSharing();
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -159,16 +159,16 @@ export default function DriverDashboard() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title={`Welcome, ${userProfile.firstName}`}
-            description="Your route and passenger information for today."
+            title={`Welcome, ${userProfile.firstName} / स्वागत है, ${userProfile.firstName}`}
+            description="Your route and passenger information for today. / आज के लिए आपके मार्ग और यात्री की जानकारी।"
           />
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"}</CardTitle>
-                  <CardDescription>{route?.description || "No description provided."}</CardDescription>
+                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"} / आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardTitle>
+                  <CardDescription>{route?.description || "No description provided. / कोई विवरण प्रदान नहीं किया गया।"}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
@@ -180,53 +180,53 @@ export default function DriverDashboard() {
             <div className="space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Assigned Bus</CardTitle>
-                        <CardDescription>Your vehicle for this route.</CardDescription>
+                        <CardTitle>Assigned Bus / सौंपी गई बस</CardTitle>
+                        <CardDescription>Your vehicle for this route. / इस मार्ग के लिए आपका वाहन।</CardDescription>
                     </CardHeader>
                     <CardContent className="flex items-center gap-4">
                         <BusIcon className="w-8 h-8 text-primary" />
                         <div>
-                            <p className='font-bold text-xl'>{bus?.busNumber || "Not Assigned"}</p>
-                            <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'}</p>
+                            <p className='font-bold text-xl'>{bus?.busNumber || "Not Assigned / सौंपा नहीं गया"}</p>
+                            <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
-                      <CardTitle>Live Location</CardTitle>
-                      <CardDescription>Enable GPS to share your live location.</CardDescription>
+                      <CardTitle>Live Location / लाइव लोकेशन</CardTitle>
+                      <CardDescription>Enable GPS to share your live location. / अपनी लाइव लोकेशन साझा करने के लिए GPS सक्षम करें।</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                       <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
                           {isSharingLocation ? <PowerOff className="mr-2" /> : <Power className="mr-2" />}
-                          {isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}
+                          {isSharingLocation ? 'Stop Sharing / शेयरिंग बंद करें' : 'Share Live Location / लाइव लोकेशन साझा करें'}
                       </Button>
                       <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
-                          {isSharingLocation ? "Location sharing is active." : "Location sharing is inactive."}
+                          {isSharingLocation ? "Location sharing is active. / लोकेशन शेयरिंग सक्रिय है।" : "Location sharing is inactive. / लोकेशन शेयरिंग निष्क्रिय है।"}
                       </Badge>
                     </CardContent>
                 </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Route Status</CardTitle>
-                  <CardDescription>Update your current status.</CardDescription>
+                  <CardTitle>Route Status / मार्ग की स्थिति</CardTitle>
+                  <CardDescription>Update your current status. / अपनी वर्तमान स्थिति अपडेट करें।</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   <Link href="/driver/status" passHref>
                     <Button variant="outline" className='w-full'>
-                      <PlayCircle className="mr-2" /> Update Status
+                      <PlayCircle className="mr-2" /> Update Status / स्थिति अपडेट करें
                     </Button>
                   </Link>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Safety</CardTitle>
+                  <CardTitle>Safety / सुरक्षा</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Link href="/driver/sos" passHref>
                     <Button variant="destructive" className="w-full">
-                      <Siren className="mr-2" /> Send Emergency Alert
+                      <Siren className="mr-2" /> Send Emergency Alert / आपातकालीन चेतावनी भेजें
                     </Button>
                   </Link>
                 </CardContent>
@@ -238,3 +238,5 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
