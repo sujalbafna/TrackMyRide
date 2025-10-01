@@ -13,9 +13,9 @@ import {
   where,
   Timestamp,
   doc,
-  writeBatch,
   getDocs,
   setDoc,
+  onSnapshot,
 } from 'firebase/firestore';
 import {
   Attendance,
@@ -23,7 +23,7 @@ import {
   UserProfile,
   WithId,
 } from '@/lib/types';
-import { startOfToday, format } from 'date-fns';
+import { format } from 'date-fns';
 import {
   Card,
   CardContent,
