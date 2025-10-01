@@ -75,6 +75,17 @@ export default function DriverDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
+  const stopLocationSharing = () => {
+    if (locationWatchId.current !== null) {
+      navigator.geolocation.clearWatch(locationWatchId.current);
+      locationWatchId.current = null;
+    }
+    if(isSharingLocation) {
+      setIsSharingLocation(false);
+      toast({ title: "Location sharing stopped." });
+    }
+  }
+
   const startLocationSharing = () => {
     if (!navigator.geolocation) {
       toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing." });
@@ -86,11 +97,12 @@ export default function DriverDashboard() {
     }
 
     if (locationWatchId.current !== null) {
-      // Already watching
-      return;
+      return; // Already watching
     }
 
-    // The browser will show a popup asking for permission here
+    setIsSharingLocation(true);
+    toast({ title: "Starting live location..." });
+
     locationWatchId.current = navigator.geolocation.watchPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
@@ -101,10 +113,6 @@ export default function DriverDashboard() {
               currentLongitude: longitude,
             });
         }
-        if (!isSharingLocation) {
-            setIsSharingLocation(true);
-            toast({ title: "Live location is now active!" });
-        }
       },
       (error) => {
         let message = "An unknown error occurred.";
@@ -112,27 +120,12 @@ export default function DriverDashboard() {
         if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable.";
         
         toast({ variant: 'destructive', title: "Could not get location", description: message, duration: 10000 });
-        
-        // Ensure UI resets if sharing was active and then failed (e.g. user revoked permission)
-        if (isSharingLocation) {
-            stopLocationSharing();
-        }
+        stopLocationSharing();
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
   
-  const stopLocationSharing = () => {
-    if (locationWatchId.current !== null) {
-        navigator.geolocation.clearWatch(locationWatchId.current);
-        locationWatchId.current = null;
-      }
-      if(isSharingLocation) {
-        setIsSharingLocation(false);
-        toast({ title: "Location sharing stopped." });
-      }
-  }
-
   const handleToggleLocation = () => {
       if (isSharingLocation) {
           stopLocationSharing();
@@ -144,7 +137,9 @@ export default function DriverDashboard() {
   // Cleanup watcher on component unmount
   useEffect(() => {
     return () => {
-      stopLocationSharing();
+      if (locationWatchId.current !== null) {
+          navigator.geolocation.clearWatch(locationWatchId.current);
+      }
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -243,5 +238,3 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
-
-    
