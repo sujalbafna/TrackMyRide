@@ -6,19 +6,29 @@ import {
   useFirestore,
   useMemoFirebase,
   useUser,
+  useDoc,
 } from '@/firebase';
-import { collection, query, where, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, Timestamp, doc, updateDoc } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Loader2 } from 'lucide-react';
-import { Fee, WithId } from '@/lib/types';
-import { useEffect, useMemo } from 'react';
+import { Fee, UserProfile, WithId } from '@/lib/types';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { format } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { createRazorpayOrder } from '@/ai/flows/create-razorpay-order';
+
+
+declare global {
+    interface Window {
+        Razorpay: any;
+    }
+}
 
 
 const getStatusVariant = (status: 'pending' | 'paid' | 'overdue'): 'default' | 'secondary' | 'destructive' | 'outline' => {
@@ -38,6 +48,12 @@ export default function StudentFeePage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
+  const [processingFeeId, setProcessingFeeId] = useState<string | null>(null);
+  
+  const { data: userProfile } = useDoc<UserProfile>(
+    useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
+  );
 
   const { data: fees, isLoading: feesLoading } = useCollection<WithId<Fee>>(
     useMemoFirebase(() => (
@@ -57,16 +73,67 @@ export default function StudentFeePage() {
   const sortedFees = useMemo(() => {
     if (!fees) return [];
     return fees.map(fee => {
-        // Dynamically check for overdue status on the client
         if (isOverdue(fee)) {
             return { ...fee, status: 'overdue' as const };
         }
         return fee;
     }).sort((a, b) => {
-        const statusOrder = { 'pending': 1, 'overdue': 2, 'paid': 3 };
+        const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
         return statusOrder[a.status] - statusOrder[b.status];
     });
   }, [fees]);
+  
+  const handlePayment = async (fee: WithId<Fee>) => {
+      if (!user || !userProfile || !firestore) {
+          toast({ variant: 'destructive', title: 'Error', description: 'User not logged in.' });
+          return;
+      }
+
+      setProcessingFeeId(fee.id);
+
+      try {
+          const order = await createRazorpayOrder({ amount: fee.amount });
+          
+          const options = {
+              key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+              amount: order.amount,
+              currency: order.currency,
+              name: "MIT ADT University",
+              description: fee.description,
+              order_id: order.orderId,
+              handler: async function (response: any) {
+                  const feeDocRef = doc(firestore, 'fees', fee.id);
+                  await updateDoc(feeDocRef, {
+                      status: 'paid',
+                      paidAt: Timestamp.now(),
+                      transactionId: response.razorpay_payment_id,
+                  });
+                  toast({ title: 'Payment Successful', description: 'Your fee has been paid.' });
+              },
+              prefill: {
+                  name: `${userProfile.firstName} ${userProfile.lastName}`,
+                  email: userProfile.email,
+                  contact: userProfile.phoneNumber,
+              },
+              theme: {
+                  color: '#3F51B5'
+              }
+          };
+
+          const rzp = new window.Razorpay(options);
+          rzp.on('payment.failed', function (response: any) {
+              toast({ variant: 'destructive', title: 'Payment Failed', description: response.error.description });
+          });
+          rzp.open();
+
+      } catch (error) {
+          console.error("Payment initiation failed:", error);
+          toast({ variant: 'destructive', title: 'Error', description: 'Could not initiate payment.' });
+      } finally {
+          setProcessingFeeId(null);
+      }
+  };
+
 
   const isLoading = feesLoading || isUserLoading;
 
@@ -112,8 +179,9 @@ export default function StudentFeePage() {
                             </CardContent>
                             {fee.status !== 'paid' && (
                                 <CardFooter>
-                                    <Button className='w-full' disabled>
-                                        Pay Now (Coming Soon)
+                                    <Button className='w-full' onClick={() => handlePayment(fee)} disabled={processingFeeId === fee.id}>
+                                        {processingFeeId === fee.id && <Loader2 className='mr-2 animate-spin'/>}
+                                        Pay Now
                                     </Button>
                                 </CardFooter>
                             )}
