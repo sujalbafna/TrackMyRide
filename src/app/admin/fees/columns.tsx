@@ -79,7 +79,7 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
         });
-        return <div className="font-medium">₹{formatted}</div>
+        return <div className="font-medium" dangerouslySetInnerHTML={{ __html: `&#8377;${formatted}` }} />
     }
   },
   {

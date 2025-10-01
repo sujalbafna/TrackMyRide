@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -185,12 +184,7 @@ export default function StudentFeePage() {
                                 </Badge>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-4xl font-bold">
-                                    ₹{fee.amount.toLocaleString('en-IN', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2,
-                                    })}
-                                </p>
+                                <p className="text-4xl font-bold" dangerouslySetInnerHTML={{ __html: `&#8377;${fee.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }} />
                             </CardContent>
                             {fee.status !== 'paid' && (
                                 <CardFooter>
