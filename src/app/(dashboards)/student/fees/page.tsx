@@ -79,7 +79,9 @@ export default function StudentFeePage() {
         return fee;
     }).sort((a, b) => {
         const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
-        return statusOrder[a.status] - statusOrder[b.status];
+        const aStatus = isOverdue(a) ? 'overdue' : a.status;
+        const bStatus = isOverdue(b) ? 'overdue' : b.status;
+        return statusOrder[aStatus] - statusOrder[bStatus] || b.createdAt.toDate() - a.createdAt.toDate();
     });
   }, [fees]);
   
@@ -92,13 +94,18 @@ export default function StudentFeePage() {
       setProcessingFeeId(fee.id);
 
       try {
+          // Ensure Razorpay key is available
+          if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
+              throw new Error("Razorpay Key ID is not configured.");
+          }
+
           const order = await createRazorpayOrder({ amount: fee.amount });
           
           const options = {
               key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
               amount: order.amount,
               currency: order.currency,
-              name: "MIT ADT University",
+              name: "MIT Art, Design & Technology",
               description: fee.description,
               order_id: order.orderId,
               handler: async function (response: any) {
@@ -128,7 +135,8 @@ export default function StudentFeePage() {
 
       } catch (error) {
           console.error("Payment initiation failed:", error);
-          toast({ variant: 'destructive', title: 'Error', description: 'Could not initiate payment.' });
+          const errorMessage = error instanceof Error ? error.message : 'Could not initiate payment.';
+          toast({ variant: 'destructive', title: 'Error', description: errorMessage });
       } finally {
           setProcessingFeeId(null);
       }
@@ -161,13 +169,15 @@ export default function StudentFeePage() {
             ) : sortedFees && sortedFees.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2">
                     {sortedFees.map(fee => (
-                        <Card key={fee.id} className={cn(fee.status === 'overdue' && 'border-destructive')}>
+                        <Card key={fee.id} className={cn(isOverdue(fee) && 'border-destructive')}>
                             <CardHeader className='flex-row justify-between items-start'>
                                 <div>
                                     <CardTitle>{fee.description}</CardTitle>
                                     <CardDescription>Due by {fee.dueDate ? format(fee.dueDate.toDate(), 'PPP') : 'N/A'}</CardDescription>
                                 </div>
-                                <Badge variant={getStatusVariant(fee.status)} className="capitalize">{fee.status}</Badge>
+                                <Badge variant={getStatusVariant(isOverdue(fee) ? 'overdue' : fee.status)} className="capitalize">
+                                    {isOverdue(fee) ? 'overdue' : fee.status}
+                                </Badge>
                             </CardHeader>
                             <CardContent>
                                 <p className="text-4xl font-bold">
