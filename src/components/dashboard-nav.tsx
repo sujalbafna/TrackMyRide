@@ -37,6 +37,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useAuth } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
+import Image from "next/image";
 
 const navItems = {
   admin: [
@@ -144,8 +145,8 @@ export function DashboardNav() {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2">
-            <Bus className="size-7 text-primary" />
-            <h1 className="text-lg font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">Track My Ride</h1>
+            <Image src="/logo.png" alt="Logo" width={28} height={28} />
+            <h1 className="text-sm font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">MIT Art, Design & Technology</h1>
         </div>
         <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>
       </SidebarHeader>

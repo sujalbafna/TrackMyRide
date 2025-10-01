@@ -1,6 +1,7 @@
 import { Bus, User, UserCog, UserCheck, CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import Image from "next/image";
 
 export default function Home() {
   const roles = [
@@ -13,9 +14,9 @@ export default function Home() {
   return (
     <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
       <div className="text-center mb-12">
-        <Bus className="w-24 h-24 text-primary mx-auto mb-4" />
+        <Image src="/logo.png" alt="Logo" width={96} height={96} className="mx-auto mb-4" />
         <h1 className="text-5xl font-bold font-headline text-foreground">
-          Track My Ride
+          MIT Art, Design & Technology
         </h1>
         <p className="text-muted-foreground mt-2 text-lg">
           Your smart school bus transportation solution.

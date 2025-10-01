@@ -4,8 +4,8 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Track My Ride',
-  description: 'A smart school bus transportation solution.',
+  title: 'MIT Art, Design & Technology',
+  description: 'A smart school bus transportation solution for MIT ADT University.',
 };
 
 export default function RootLayout({
