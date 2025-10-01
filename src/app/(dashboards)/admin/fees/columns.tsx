@@ -89,6 +89,22 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
     }
   },
   {
+    accessorKey: 'paidAt',
+    header: 'Paid At',
+    cell: ({ row }) => {
+        const date = row.original.paidAt?.toDate();
+        return date ? format(date, 'PPP p') : 'N/A';
+    }
+  },
+  {
+    accessorKey: 'transactionId',
+    header: 'Transaction ID',
+    cell: ({ row }) => {
+        const transactionId = row.original.transactionId;
+        return transactionId ? <span className='font-mono text-xs'>{transactionId}</span> : 'N/A';
+    }
+  },
+  {
     id: 'actions',
     cell: ({ row }) => {
       const fee = row.original;
