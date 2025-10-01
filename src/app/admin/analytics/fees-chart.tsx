@@ -2,19 +2,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Pie, PieChart, ResponsiveContainer, Tooltip, Cell } from 'recharts';
+import { Pie, PieChart, ResponsiveContainer, Cell } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Fee, WithId } from '@/lib/types';
 
 interface FeesChartProps {
   fees: WithId<Fee>[];
 }
 
-const COLORS = {
-  paid: 'hsl(var(--chart-2))',
-  pending: 'hsl(var(--chart-4))',
-  overdue: 'hsl(var(--destructive))',
+const chartConfig = {
+  paid: { label: 'Paid', color: 'hsl(var(--chart-2))' },
+  pending: { label: 'Pending', color: 'hsl(var(--chart-4))' },
+  overdue: { label: 'Overdue', color: 'hsl(var(--destructive))' },
 };
 
 export function FeesChart({ fees }: FeesChartProps) {
@@ -34,9 +34,9 @@ export function FeesChart({ fees }: FeesChartProps) {
     });
 
     return [
-      { name: 'Paid', value: paid, fill: COLORS.paid },
-      { name: 'Pending', value: pending, fill: COLORS.pending },
-      { name: 'Overdue', value: overdue, fill: COLORS.overdue },
+      { name: 'Paid', value: paid, fill: 'var(--color-paid)' },
+      { name: 'Pending', value: pending, fill: 'var(--color-pending)' },
+      { name: 'Overdue', value: overdue, fill: 'var(--color-overdue)' },
     ].filter(d => d.value > 0);
   }, [fees]);
 
@@ -48,24 +48,24 @@ export function FeesChart({ fees }: FeesChartProps) {
       </CardHeader>
       <CardContent>
         {chartData.length > 0 ? (
+          <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
             <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-                <Tooltip content={<ChartTooltipContent />} />
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent />} />
                 <Pie data={chartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={110} label>
-                {chartData.map((entry, index) => (
+                  {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
-                ))}
+                  ))}
                 </Pie>
-            </PieChart>
+              </PieChart>
             </ResponsiveContainer>
+          </ChartContainer>
         ) : (
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                No fee data available.
-            </div>
+          <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+            No fee data available.
+          </div>
         )}
       </CardContent>
     </Card>
   );
 }
-
-    
