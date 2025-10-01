@@ -74,7 +74,7 @@ export default function Page() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
             <DashboardHeader
               title="User Management"
               description="Add, edit, and manage registered students, faculty, and drivers."
@@ -87,7 +87,7 @@ export default function Page() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
                 placeholder="Search users by name or email..."
-                className="pl-10 w-full"
+                className="pl-10 w-full md:w-1/2 lg:w-1/3"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

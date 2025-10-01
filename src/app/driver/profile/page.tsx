@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -135,7 +134,7 @@ export default function ProfilePage() {
             <CardContent>
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                           control={form.control}
                           name="firstName"
@@ -164,7 +163,7 @@ export default function ProfilePage() {
                           />
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormItem>
                           <FormLabel>Assigned Bus / सौंपी गई बस</FormLabel>
                           <Input value={bus?.busNumber || 'Not Assigned / सौंपा नहीं गया'} disabled />
@@ -201,7 +200,7 @@ export default function ProfilePage() {
                       </FormItem>
                   )}
                   />
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
                           control={form.control}
                           name="emergencyContactName"

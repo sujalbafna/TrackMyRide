@@ -42,13 +42,13 @@ export function AddUserDialog() {
       emergencyContactNumber: '',
       rollNumber: '',
       department: '',
-      year: '',
+      year: undefined,
       busId: '',
       stopId: '',
       employeeCode: '',
       designation: '',
       licenseNumber: '',
-      yearsOfExperience: '',
+      yearsOfExperience: undefined,
       routeId: '',
     },
   });
@@ -126,7 +126,7 @@ export function AddUserDialog() {
           Add User
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add New User</DialogTitle>
           <DialogDescription>

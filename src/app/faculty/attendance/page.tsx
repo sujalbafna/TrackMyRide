@@ -201,7 +201,7 @@ export default function AttendancePage() {
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
             <DashboardHeader
             title="Bus Attendance Management"
             description={`Mark or view attendance for ${route?.name || 'your route'}.`}
@@ -211,7 +211,7 @@ export default function AttendancePage() {
                 <Button
                     variant={"outline"}
                     className={cn(
-                    "w-[280px] justify-start text-left font-normal",
+                    "w-full md:w-[280px] justify-start text-left font-normal",
                     !selectedDate && "text-muted-foreground"
                     )}
                 >
@@ -246,6 +246,7 @@ export default function AttendancePage() {
                 No students are assigned to your bus route.
               </div>
             ) : (
+                <div className='overflow-x-auto'>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -258,7 +259,7 @@ export default function AttendancePage() {
                 <TableBody>
                   {mergedStudents.map((student) => (
                     <TableRow key={student.id}>
-                      <TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {student ? `${student.firstName} ${student.lastName}`: 'Unknown User'}
                       </TableCell>
                       <TableCell>{student?.rollNumber || 'N/A'}</TableCell>
@@ -276,6 +277,7 @@ export default function AttendancePage() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             )}
           </CardContent>
         </Card>

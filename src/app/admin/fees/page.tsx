@@ -64,7 +64,7 @@ export default function FeeManagementPage() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
             <DashboardHeader
               title="Fee Management"
               description="Assign and track student fees and payments."
