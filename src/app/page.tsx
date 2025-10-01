@@ -1,4 +1,5 @@
-import { Bus, User, UserCog, UserCheck, CircleUserRound } from "lucide-react";
+
+import { User, UserCog, UserCheck, CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import Image from "next/image";
