@@ -317,7 +317,7 @@ SidebarRail.displayName = "SidebarRail"
 const SidebarInset = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"main">
->(({ className, ...props }, ref) => {
+>(({ className, children, ...props }, ref) => {
   return (
     <main
       ref={ref}
@@ -327,7 +327,13 @@ const SidebarInset = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      <div className="flex h-12 items-center gap-2 border-b bg-card px-4 md:hidden">
+        <SidebarTrigger />
+        <h2 className="text-lg font-semibold tracking-tight"></h2>
+      </div>
+      {children}
+    </main>
   )
 })
 SidebarInset.displayName = "SidebarInset"
