@@ -119,6 +119,18 @@ export type SOSAlert = {
     message?: string;
 };
 
+export type Fee = {
+    id: string;
+    studentId: string;
+    amount: number;
+    description: string;
+    status: 'pending' | 'paid' | 'overdue';
+    createdAt: any; // Firestore Timestamp
+    dueDate: any; // Firestore Timestamp
+    paidAt?: any; // Firestore Timestamp
+    transactionId?: string;
+}
+
 export type WithId<T> = T & { id: string };
 
     
