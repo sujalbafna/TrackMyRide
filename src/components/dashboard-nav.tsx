@@ -35,10 +35,11 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { useAuth } from "@/firebase";
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { UserProfile } from "@/lib/types";
+import { doc } from "firebase/firestore";
 
 const navItems = {
   admin: [
@@ -75,12 +76,18 @@ const navItems = {
 };
 
 const UserMenu = () => {
-    const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
     const pathname = usePathname();
     const router = useRouter();
     const auth = useAuth();
     const { toast } = useToast();
+    
     const currentRole = pathname.split('/')[1];
+
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+        useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
+    );
 
     const handleLogout = async () => {
         try {
@@ -94,15 +101,17 @@ const UserMenu = () => {
             toast({ variant: 'destructive', title: "Logout Failed", description: "Could not log you out. Please try again." });
         }
     };
+    
+    const displayName = userProfile ? `${userProfile.firstName} ${userProfile.lastName}` : currentRole;
+    const fallback = userProfile ? `${userProfile.firstName?.[0] || ''}${userProfile.lastName?.[0] || ''}` : currentRole?.charAt(0).toUpperCase();
 
     return (
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
                 <Avatar className="size-8">
-                    <AvatarImage src={userAvatar?.imageUrl} alt="User" data-ai-hint={userAvatar?.imageHint} />
-                    <AvatarFallback>{currentRole?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{fallback}</AvatarFallback>
                 </Avatar>
-                <span className="text-sm font-medium capitalize">{currentRole}</span>
+                <span className="text-sm font-medium capitalize truncate">{displayName}</span>
             </div>
             <Button variant="ghost" size="icon" className="size-8" onClick={handleLogout}>
                 <LogOut />
