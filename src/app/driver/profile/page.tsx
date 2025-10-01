@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -85,15 +86,15 @@ export default function ProfilePage() {
       await setDoc(userDocRef, values, { merge: true });
 
       toast({
-        title: 'Profile Updated',
-        description: 'Your information has been successfully saved.',
+        title: 'Profile Updated / प्रोफ़ाइल अपडेट हो गई',
+        description: 'Your information has been successfully saved. / आपकी जानकारी सफलतापूर्वक सहेज ली गई है।',
       });
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
         variant: 'destructive',
-        title: 'Update Failed',
-        description: 'Could not save your profile. Please try again.',
+        title: 'Update Failed / अपडेट विफल',
+        description: 'Could not save your profile. Please try again. / आपकी प्रोफ़ाइल सहेजी नहीं जा सकी। कृपया पुन: प्रयास करें।',
       });
     }
   }
@@ -104,8 +105,8 @@ export default function ProfilePage() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <DashboardHeader
-          title="Profile Management"
-          description="View and edit your profile information."
+          title="Profile Management / प्रोफ़ाइल प्रबंधन"
+          description="View and edit your profile information. / अपनी प्रोफ़ाइल जानकारी देखें और संपादित करें।"
         />
         {isLoading ? (
           <div className="flex items-center justify-center h-64">
@@ -113,14 +114,14 @@ export default function ProfilePage() {
           </div>
         ) : !userProfile ? (
             <div className="text-center text-muted-foreground py-16">
-               Could not load your profile. Please try logging in again.
+               Could not load your profile. Please try logging in again. / आपकी प्रोफ़ाइल लोड नहीं हो सकी। कृपया दोबारा लॉग इन करने का प्रयास करें।
             </div>
         ) : (
           <Card className="max-w-2xl mx-auto">
             <CardHeader>
-              <CardTitle>Update Profile</CardTitle>
+              <CardTitle>Update Profile / प्रोफ़ाइल अपडेट करें</CardTitle>
               <CardDescription>
-                Keep your personal information up to date.
+                Keep your personal information up to date. / अपनी व्यक्तिगत जानकारी को अद्यतित रखें।
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -132,7 +133,7 @@ export default function ProfilePage() {
                           name="firstName"
                           render={({ field }) => (
                               <FormItem>
-                              <FormLabel>First Name</FormLabel>
+                              <FormLabel>First Name / पहला नाम</FormLabel>
                               <FormControl>
                                   <Input {...field} />
                               </FormControl>
@@ -145,7 +146,7 @@ export default function ProfilePage() {
                           name="lastName"
                           render={({ field }) => (
                               <FormItem>
-                              <FormLabel>Last Name</FormLabel>
+                              <FormLabel>Last Name / अंतिम नाम</FormLabel>
                               <FormControl>
                                   <Input {...field} />
                               </FormControl>
@@ -157,12 +158,12 @@ export default function ProfilePage() {
                   
                   <div className="grid grid-cols-2 gap-4">
                       <FormItem>
-                          <FormLabel>Assigned Bus</FormLabel>
-                          <Input value={bus?.busNumber || 'Not Assigned'} disabled />
+                          <FormLabel>Assigned Bus / सौंपी गई बस</FormLabel>
+                          <Input value={bus?.busNumber || 'Not Assigned / सौंपा नहीं गया'} disabled />
                       </FormItem>
                       <FormItem>
-                          <FormLabel>Assigned Route</FormLabel>
-                          <Input value={route?.name || 'Not Assigned'} disabled />
+                          <FormLabel>Assigned Route / सौंपा गया मार्ग</FormLabel>
+                          <Input value={route?.name || 'Not Assigned / सौंपा नहीं गया'} disabled />
                       </FormItem>
                   </div>
 
@@ -171,7 +172,7 @@ export default function ProfilePage() {
                   name="phoneNumber"
                   render={({ field }) => (
                       <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
+                      <FormLabel>Phone Number / फ़ोन नंबर</FormLabel>
                       <FormControl>
                           <Input {...field} />
                       </FormControl>
@@ -184,7 +185,7 @@ export default function ProfilePage() {
                   name="address"
                   render={({ field }) => (
                       <FormItem>
-                      <FormLabel>Address</FormLabel>
+                      <FormLabel>Address / पता</FormLabel>
                       <FormControl>
                           <Input {...field} />
                       </FormControl>
@@ -198,7 +199,7 @@ export default function ProfilePage() {
                           name="emergencyContactName"
                           render={({ field }) => (
                               <FormItem>
-                              <FormLabel>Emergency Contact</FormLabel>
+                              <FormLabel>Emergency Contact / आपातकालीन संपर्क</FormLabel>
                               <FormControl>
                                   <Input placeholder="Jane Doe" {...field} />
                               </FormControl>
@@ -211,7 +212,7 @@ export default function ProfilePage() {
                           name="emergencyContactNumber"
                           render={({ field }) => (
                               <FormItem>
-                              <FormLabel>Emergency Phone</FormLabel>
+                              <FormLabel>Emergency Phone / आपातकालीन फ़ोन</FormLabel>
                               <FormControl>
                                   <Input placeholder="(123) 555-0101" {...field} />
                               </FormControl>
@@ -222,7 +223,7 @@ export default function ProfilePage() {
                   </div>
                   <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Save Changes
+                  Save Changes / बदलाव सहेजें
                   </Button>
                 </form>
               </Form>
