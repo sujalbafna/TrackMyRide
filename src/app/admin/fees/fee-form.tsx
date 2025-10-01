@@ -1,3 +1,4 @@
+
 'use client';
 import { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -11,14 +12,17 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { CalendarIcon, Loader2, Check, ChevronsUpDown } from 'lucide-react';
+import { CalendarIcon, Loader2, Search } from 'lucide-react';
 import { UserProfile } from '@/lib/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useState } from 'react';
+
 
 export const feeSchema = z.object({
   studentIds: z.array(z.string()).min(1, 'Please select at least one student.'),
@@ -49,74 +53,76 @@ export function FeeForm({
     control
   } = form;
 
+  const [studentSearch, setStudentSearch] = useState('');
+
+  const filteredStudents = students.filter(s => 
+      `${s.firstName} ${s.lastName} ${s.email}`.toLowerCase().includes(studentSearch.toLowerCase())
+  );
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
-          control={control}
-          name="studentIds"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Students</FormLabel>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      className={cn(
-                        "w-full justify-between",
-                        !field.value?.length && "text-muted-foreground"
-                      )}
-                    >
-                      <span className="truncate">
-                        {field.value?.length > 0
-                          ? `${field.value.length} student(s) selected`
-                          : "Select students..."}
-                      </span>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-[370px] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search students..." />
-                    <CommandList>
-                      <CommandEmpty>No students found.</CommandEmpty>
-                      <CommandGroup>
-                        {students.map((student) => (
-                          <CommandItem
-                            value={`${student.firstName} ${student.lastName} ${student.email}`}
-                            key={student.id}
-                            onSelect={() => {
-                              const selectedIds = field.value || [];
-                              const isSelected = selectedIds.includes(student.id);
-                              const newSelectedIds = isSelected
-                                ? selectedIds.filter((id) => id !== student.id)
-                                : [...selectedIds, student.id];
-                              field.onChange(newSelectedIds);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                (field.value || []).includes(student.id)
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              )}
-                            />
-                            {student.firstName} {student.lastName} ({student.rollNumber || student.email})
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto p-1 pr-4">
+        <Card>
+            <CardHeader className='p-4'>
+                <CardTitle className='text-base'>Students</CardTitle>
+            </CardHeader>
+            <CardContent className='p-4 pt-0 space-y-3'>
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                  placeholder="Search students..." 
+                  className="pl-8" 
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                />
+              </div>
+              <FormField
+                control={control}
+                name="studentIds"
+                render={({ field }) => (
+                  <FormItem>
+                    <ScrollArea className="h-48 rounded-md border p-4">
+                      {filteredStudents.length > 0 ? filteredStudents.map((student) => (
+                        <FormField
+                          key={student.id}
+                          control={control}
+                          name="studentIds"
+                          render={({ field }) => {
+                            return (
+                              <FormItem
+                                key={student.id}
+                                className="flex flex-row items-start space-x-3 space-y-0 mb-3"
+                              >
+                                <FormControl>
+                                  <Checkbox
+                                    checked={field.value?.includes(student.id)}
+                                    onCheckedChange={(checked) => {
+                                      return checked
+                                        ? field.onChange([...(field.value || []), student.id])
+                                        : field.onChange(
+                                            field.value?.filter(
+                                              (value) => value !== student.id
+                                            )
+                                          )
+                                    }}
+                                  />
+                                </FormControl>
+                                <FormLabel className="font-normal text-sm">
+                                  {student.firstName} {student.lastName} ({student.rollNumber || student.email})
+                                </FormLabel>
+                              </FormItem>
+                            )
+                          }}
+                        />
+                      )) : <p className='text-center text-sm text-muted-foreground py-4'>No students found.</p>}
+                    </ScrollArea>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+        </Card>
+        
         <FormField
           control={form.control}
           name="amount"
