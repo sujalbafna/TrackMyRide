@@ -55,6 +55,7 @@ const navItems = {
   ],
   student: [
     { href: "/student", icon: Map, label: "Live Tracking" },
+    { href: "/student/fees", icon: CreditCard, label: "Fees & Payments" },
     { href: "/student/stops", icon: MapPin, label: "My Stop" },
     { href: "/student/profile", icon: User, label: "Profile" },
     { href: "/student/sos", icon: Siren, label: "Emergency SOS" },
