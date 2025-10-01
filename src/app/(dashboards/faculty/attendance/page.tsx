@@ -1,2 +1,2 @@
-// This file is being moved and its content will be placed in the correct location.
-// This is part of a file structure cleanup to resolve a server startup error.
+// This file is being removed to fix a server startup error caused by an invalid directory name.
+// The correct version of this file is located at /src/app/faculty/attendance/page.tsx.
