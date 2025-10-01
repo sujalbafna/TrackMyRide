@@ -58,7 +58,7 @@ export default function StudentFeePage() {
   const { data: fees, isLoading: feesLoading } = useCollection<WithId<Fee>>(
     useMemoFirebase(() => (
         firestore && user && !isUserLoading ? 
-        query(collection(firestore, 'fees'), where('studentId', '==', user.uid), orderBy('createdAt', 'desc')) 
+        query(collection(firestore, 'fees'), where('studentId', '==', user.uid)) 
         : null
     ), [firestore, user, isUserLoading])
   );
@@ -72,7 +72,8 @@ export default function StudentFeePage() {
 
   const sortedFees = useMemo(() => {
     if (!fees) return [];
-    return fees.map(fee => {
+    // Perform client-side sorting here
+    return [...fees].map(fee => {
         if (isOverdue(fee)) {
             return { ...fee, status: 'overdue' as const };
         }
@@ -81,7 +82,10 @@ export default function StudentFeePage() {
         const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
         const aStatus = isOverdue(a) ? 'overdue' : a.status;
         const bStatus = isOverdue(b) ? 'overdue' : b.status;
-        return statusOrder[aStatus] - statusOrder[bStatus] || b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime();
+        if (statusOrder[aStatus] !== statusOrder[bStatus]) {
+            return statusOrder[aStatus] - statusOrder[bStatus];
+        }
+        return b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime();
     });
   }, [fees]);
   
