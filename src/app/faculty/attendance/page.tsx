@@ -157,10 +157,11 @@ export default function AttendancePage() {
 
     try {
       let attendanceDocRef;
+      const existingAttendance = markedAttendance[student.id];
 
-      if (student.attendance) {
+      if (existingAttendance) {
         // Update existing record
-        attendanceDocRef = doc(firestore, 'attendance', student.attendance.id);
+        attendanceDocRef = doc(firestore, 'attendance', existingAttendance.id);
         await setDoc(attendanceDocRef, { status: newStatus, markedAt: Timestamp.now() }, { merge: true });
       } else {
         // Create new record
