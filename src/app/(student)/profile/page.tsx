@@ -314,8 +314,7 @@ export default function ProfilePage() {
                                     <TableRow>
                                         <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
                                             You have no notifications yet.
-                                        </TableCell>
-                                    </TableRow>
+                                        </TableCell></TableRow>
                                 )}
                             </TableBody>
                         </Table>
