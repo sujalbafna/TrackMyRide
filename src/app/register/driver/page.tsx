@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { CircleUserRound, ChevronLeft } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { userSchema } from '@/app/(admin)/users/user-form';
+import { userSchema } from '@/app/admin/users/user-form';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 

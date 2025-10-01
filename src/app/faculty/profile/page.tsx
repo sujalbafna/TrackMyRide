@@ -235,8 +235,7 @@ export default function ProfilePage() {
                   <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Save Changes
-                  </Button>
-                </form>
+                  </Button>גם</form>
               </Form>
             </CardContent>
           </Card>

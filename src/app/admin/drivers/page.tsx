@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { UserProfile, Route, WithId } from '@/lib/types';
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserTable } from '../users/user-table';
+import { UserTable } from '@/app/admin/users/user-table';
 import { columns } from './columns';
 
 export default function DriverDetailsPage() {
