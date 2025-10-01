@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -18,7 +19,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Wand2 } from 'lucide-react';
 import {
   optimizeBusRoutes,
-  type OptimizeBusRoutesInput,
   type OptimizeBusRoutesOutput,
 } from '@/ai/flows/optimize-bus-routes';
 import { Input } from '@/components/ui/input';
@@ -62,7 +62,7 @@ export function OptimizerTool() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
       <Card>
         <CardHeader>
           <CardTitle>Route Data Input</CardTitle>
@@ -149,7 +149,7 @@ export function OptimizerTool() {
       
       <div className="space-y-4">
         {isLoading && (
-            <div className="flex flex-col items-center justify-center h-96 rounded-lg border-2 border-dashed">
+            <div className="flex flex-col items-center justify-center h-full min-h-[400px] rounded-lg border-2 border-dashed">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 <p className="mt-4 text-muted-foreground">AI is analyzing the data...</p>
             </div>
@@ -187,7 +187,7 @@ export function OptimizerTool() {
           </div>
         ) : (
            !isLoading && !error && (
-             <div className="flex items-center justify-center h-96 rounded-lg border-2 border-dashed">
+             <div className="flex items-center justify-center h-full min-h-[400px] rounded-lg border-2 border-dashed">
                 <p className="text-muted-foreground text-center">AI-generated suggestions will appear here.</p>
              </div>
            )
@@ -196,3 +196,5 @@ export function OptimizerTool() {
     </div>
   );
 }
+
+    
