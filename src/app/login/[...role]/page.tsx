@@ -31,8 +31,8 @@ export default function LoginPage() {
   const role = Array.isArray(params.role) ? params.role[0] : 'student';
 
   const userProfileRef = useMemoFirebase(
-    () => (user ? doc(firestore, 'users', user.uid) : null),
-    [user, firestore]
+    () => (user && !isAuthLoading ? doc(firestore, 'users', user.uid) : null),
+    [user, firestore, isAuthLoading]
   );
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
@@ -105,7 +105,7 @@ export default function LoginPage() {
       </Link>
 
       <Button asChild variant="outline" className="absolute top-8 right-8">
-        <Link href="/">
+        <Link href="/login">
             <ChevronLeft className="mr-2 h-4 w-4" />
             Back
         </Link>
