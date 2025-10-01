@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -121,7 +122,7 @@ export default function CommunicationPage() {
         const newNotification: Omit<NotificationType, 'id' | 'sentAt'> = {
           userId: passenger.id,
           message: values.message,
-          type: values.type,
+          type: values.type as 'general' | 'delay_alert', // Cast to expected type
           isRead: false,
           sentBy: user.uid,
         };
@@ -133,7 +134,7 @@ export default function CommunicationPage() {
         const selfNotification: Omit<NotificationType, 'id' | 'sentAt'> = {
           userId: user.uid,
           message: values.message,
-          type: values.type,
+          type: values.type as 'general' | 'delay_alert',
           isRead: true, // faculty already read it
           sentBy: user.uid,
         };
