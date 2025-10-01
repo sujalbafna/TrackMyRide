@@ -72,7 +72,7 @@ export default function StudentFeePage() {
 
   const sortedFees = useMemo(() => {
     if (!fees) return [];
-    // Perform client-side sorting here
+    
     const processedFees = fees.map(fee => {
         if (isOverdue(fee)) {
             return { ...fee, status: 'overdue' as const };
@@ -80,6 +80,7 @@ export default function StudentFeePage() {
         return fee;
     });
 
+    // Perform client-side sorting here
     return processedFees.sort((a, b) => {
         const statusOrder = { 'pending': 1, 'overdue': 1, 'paid': 2 };
         if (statusOrder[a.status] !== statusOrder[b.status]) {
