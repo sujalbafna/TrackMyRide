@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -22,7 +23,7 @@ export default function Page() {
 
     const handleSendSOS = async () => {
         if (!user || !firestore) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not send SOS. User not logged in.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not send SOS. User not logged in. / एसओएस नहीं भेज सका। उपयोगकर्ता लॉग इन नहीं है।' });
             return;
         }
 
@@ -34,11 +35,11 @@ export default function Page() {
                 status: 'active',
                 message: message,
             });
-            toast({ title: 'SOS Sent!', description: 'Your emergency alert has been sent to the administrators.' });
+            toast({ title: 'SOS Sent! / एसओएस भेजा गया!', description: 'Your emergency alert has been sent to the administrators. / आपकी आपातकालीन चेतावनी प्रशासकों को भेज दी गई है।' });
             router.push('/driver');
         } catch (error) {
             console.error("Error sending SOS:", error);
-            toast({ variant: 'destructive', title: 'Failed to Send SOS', description: 'Please try again.' });
+            toast({ variant: 'destructive', title: 'Failed to Send SOS / एसओएस भेजने में विफल', description: 'Please try again. / कृपया पुन: प्रयास करें।' });
         } finally {
             setIsSending(false);
         }
@@ -57,17 +58,17 @@ export default function Page() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-xl mx-auto">
           <DashboardHeader
-            title="Emergency SOS"
-            description="Send an emergency alert to the admin."
+            title="Emergency SOS / आपातकालीन एसओएस"
+            description="Send an emergency alert to the admin. / व्यवस्थापक को एक आपातकालीन चेतावनी भेजें।"
           />
           <Card className="border-destructive border-2">
             <CardHeader className='text-center'>
-                <CardTitle className="text-3xl text-destructive">Send Emergency Alert</CardTitle>
-                <CardDescription>Pressing this button will immediately notify administrators of an emergency.</CardDescription>
+                <CardTitle className="text-3xl text-destructive">Send Emergency Alert / आपातकालीन चेतावनी भेजें</CardTitle>
+                <CardDescription>Pressing this button will immediately notify administrators of an emergency. / इस बटन को दबाने से प्रशासकों को तुरंत एक आपात स्थिति के बारे में सूचित किया जाएगा।</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center gap-6">
                 <Textarea 
-                    placeholder="Optional: Briefly describe the emergency..."
+                    placeholder="Optional: Briefly describe the emergency... / वैकल्पिक: आपातकाल का संक्षिप्त विवरण दें..."
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={4}
@@ -84,9 +85,9 @@ export default function Page() {
                     ) : (
                         <Siren className="mr-4 h-10 w-10" />
                     )}
-                   SEND SOS ALERT
+                   SEND SOS ALERT / एसओएस अलर्ट भेजें
                 </Button>
-                <p className='text-sm text-muted-foreground text-center'>Only use this feature in a genuine emergency.</p>
+                <p className='text-sm text-muted-foreground text-center'>Only use this feature in a genuine emergency. / इस सुविधा का उपयोग केवल वास्तविक आपात स्थिति में करें।</p>
             </CardContent>
           </Card>
         </div>
