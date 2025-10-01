@@ -5,46 +5,29 @@ import { LoginPageForm } from '../login-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { User, ChevronLeft } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { UserProfile } from '@/lib/types';
-import { collection, query, where } from 'firebase/firestore';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 
 export default function StudentLoginPage() {
   const router = useRouter();
-  const { user, isUserLoading: isAuthLoading } = useUser();
-  const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
   const [shouldRender, setShouldRender] = useState(false);
 
-  const userProfileQuery = useMemoFirebase(
-    () => (user ? query(collection(firestore, 'users'), where('id', '==', user.uid)) : null),
-    [user, firestore]
-  );
-  const { data: userProfileData, isLoading: isProfileLoading } = useCollection<UserProfile>(userProfileQuery);
-  const userProfile = userProfileData?.[0];
-
   useEffect(() => {
-    if (isAuthLoading || (user && isProfileLoading)) {
+    if (isUserLoading) {
       setShouldRender(false);
       return;
     }
-
-    if (user && userProfile) {
-      if (userProfile.userType === 'student') {
-        router.push('/student');
-      } else {
-        // If a non-student is logged in, send them to their own dashboard
-        router.push(`/${userProfile.userType}`);
-      }
-    } else {
-      // No user is logged in, render the login page
+    // If a user is already logged in, the generic [...role] page will handle redirection.
+    // This page should only render if there is no user, allowing them to log in.
+    if (!user) {
       setShouldRender(true);
     }
-  }, [isAuthLoading, isProfileLoading, user, userProfile, router]);
+  }, [isUserLoading, user, router]);
 
   if (!shouldRender) {
     return (
@@ -74,7 +57,7 @@ export default function StudentLoginPage() {
       </Link>
       
       <Button asChild variant="outline" className="absolute top-8 right-8">
-        <Link href="/">
+        <Link href="/login">
             <ChevronLeft className="mr-2 h-4 w-4" />
             Back
         </Link>

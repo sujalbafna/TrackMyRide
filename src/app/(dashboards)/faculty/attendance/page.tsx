@@ -15,6 +15,7 @@ import {
   doc,
   writeBatch,
   getDocs,
+  setDoc,
 } from 'firebase/firestore';
 import {
   Attendance,
@@ -89,10 +90,15 @@ export default function AttendancePage() {
 
   // 4. Fetch attendance records for the selected date for students on this bus.
   useEffect(() => {
-    if (!firestore || !students || students.length === 0 || !selectedDateStr || !assignedRouteId) return;
+    if (!firestore || !students || students.length === 0 || !selectedDateStr || !assignedRouteId) {
+        setMarkedAttendance({});
+        return;
+    };
     
     setMarkedAttendance({}); // Clear previous records when date changes
     const studentIds = students.map(s => s.id);
+    if(studentIds.length === 0) return;
+
     const q = query(
         collection(firestore, 'attendance'),
         where('routeId', '==', assignedRouteId),
@@ -100,7 +106,7 @@ export default function AttendancePage() {
         where('userId', 'in', studentIds)
     );
 
-    getDocs(q).then(snapshot => {
+    const unsubscribe = onSnapshot(q, (snapshot) => {
         const todaysAttendance: {[key: string]: WithId<Attendance>} = {};
         snapshot.forEach(doc => {
             const att = { id: doc.id, ...doc.data() } as WithId<Attendance>;
@@ -108,6 +114,9 @@ export default function AttendancePage() {
         });
         setMarkedAttendance(todaysAttendance);
     });
+
+    return () => unsubscribe();
+
   }, [students, firestore, assignedRouteId, selectedDateStr]);
 
 
@@ -133,6 +142,7 @@ export default function AttendancePage() {
     if (!firestore || !user || !facultyProfile || !assignedBusId || !assignedRouteId || !selectedDate) return;
     
     const attendanceDateStr = format(selectedDate, 'yyyy-MM-dd');
+    const newStatus = isPresent ? 'Present' : 'Absent';
 
     const attendanceRecord: Omit<Attendance, 'id'> = {
       userId: student.id,
@@ -140,37 +150,29 @@ export default function AttendancePage() {
       busId: assignedBusId,
       routeId: assignedRouteId,
       attendanceDate: attendanceDateStr,
-      status: isPresent ? 'Present' : 'Absent',
+      status: newStatus,
       markedBy: user.uid,
       markedAt: Timestamp.now(),
     };
 
     try {
-      const batch = writeBatch(firestore);
       let attendanceDocRef;
 
       if (student.attendance) {
         // Update existing record
         attendanceDocRef = doc(firestore, 'attendance', student.attendance.id);
-        batch.set(attendanceDocRef, attendanceRecord, { merge: true });
+        await setDoc(attendanceDocRef, { status: newStatus, markedAt: Timestamp.now() }, { merge: true });
       } else {
         // Create new record
         attendanceDocRef = doc(collection(firestore, 'attendance'));
-        batch.set(attendanceDocRef, attendanceRecord);
+        await setDoc(attendanceDocRef, attendanceRecord);
       }
       
-      await batch.commit();
-      
-      // Manually update local state to give instant feedback
-      const newAttendanceRecord = { ...attendanceRecord, id: attendanceDocRef.id };
-      setMarkedAttendance(prev => ({ ...prev, [student.id]: newAttendanceRecord as WithId<Attendance>}));
-
-
       toast({
         title: 'Success',
         description: `Marked ${
           student?.firstName || 'user'
-        } as ${isPresent ? 'Present' : 'Absent'}.`,
+        } as ${newStatus}.`,
       });
     } catch (error) {
       console.error('Error marking attendance:', error);
