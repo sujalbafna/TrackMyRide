@@ -2,13 +2,23 @@
 'use client';
 
 import { ColumnDef } from '@tanstack/react-table';
-import { Fee, UserProfile, WithId } from '@/lib/types';
+import { Fee, WithId } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Trash2 } from 'lucide-react';
 import { useFirestore } from '@/firebase';
@@ -16,14 +26,14 @@ import { doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
+import { useState } from 'react';
 
 type FeeWithStudent = WithId<Fee> & {
     studentName: string;
     studentEmail: string;
 }
 
-const handleDelete = async (firestore: any, id: string, toast: any) => {
-  if (window.confirm('Are you sure you want to delete this fee record? This cannot be undone.')) {
+const handleDelete = async (firestore: any, id: string, toast: any, onComplete: () => void) => {
     try {
       const feeDocRef = doc(firestore, 'fees', id);
       await deleteDoc(feeDocRef);
@@ -38,8 +48,9 @@ const handleDelete = async (firestore: any, id: string, toast: any) => {
         title: 'Error',
         description: 'Failed to delete fee record. Please try again.',
       });
+    } finally {
+        onComplete();
     }
-  }
 };
 
 const getStatusVariant = (status: 'pending' | 'paid' | 'overdue'): 'default' | 'secondary' | 'destructive' | 'outline' => {
@@ -110,28 +121,55 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
       const fee = row.original;
       const firestore = useFirestore();
       const { toast } = useToast();
+      const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
       return (
-        <div className="text-right">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {/* TODO: Add Edit Functionality */}
-              <DropdownMenuItem
-                onSelect={() => handleDelete(firestore, fee.id, toast)}
-                className="text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <>
+            <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This action cannot be undone. This will permanently delete the fee record
+                        for {fee.studentName}.
+                    </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90"
+                        onClick={() => handleDelete(firestore, fee.id, toast, () => setIsDeleteDialogOpen(false))}
+                    >
+                        Delete
+                    </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        
+            <div className="text-right">
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                    <span className="sr-only">Open menu</span>
+                    <MoreHorizontal className="h-4 w-4" />
+                </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                {/* TODO: Add Edit Functionality */}
+                <DropdownMenuItem
+                    onSelect={(e) => {
+                        e.preventDefault();
+                        setIsDeleteDialogOpen(true);
+                    }}
+                    className="text-destructive"
+                >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            </div>
+        </>
       );
     },
   },
