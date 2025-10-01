@@ -123,7 +123,10 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
             <DropdownMenuContent align="end">
               {/* TODO: Add Edit Functionality */}
               <DropdownMenuItem
-                onClick={() => handleDelete(firestore, fee.id, toast)}
+                onSelect={(e) => {
+                  e.preventDefault();
+                  handleDelete(firestore, fee.id, toast);
+                }}
                 className="text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
