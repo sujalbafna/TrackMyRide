@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -89,10 +90,11 @@ export default function DriverDashboard() {
       return;
     }
 
+    // The browser will show a popup asking for permission here
     locationWatchId.current = navigator.geolocation.watchPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        if (bus) {
+        if (bus && firestore) {
             const busDocRef = doc(firestore, 'buses', bus.id);
             await updateDoc(busDocRef, {
               currentLatitude: latitude,
@@ -111,6 +113,7 @@ export default function DriverDashboard() {
         
         toast({ variant: 'destructive', title: "Could not get location", description: message, duration: 10000 });
         
+        // Ensure UI resets if sharing was active and then failed (e.g. user revoked permission)
         if (isSharingLocation) {
             stopLocationSharing();
         }
@@ -240,3 +243,5 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
