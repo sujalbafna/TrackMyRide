@@ -35,8 +35,10 @@ export default function LoginPage() {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   useEffect(() => {
+    const targetDashboard = roleDetails[role]?.dashboard;
+
     // If the role from the URL is invalid, redirect to the main login page.
-    if (!role || !roleDetails[role]) {
+    if (!role || !targetDashboard) {
       router.push('/login');
       return;
     }
@@ -49,13 +51,13 @@ export default function LoginPage() {
     
     // If a user is logged in and we have their profile:
     if (user && userProfile?.userType) {
-      // ALWAYS redirect them to their own correct dashboard, regardless of the URL.
-      const userDashboard = roleDetails[userProfile.userType]?.dashboard;
-      if (userDashboard) {
-        router.push(userDashboard);
+      // If the logged-in user's role matches the login page they are on, redirect them to their dashboard.
+      if (userProfile.userType === role) {
+        router.push(targetDashboard);
       } else {
-        // Fallback if the user type has no defined dashboard (should not happen).
-        setShouldRender(true); 
+        // If the roles do NOT match (e.g., an admin is on the student login page),
+        // allow the login form to render so they can sign in as a different user.
+        setShouldRender(true);
       }
     } else {
       // No user is logged in, so show the login form for the requested role.
