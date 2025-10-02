@@ -98,9 +98,8 @@ export default function StudentFeePage() {
       setProcessingFeeId(fee.id);
 
       try {
-          // Ensure Razorpay key is available
           if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID) {
-              throw new Error("Razorpay Key ID is not configured.");
+              throw new Error("Razorpay integration is not configured by the administrator.");
           }
 
           const order = await createRazorpayOrder({ amount: fee.amount });
