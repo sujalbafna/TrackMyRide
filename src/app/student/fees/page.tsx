@@ -184,7 +184,7 @@ export default function StudentFeePage() {
                                 </Badge>
                             </CardHeader>
                             <CardContent>
-                                <p className="text-4xl font-bold" dangerouslySetInnerHTML={{ __html: `&#8377;${fee.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }} />
+                                <p className="text-4xl font-bold">Rs. {fee.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                             </CardContent>
                             {fee.status !== 'paid' && (
                                 <CardFooter>
