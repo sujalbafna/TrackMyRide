@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -9,18 +10,33 @@ import {
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Loader2 } from 'lucide-react';
-import { UserProfile, Fee, WithId } from '@/lib/types';
-import { useEffect, useMemo } from 'react';
+import { CalendarIcon, Loader2, Search } from 'lucide-react';
+import { UserProfile, Fee, WithId, Bus } from '@/lib/types';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AssignFeeDialog } from './assign-fee-dialog';
 import { columns } from './columns';
 import { FeeTable } from './fee-table';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function FeeManagementPage() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+
+  // --- Filter States ---
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dueDateFilter, setDueDateFilter] = useState<Date | undefined>();
+  const [busFilter, setBusFilter] = useState('all');
+
 
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
     useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
@@ -28,6 +44,10 @@ export default function FeeManagementPage() {
 
   const { data: fees, isLoading: feesLoading } = useCollection<WithId<Fee>>(
     useMemoFirebase(() => (firestore ? query(collection(firestore, 'fees'), orderBy('createdAt', 'desc')) : null), [firestore])
+  );
+  
+  const { data: buses, isLoading: busesLoading } = useCollection<WithId<Bus>>(
+    useMemoFirebase(() => (firestore ? collection(firestore, 'buses') : null), [firestore])
   );
 
   useEffect(() => {
@@ -37,20 +57,57 @@ export default function FeeManagementPage() {
   }, [isUserLoading, user, router]);
 
   const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+  const studentMap = useMemo(() => {
+    const map = new Map<string, WithId<UserProfile>>();
+    if(users) {
+        users.forEach(u => map.set(u.id, u as WithId<UserProfile>));
+    }
+    return map;
+  }, [users]);
 
-  const feesWithStudentData = useMemo(() => {
+
+  const filteredFees = useMemo(() => {
     if (!fees || !students) return [];
-    return fees.map(fee => {
-      const student = students.find(s => s.id === fee.studentId);
+
+    let processedFees = fees.map(fee => {
+      const student = studentMap.get(fee.studentId);
+      const isOverdue = fee.status === 'pending' && fee.dueDate.toDate() < new Date();
       return {
         ...fee,
         studentName: student ? `${student.firstName} ${student.lastName}` : 'Unknown Student',
         studentEmail: student?.email || 'N/A',
+        busId: student?.busId || '',
+        status: isOverdue ? 'overdue' as const : fee.status,
       }
-    })
-  }, [fees, students]);
+    });
 
-  const isLoading = usersLoading || feesLoading || isUserLoading;
+    // Apply filters
+    if (searchQuery) {
+        const lowercasedQuery = searchQuery.toLowerCase();
+        processedFees = processedFees.filter(fee => 
+            fee.studentName.toLowerCase().includes(lowercasedQuery) ||
+            fee.studentEmail.toLowerCase().includes(lowercasedQuery)
+        );
+    }
+    
+    if (statusFilter !== 'all') {
+        processedFees = processedFees.filter(fee => fee.status === statusFilter);
+    }
+    
+    if (dueDateFilter) {
+        const formattedDate = format(dueDateFilter, 'yyyy-MM-dd');
+        processedFees = processedFees.filter(fee => format(fee.dueDate.toDate(), 'yyyy-MM-dd') === formattedDate);
+    }
+
+    if (busFilter !== 'all') {
+        processedFees = processedFees.filter(fee => fee.busId === busFilter);
+    }
+
+
+    return processedFees;
+  }, [fees, students, studentMap, searchQuery, statusFilter, dueDateFilter, busFilter]);
+
+  const isLoading = usersLoading || feesLoading || isUserLoading || busesLoading;
 
   if (isLoading || !user) {
     return (
@@ -72,12 +129,74 @@ export default function FeeManagementPage() {
             <AssignFeeDialog students={students || []} />
           </div>
 
+           <Card className="mb-6">
+                <CardContent className="p-4 flex flex-col md:flex-row gap-4">
+                    <div className="relative flex-grow">
+                        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                            placeholder="Search by student name or email..."
+                            className="pl-8"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                        />
+                    </div>
+                    <div className='grid grid-cols-1 sm:grid-cols-3 gap-4 md:flex-shrink-0'>
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="w-full sm:w-[150px]">
+                                <SelectValue placeholder="Filter by Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Statuses</SelectItem>
+                                <SelectItem value="pending">Pending</SelectItem>
+                                <SelectItem value="paid">Paid</SelectItem>
+                                <SelectItem value="overdue">Overdue</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full sm:w-[240px] justify-start text-left font-normal",
+                                        !dueDateFilter && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {dueDateFilter ? format(dueDateFilter, "PPP") : <span>Filter by due date</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <Calendar
+                                    mode="single"
+                                    selected={dueDateFilter}
+                                    onSelect={setDueDateFilter}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+                        
+                        <Select value={busFilter} onValueChange={setBusFilter}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Filter by Bus" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Buses</SelectItem>
+                                {buses?.map(bus => (
+                                    <SelectItem key={bus.id} value={bus.id}>{bus.busNumber}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </CardContent>
+            </Card>
+
           {isLoading ? (
             <div className="flex justify-center items-center h-96">
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
           ) : (
-            <FeeTable columns={columns} data={feesWithStudentData || []} />
+            <FeeTable columns={columns} data={filteredFees || []} />
           )}
         </div>
       </main>
