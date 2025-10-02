@@ -42,8 +42,8 @@ const createRazorpayOrderFlow = ai.defineFlow(
     const keyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    if (!keyId || !keySecret) {
-      throw new Error('Razorpay credentials are not configured in environment variables.');
+    if (!keyId || !keySecret || keySecret.includes('<')) {
+      throw new Error('Razorpay credentials are not configured correctly in environment variables.');
     }
 
     const razorpay = new Razorpay({
@@ -64,9 +64,9 @@ const createRazorpayOrderFlow = ai.defineFlow(
         amount: order.amount,
         currency: order.currency,
       };
-    } catch (error) {
-      console.error('Razorpay order creation failed:', error);
-      throw new Error('Failed to create Razorpay order.');
+    } catch (error: any) {
+      console.error('Razorpay order creation failed:', error.error ? JSON.stringify(error.error, null, 2) : error);
+      throw new Error(`Failed to create Razorpay order: ${error.error?.description || 'Please check server logs for details.'}`);
     }
   }
 );
