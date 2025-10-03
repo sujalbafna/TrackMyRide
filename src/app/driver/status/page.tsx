@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import {
   Loader2,
   AlertTriangle,
   Bus,
+  RotateCcw,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { useToast } from '@/hooks/use-toast';
@@ -120,8 +122,8 @@ export default function Page() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-2xl mx-auto">
           <DashboardHeader
-            title="Route Status"
-            description="Update your route status to keep everyone informed."
+            title="Route Status / मार्ग की स्थिति"
+            description="Update your route status to keep everyone informed. / सभी को सूचित रखने के लिए अपने मार्ग की स्थिति अपडेट करें।"
           />
           {!route ? (
             <Card className="text-center">
@@ -159,10 +161,9 @@ export default function Page() {
                         {currentStatus === 'In Progress' && (
                             <Button 
                                 size="lg"
-                                variant="secondary"
+                                className="bg-green-600 hover:bg-green-700 h-20 text-lg"
                                 onClick={() => handleUpdateStatus('Completed')} 
                                 disabled={isUpdating}
-                                className="h-20 text-lg"
                             >
                                 {isUpdating ? <Loader2 className='animate-spin' /> : <><CheckCircle className='mr-2'/> Mark as Completed</>}
                             </Button>
@@ -176,7 +177,7 @@ export default function Page() {
                                 disabled={isUpdating}
                                 className="h-20 text-lg"
                             >
-                                {isUpdating ? <Loader2 className='animate-spin' /> : 'Reset Status'}
+                                {isUpdating ? <Loader2 className='animate-spin' /> : <><RotateCcw className='mr-2' /> Reset Status</>}
                             </Button>
                         )}
 

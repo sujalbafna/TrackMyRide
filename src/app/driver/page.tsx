@@ -159,15 +159,19 @@ export default function DriverDashboard() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title={`Welcome, ${userProfile.firstName} / स्वागत है, ${userProfile.firstName}`}
-            description="Your route and passenger information for today. / आज के लिए आपके मार्ग और यात्री की जानकारी।"
+            title={`Welcome, ${userProfile.firstName}`}
+            description="Your route and passenger information for today."
           />
+           <h2 className="text-xl font-semibold mb-2">स्वागत है, {userProfile.firstName}</h2>
+          <p className="text-muted-foreground mb-6">आज के लिए आपके मार्ग और यात्री की जानकारी।</p>
+
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"} / आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardTitle>
+                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"}</CardTitle>
+                   <CardDescription>आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardDescription>
                   <CardDescription>{route?.description || "No description provided. / कोई विवरण प्रदान नहीं किया गया।"}</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -186,7 +190,8 @@ export default function DriverDashboard() {
                     <CardContent className="flex items-center gap-4">
                         <BusIcon className="w-8 h-8 text-primary" />
                         <div>
-                            <p className='font-bold text-xl'>{bus?.busNumber || "Not Assigned / सौंपा नहीं गया"}</p>
+                            <p className='font-bold text-xl'>{bus?.busNumber || 'Not Assigned'}</p>
+                            <p className="text-lg font-semibold">{bus?.busNumber ? '' : 'सौंपा नहीं गया'}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
@@ -198,8 +203,11 @@ export default function DriverDashboard() {
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                       <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
-                          {isSharingLocation ? <PowerOff className="mr-2" /> : <Power className="mr-2" />}
-                          {isSharingLocation ? 'Stop Sharing / शेयरिंग बंद करें' : 'Share Live Location / लाइव लोकेशन साझा करें'}
+                          <div className='flex flex-col'>
+                            <span>{isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}</span>
+                            <span className='text-sm font-normal'>{isSharingLocation ? 'शेयरिंग बंद करें' : 'लाइव लोकेशन साझा करें'}</span>
+                          </div>
+                          {isSharingLocation ? <PowerOff className="ml-2" /> : <Power className="ml-2" />}
                       </Button>
                       <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
                           {isSharingLocation ? "Location sharing is active. / लोकेशन शेयरिंग सक्रिय है।" : "Location sharing is inactive. / लोकेशन शेयरिंग निष्क्रिय है।"}
@@ -214,7 +222,11 @@ export default function DriverDashboard() {
                 <CardContent className="flex flex-col gap-2">
                   <Link href="/driver/status" passHref>
                     <Button variant="outline" className='w-full'>
-                      <PlayCircle className="mr-2" /> Update Status / स्थिति अपडेट करें
+                      <PlayCircle className="mr-2" /> 
+                      <div className='flex flex-col'>
+                        <span>Update Status</span>
+                        <span className='text-sm font-normal'>स्थिति अपडेट करें</span>
+                      </div>
                     </Button>
                   </Link>
                 </CardContent>
@@ -226,7 +238,11 @@ export default function DriverDashboard() {
                 <CardContent>
                   <Link href="/driver/sos" passHref>
                     <Button variant="destructive" className="w-full">
-                      <Siren className="mr-2" /> Send Emergency Alert / आपातकालीन चेतावनी भेजें
+                      <Siren className="mr-2" /> 
+                      <div className='flex flex-col'>
+                        <span>Send Emergency Alert</span>
+                        <span className='text-sm font-normal'>आपातकालीन चेतावनी भेजें</span>
+                      </div>
                     </Button>
                   </Link>
                 </CardContent>

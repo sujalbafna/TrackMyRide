@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -230,7 +231,10 @@ export default function ProfilePage() {
                   </div>
                   <Button type="submit" disabled={form.formState.isSubmitting}>
                   {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Save Changes / बदलाव सहेजें
+                    <div className='flex flex-col'>
+                        <span>Save Changes</span>
+                        <span className='text-sm font-normal'>बदलाव सहेजें</span>
+                    </div>
                   </Button>
                 </form>
               </Form>

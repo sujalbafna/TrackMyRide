@@ -76,7 +76,7 @@ export default function Page() {
                 <Button 
                     variant="destructive" 
                     size="lg" 
-                    className="w-full h-24 text-2xl"
+                    className="w-full h-24 text-xl"
                     onClick={handleSendSOS}
                     disabled={isSending}
                 >
@@ -85,7 +85,10 @@ export default function Page() {
                     ) : (
                         <Siren className="mr-4 h-10 w-10" />
                     )}
-                   SEND SOS ALERT / एसओएस अलर्ट भेजें
+                   <div className='flex flex-col items-center'>
+                    <span>SEND SOS ALERT</span>
+                    <span className='text-base font-normal'>एसओएस अलर्ट भेजें</span>
+                   </div>
                 </Button>
                 <p className='text-sm text-muted-foreground text-center'>Only use this feature in a genuine emergency. / इस सुविधा का उपयोग केवल वास्तविक आपात स्थिति में करें।</p>
             </CardContent>
