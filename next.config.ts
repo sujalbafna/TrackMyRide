@@ -40,6 +40,12 @@ const nextConfig: NextConfig = {
         hostname: 'www.mituniversity.ac.in',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.postimg.cc',
+        port: '',
+        pathname: '/**',
       }
     ],
   },

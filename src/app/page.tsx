@@ -16,7 +16,7 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="absolute inset-0 -z-10">
         <Image
-          src="https://www.mituniversity.ac.in/wp-content/uploads/2022/07/MIT-ADT-UNIVERSITY-PUNE-INDIA-A-leap-towards-World-Class-Education.jpg"
+          src="https://i.postimg.cc/cHSwzKWH/Gemini-Generated-Image-sxtkpcsxtkpcsxtk.png"
           alt="MIT ADT University Campus"
           fill
           style={{ objectFit: 'cover' }}
