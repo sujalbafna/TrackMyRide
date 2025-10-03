@@ -105,7 +105,7 @@ export default function LoginPage() {
       </Link>
 
       <Button asChild variant="outline" className="absolute top-8 right-8">
-        <Link href="/login">
+        <Link href="/">
             <ChevronLeft className="mr-2 h-4 w-4" />
             Back
         </Link>
