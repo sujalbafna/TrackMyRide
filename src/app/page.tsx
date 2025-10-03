@@ -26,7 +26,7 @@ export default function Home() {
         <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
       </div>
       <div className="text-center mb-12">
-        <Image src="/logo.png" alt="Logo" width={96} height={96} className="mx-auto mb-4" />
+        <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={96} height={96} className="mx-auto mb-4" />
         <h1 className="text-5xl font-bold font-headline text-foreground">
           MIT Art, Design & Technology
         </h1>

@@ -157,7 +157,7 @@ export function DashboardNav() {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2">
-            <Image src="/logo.png" alt="Logo" width={28} height={28} />
+            <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={28} height={28} />
             <h1 className="text-sm font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">MIT Art, Design & Technology</h1>
         </div>
         <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>

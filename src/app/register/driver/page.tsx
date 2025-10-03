@@ -43,7 +43,7 @@ export default function DriverRegisterPage() {
       </div>
 
        <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-lg font-semibold text-foreground">
-        <Image src="/logo.png" alt="Logo" width={32} height={32} />
+        <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={32} height={32} />
         <span>MIT Art, Design & Technology</span>
       </Link>
 
