@@ -13,18 +13,17 @@ export default function Home() {
   ];
 
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="absolute inset-0 -z-10">
+    <main className="relative flex min-h-screen flex-col items-center justify-center p-4">
+      <div className="absolute inset-0">
         <Image
           src="https://i.postimg.cc/cHSwzKWH/Gemini-Generated-Image-sxtkpcsxtkpcsxtk.png"
           alt="MIT ADT University Campus"
           fill
           style={{ objectFit: 'cover' }}
-          className="opacity-20"
         />
-        <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
+        <div className="absolute inset-0 bg-background/80 backdrop-blur-sm"></div>
       </div>
-      <div className="text-center mb-12">
+      <div className="relative z-10 text-center mb-12">
         <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={96} height={96} className="mx-auto mb-4" />
         <h1 className="text-5xl font-bold font-headline text-foreground">
           MIT Art, Design & Technology
@@ -34,7 +33,7 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="w-full max-w-4xl">
+      <div className="relative z-10 w-full max-w-4xl">
         <h2 className="text-2xl font-semibold text-center mb-6">Select Your Role to Login</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {roles.map((role) => (
