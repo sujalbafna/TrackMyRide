@@ -16,12 +16,12 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="absolute inset-0 -z-10">
         <Image
-          src="https://images.unsplash.com/photo-1562774053-701939374585?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHx1bml2ZXJzaXR5JTIwY2FtcHVzfGVufDB8fHx8MTc1ODg3MzA4MHww&ixlib=rb-4.1.0&q=80&w=1080"
-          alt="University Campus"
+          src="https://www.mituniversity.ac.in/wp-content/uploads/2022/07/MIT-ADT-UNIVERSITY-PUNE-INDIA-A-leap-towards-World-Class-Education.jpg"
+          alt="MIT ADT University Campus"
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="university campus"
+          data-ai-hint="university campus building"
         />
         <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
       </div>
