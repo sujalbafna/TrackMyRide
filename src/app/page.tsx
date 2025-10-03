@@ -21,7 +21,6 @@ export default function Home() {
           fill
           style={{ objectFit: 'cover' }}
           className="opacity-20"
-          data-ai-hint="university campus building"
         />
         <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
       </div>
