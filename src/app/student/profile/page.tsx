@@ -42,6 +42,13 @@ import { Badge } from '@/components/ui/badge';
 import { format, subDays, startOfDay, getYear, getMonth, parseISO } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { useRouter } from 'next/navigation';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+
 
 // Schema for the profile update form
 const profileUpdateSchema = z.object({
@@ -137,13 +144,13 @@ export default function ProfilePage() {
     }
   }
   
-  const dailyAttendance = useMemo(() => {
-    if (!attendance) return [];
-    
+  const dailyAttendanceByMonth = useMemo(() => {
+    if (!attendance) return {};
+  
     const last30Days = Array.from({ length: 30 }, (_, i) => startOfDay(subDays(new Date(), i)));
     const attendanceMap = new Map(attendance.map(a => [a.attendanceDate, a.status]));
-    
-    return last30Days.map(date => {
+  
+    const dailyRecords = last30Days.map(date => {
       const dateString = format(date, 'yyyy-MM-dd');
       const status = attendanceMap.get(dateString) === 'Present' ? 'Present' : 'Absent';
       return {
@@ -152,7 +159,18 @@ export default function ProfilePage() {
         status,
       };
     });
+  
+    // Group by month
+    return dailyRecords.reduce((acc, record) => {
+      const monthKey = format(record.date, 'MMMM yyyy');
+      if (!acc[monthKey]) {
+        acc[monthKey] = [];
+      }
+      acc[monthKey].push(record);
+      return acc;
+    }, {} as Record<string, typeof dailyRecords>);
   }, [attendance]);
+  
 
   const monthlyAttendance = useMemo(() => {
     if (!attendance) return [];
@@ -187,12 +205,11 @@ export default function ProfilePage() {
   const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
-    if (!dailyAttendance || dailyAttendance.length === 0) return 0;
-    const presentCount = dailyAttendance.filter(a => a.status === 'Present').length;
-    const totalCount = attendance?.length || 0;
-    if (totalCount === 0) return 0;
-    return Math.round((presentCount / totalCount) * 100);
-  }, [dailyAttendance, attendance]);
+    if (!attendance || attendance.length === 0) return 0;
+    const presentCount = attendance.filter(a => a.status === 'Present').length;
+    return Math.round((presentCount / attendance.length) * 100);
+  }, [attendance]);
+
 
   if(isLoading || !user) {
     return (
@@ -367,52 +384,6 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-8">
-                <Card>
-                    <CardHeader>
-                        <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
-                            <div>
-                                <CardTitle>Daily Attendance History</CardTitle>
-                                <CardDescription>Your attendance record for the last 30 days.</CardDescription>
-                            </div>
-                            <div className="text-right mt-2 sm:mt-0">
-                            <p className="text-2xl font-bold">{attendancePercentage}%</p>
-                            <p className="text-sm text-muted-foreground">Overall</p>
-                            </div>
-                        </div>
-                        <Progress value={attendancePercentage} className="w-full mt-2" />
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                            <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Status</TableHead>
-                            </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                            {dailyAttendance && dailyAttendance.length > 0 ? (
-                                dailyAttendance.map((record) => (
-                                <TableRow key={record.id}>
-                                    <TableCell>{format(record.date, 'PPP')}</TableCell>
-                                    <TableCell>
-                                    <Badge variant={record.status === 'Present' ? 'secondary' : 'outline'}>{record.status}</Badge>
-                                    </TableCell>
-                                </TableRow>
-                                ))
-                            ) : (
-                                <TableRow>
-                                <TableCell
-                                    colSpan={2}
-                                    className="h-24 text-center text-muted-foreground"
-                                >
-                                    You have no attendance records yet.
-                                </TableCell>
-                                </TableRow>
-                            )}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
                  <Card>
                     <CardHeader>
                         <CardTitle>Monthly Attendance Summary</CardTitle>
@@ -441,6 +412,58 @@ export default function ProfilePage() {
                         )}
                     </CardContent>
                 </Card>
+                <Card>
+                    <CardHeader>
+                        <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
+                            <div>
+                                <CardTitle>Daily Attendance History</CardTitle>
+                                <CardDescription>Your attendance record for the last 30 days.</CardDescription>
+                            </div>
+                            <div className="text-right mt-2 sm:mt-0">
+                            <p className="text-2xl font-bold">{attendancePercentage}%</p>
+                            <p className="text-sm text-muted-foreground">Overall</p>
+                            </div>
+                        </div>
+                        <Progress value={attendancePercentage} className="w-full mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                        <Accordion type="single" collapsible className="w-full">
+                        {Object.entries(dailyAttendanceByMonth).length > 0 ? (
+                            Object.entries(dailyAttendanceByMonth).map(([month, records]) => (
+                            <AccordionItem value={month} key={month}>
+                                <AccordionTrigger>{month}</AccordionTrigger>
+                                <AccordionContent>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Status</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                    {records.map((record) => (
+                                        <TableRow key={record.id}>
+                                        <TableCell>{format(record.date, 'PPP')}</TableCell>
+                                        <TableCell>
+                                            <Badge variant={record.status === 'Present' ? 'secondary' : 'outline'}>
+                                            {record.status}
+                                            </Badge>
+                                        </TableCell>
+                                        </TableRow>
+                                    ))}
+                                    </TableBody>
+                                </Table>
+                                </AccordionContent>
+                            </AccordionItem>
+                            ))
+                        ) : (
+                            <div className="h-24 text-center text-muted-foreground flex items-center justify-center">
+                            <p>You have no attendance records yet.</p>
+                            </div>
+                        )}
+                        </Accordion>
+                    </CardContent>
+                </Card>
             </div>
           </div>
         )}
@@ -448,4 +471,3 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
-
