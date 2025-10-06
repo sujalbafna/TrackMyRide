@@ -25,7 +25,7 @@ export default function Page() {
     () => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null),
     [firestore, user, isUserLoading]
   );
-  const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(usersQuery);
+  const { data: users, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(usersQuery);
 
   const busesRef = useMemoFirebase(
     () => (firestore && user && !isUserLoading ? collection(firestore, 'buses') : null),
@@ -76,7 +76,7 @@ export default function Page() {
               <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
           ) : (
-            <BusTable columns={columns(drivers)} data={buses || []} />
+            <BusTable columns={columns(drivers, students, faculty, routes || [])} data={buses || []} />
           )}
         </div>
       </main>
