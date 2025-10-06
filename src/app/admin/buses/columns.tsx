@@ -17,14 +17,19 @@ import { useToast } from '@/hooks/use-toast';
 
 const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
   if (window.confirm('Are you sure you want to delete this bus? This will unassign all passengers and cannot be undone.')) {
+    if (!firestore) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Database service is not available.' });
+        return;
+    }
     try {
       const batch = writeBatch(firestore);
 
+      // Delete the bus document
       const busDocRef = doc(firestore, 'buses', bus.id);
       batch.delete(busDocRef);
 
       // Unassign all passengers from this bus
-      if (bus.passengerIds) {
+      if (bus.passengerIds && bus.passengerIds.length > 0) {
         bus.passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
           batch.update(userRef, { busId: '', routeId: '' });
@@ -35,7 +40,7 @@ const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
 
       toast({
         title: 'Bus Deleted',
-        description: 'The bus has been successfully removed.',
+        description: 'The bus and all passenger assignments have been successfully removed.',
       });
     } catch (error) {
       console.error("Error deleting bus: ", error);
