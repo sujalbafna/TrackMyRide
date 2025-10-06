@@ -4,13 +4,13 @@ import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebas
 import { collection, doc, orderBy, query, updateDoc, where } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Loader2, Siren, CheckCircle, ShieldAlert } from 'lucide-react';
+import { Loader2, Siren, CheckCircle, ShieldAlert, Download } from 'lucide-react';
 import { SOSAlert, UserProfile, WithId } from '@/lib/types';
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -122,6 +122,46 @@ export default function Page() {
     }, [isUserLoading, user, router]);
 
     const isLoading = alertsLoading || usersLoading || isUserLoading;
+    
+    const userMap = useMemo(() => {
+        const map = new Map<string, WithId<UserProfile>>();
+        if (users) {
+            users.forEach(u => map.set(u.id, u));
+        }
+        return map;
+    }, [users]);
+
+    const handleExport = () => {
+        if (!alerts) return;
+
+        const headers = [
+            'User Name', 'User Email', 'User Role', 'Status', 'Message', 'Timestamp'
+        ];
+
+        const csvContent = [
+            headers.join(','),
+            ...alerts.map(alert => {
+                const userProfile = userMap.get(alert.userId);
+                return [
+                    `"${userProfile ? `${userProfile.firstName} ${userProfile.lastName}` : 'Unknown'}"`,
+                    `"${userProfile?.email || 'N/A'}"`,
+                    `"${userProfile?.userType || 'N/A'}"`,
+                    `"${alert.status}"`,
+                    `"${alert.message?.replace(/"/g, '""') || ''}"`,
+                    `"${format(alert.timestamp.toDate(), 'yyyy-MM-dd HH:mm:ss')}"`
+                ].join(',');
+            })
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'sos_alerts.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     if (isLoading || !user) {
         return (
@@ -139,10 +179,16 @@ export default function Page() {
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
-          <DashboardHeader
-            title="Safety & Security"
-            description="Receive and manage SOS alerts from students and drivers."
-          />
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 gap-4">
+            <DashboardHeader
+                title="Safety & Security"
+                description="Receive and manage SOS alerts from students and drivers."
+            />
+            <Button variant="outline" onClick={handleExport} disabled={!alerts || alerts.length === 0}>
+                <Download className="mr-2 h-4 w-4"/>
+                Export as Excel
+            </Button>
+          </div>
            <Tabs defaultValue="active">
             <TabsList className="mb-4">
                 <TabsTrigger value="active">
