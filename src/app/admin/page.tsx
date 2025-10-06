@@ -148,7 +148,7 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                 <MapView stops={stops || []} buses={buses || []} />
+                 <MapView stops={stops || []} />
               </div>
             </CardContent>
           </Card>

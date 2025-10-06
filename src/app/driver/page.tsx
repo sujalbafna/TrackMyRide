@@ -176,7 +176,7 @@ export default function DriverDashboard() {
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                    <MapView stops={routeStops || []} buses={[]} />
+                    <MapView stops={routeStops || []} bus={bus || undefined} />
                   </div>
                 </CardContent>
               </Card>
