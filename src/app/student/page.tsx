@@ -1,11 +1,12 @@
+
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { collection, doc, query, where, limit, orderBy } from 'firebase/firestore';
+import { collection, doc, query, where, limit, orderBy, setDoc, Timestamp } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Stop, Route, Notification as NotificationType, WithId } from '@/lib/types';
+import { UserProfile, Bus, Stop, Route, Notification as NotificationType, WithId, Attendance } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -14,10 +15,100 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle, Phone } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, ClipboardCheck, Bell, Milestone, UserCircle, Phone, Check, X } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { MapView } from '@/components/map-view';
+import { Button } from '@/components/ui/button';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
+const DailyCheckinCard = () => {
+    const { user } = useUser();
+    const firestore = useFirestore();
+    const { toast } = useToast();
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const [isUpdating, setIsUpdating] = useState(false);
+
+    const {data: userProfile} = useDoc<UserProfile>(useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]));
+
+    const attendanceRef = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        const checkinId = `checkin-${today}-${user.uid}`;
+        return doc(firestore, 'attendance', checkinId);
+    }, [user, firestore, today]);
+
+    const { data: todaysAttendance, isLoading } = useDoc<Attendance>(attendanceRef);
+
+    const handleSetIntention = async (intention: 'riding' | 'not_riding') => {
+        if (!user || !firestore || !userProfile?.busId || !userProfile?.routeId) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Cannot update status. You are not assigned to a bus or route.' });
+            return;
+        }
+        setIsUpdating(true);
+        try {
+            const checkinId = `checkin-${today}-${user.uid}`;
+            const attendanceDocRef = doc(firestore, 'attendance', checkinId);
+
+            const attendanceData: Partial<Attendance> = {
+                id: checkinId,
+                userId: user.uid,
+                busId: userProfile.busId,
+                routeId: userProfile.routeId,
+                attendanceDate: today,
+                intention: intention,
+                markedAt: Timestamp.now(),
+            };
+            
+            await setDoc(attendanceDocRef, attendanceData, { merge: true });
+
+            toast({ title: 'Status Updated', description: `You have marked that you are ${intention === 'riding' ? 'riding' : 'not riding'} today.` });
+
+        } catch (error) {
+            console.error(error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update your status.' });
+        } finally {
+            setIsUpdating(false);
+        }
+    }
+    
+    if(isLoading) {
+        return (
+            <Card>
+                <CardHeader><CardTitle>Daily Check-in</CardTitle></CardHeader>
+                <CardContent className='flex justify-center items-center h-24'>
+                    <Loader2 className='animate-spin'/>
+                </CardContent>
+            </Card>
+        )
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>Daily Check-in</CardTitle>
+                <CardDescription>Let us know if you're taking the bus today, {format(new Date(), 'PPP')}.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {todaysAttendance?.intention ? (
+                    <div className={cn('p-4 rounded-md text-center font-semibold', todaysAttendance.intention === 'riding' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800')}>
+                        {todaysAttendance.intention === 'riding' ? "You are confirmed for today's ride." : "You have opted out of today's ride."}
+                    </div>
+                ) : null}
+                <div className='flex gap-4'>
+                    <Button className='w-full' variant='secondary' onClick={() => handleSetIntention('riding')} disabled={isUpdating || todaysAttendance?.intention === 'riding'}>
+                        <Check className='mr-2'/> Riding Today
+                    </Button>
+                     <Button className='w-full' variant='outline' onClick={() => handleSetIntention('not_riding')} disabled={isUpdating || todaysAttendance?.intention === 'not_riding'}>
+                        <X className='mr-2'/> Not Riding Today
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+};
+
 
 export default function StudentDashboard() {
   const router = useRouter();
@@ -132,6 +223,7 @@ export default function StudentDashboard() {
               </Card>
             </div>
             <div className="space-y-6">
+              <DailyCheckinCard />
               <Card>
                 <CardHeader>
                   <CardTitle>Route Information</CardTitle>

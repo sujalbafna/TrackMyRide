@@ -13,6 +13,7 @@ import { StatsCards } from './stats-cards';
 import { AttendanceChart } from './attendance-chart';
 import { FeesChart } from './fees-chart';
 import { RecentAlerts } from './recent-alerts';
+import { BusOccupancyChart } from './bus-occupancy-chart';
 
 
 export default function Page() {
@@ -64,7 +65,7 @@ export default function Page() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Analytics Dashboard"
-            description="An overview of the bus transportation system's performance and status."
+            description="An overview of the transportation system's performance and status."
           />
           <div className="space-y-6">
               <StatsCards students={students} buses={buses || []} routes={routes || []} fees={fees || []} />
@@ -73,11 +74,10 @@ export default function Page() {
                   <FeesChart fees={fees || []} />
                   <RecentAlerts alerts={alerts || []} users={users || []} />
               </div>
+              <BusOccupancyChart buses={buses || []} attendance={attendance || []} />
           </div>
         </div>
       </main>
     </SidebarInset>
   );
 }
-
-    
