@@ -65,33 +65,26 @@ export default function Page() {
   const isLoading = usersLoading || isUserLoading || busesLoading;
 
   const handleExport = () => {
-    if (!filteredUsers) return;
+    if (!filteredUsers || !buses) return;
+    
+    const busMap = new Map(buses.map(bus => [bus.id, bus.busNumber]));
 
     const headers = [
-      'ID', 'First Name', 'Last Name', 'Email', 'Role', 'Phone', 'Address', 'Roll Number', 'Department', 'Year', 'Employee Code', 'Designation', 'License Number', 'Experience (Yrs)', 'Assigned Bus ID', 'Assigned Route ID', 'Assigned Stop ID'
+      'First Name', 'Last Name', 'Email', 'Role', 'Bus Allotment'
     ];
     
     const csvContent = [
       headers.join(','),
-      ...filteredUsers.map(user => [
-        `"${user.id || ''}"`,
-        `"${user.firstName || ''}"`,
-        `"${user.lastName || ''}"`,
-        `"${user.email || ''}"`,
-        `"${user.userType || ''}"`,
-        `"${user.phoneNumber || ''}"`,
-        `"${user.address || ''}"`,
-        `"${user.rollNumber || ''}"`,
-        `"${user.department || ''}"`,
-        `"${user.year || ''}"`,
-        `"${user.employeeCode || ''}"`,
-        `"${user.designation || ''}"`,
-        `"${user.licenseNumber || ''}"`,
-        `"${user.yearsOfExperience || ''}"`,
-        `"${user.busId || ''}"`,
-        `"${user.routeId || ''}"`,
-        `"${user.stopId || ''}"`,
-      ].join(','))
+      ...filteredUsers.map(user => {
+        const busAllotment = user.busId ? busMap.get(user.busId) || 'Unassigned' : 'N/A';
+        return [
+            `"${user.firstName || ''}"`,
+            `"${user.lastName || ''}"`,
+            `"${user.email || ''}"`,
+            `"${user.userType || ''}"`,
+            `"${busAllotment}"`,
+        ].join(',');
+      })
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
