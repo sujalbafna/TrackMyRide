@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useMemo } from 'react';
@@ -28,13 +29,6 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Table,
@@ -45,7 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, parseISO } from 'date-fns';
+import { format, subDays, startOfDay } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { useRouter } from 'next/navigation';
 
@@ -143,19 +137,31 @@ export default function ProfilePage() {
     }
   }
   
-  const sortedAttendance = useMemo(() => {
+  const dailyAttendance = useMemo(() => {
     if (!attendance) return [];
-    return [...attendance].sort((a, b) => parseISO(b.attendanceDate).getTime() - parseISO(a.attendanceDate).getTime());
+    
+    const last30Days = Array.from({ length: 30 }, (_, i) => startOfDay(subDays(new Date(), i)));
+    const attendanceMap = new Map(attendance.map(a => [format(a.attendanceDate.toDate(), 'yyyy-MM-dd'), a.status]));
+    
+    return last30Days.map(date => {
+      const dateString = format(date, 'yyyy-MM-dd');
+      const status = attendanceMap.get(dateString) === 'Present' ? 'Present' : 'Absent';
+      return {
+        id: dateString,
+        date,
+        status,
+      };
+    });
   }, [attendance]);
 
 
   const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
-    if (!attendance || attendance.length === 0) return 0;
-    const presentCount = attendance.filter(a => a.status === 'Present').length;
-    return Math.round((presentCount / attendance.length) * 100);
-  }, [attendance]);
+    if (!dailyAttendance || dailyAttendance.length === 0) return 0;
+    const presentCount = dailyAttendance.filter(a => a.status === 'Present').length;
+    return Math.round((presentCount / dailyAttendance.length) * 100);
+  }, [dailyAttendance]);
 
   if(isLoading || !user) {
     return (
@@ -334,7 +340,7 @@ export default function ProfilePage() {
                     <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
                         <div>
                             <CardTitle>Attendance History</CardTitle>
-                            <CardDescription>Your attendance record for past trips.</CardDescription>
+                            <CardDescription>Your attendance record for the last 30 days.</CardDescription>
                         </div>
                         <div className="text-right mt-2 sm:mt-0">
                            <p className="text-2xl font-bold">{attendancePercentage}%</p>
@@ -352,10 +358,10 @@ export default function ProfilePage() {
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {sortedAttendance && sortedAttendance.length > 0 ? (
-                            sortedAttendance.map((record) => (
+                        {dailyAttendance && dailyAttendance.length > 0 ? (
+                            dailyAttendance.map((record) => (
                             <TableRow key={record.id}>
-                                <TableCell>{format(parseISO(record.attendanceDate), 'PPP')}</TableCell>
+                                <TableCell>{format(record.date, 'PPP')}</TableCell>
                                 <TableCell>
                                 <Badge variant={record.status === 'Present' ? 'secondary' : 'outline'}>{record.status}</Badge>
                                 </TableCell>
@@ -381,3 +387,5 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
+
+    
