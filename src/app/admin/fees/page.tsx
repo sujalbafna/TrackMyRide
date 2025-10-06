@@ -57,6 +57,7 @@ export default function FeeManagementPage() {
   }, [isUserLoading, user, router]);
 
   const students = useMemo(() => users?.filter(u => u.userType === 'student') || [], [users]);
+  
   const studentMap = useMemo(() => {
     const map = new Map<string, WithId<UserProfile>>();
     if(users) {
@@ -64,6 +65,14 @@ export default function FeeManagementPage() {
     }
     return map;
   }, [users]);
+  
+  const busMap = useMemo(() => {
+    const map = new Map<string, string>();
+    if (buses) {
+      buses.forEach(b => map.set(b.id, b.busNumber));
+    }
+    return map;
+  }, [buses]);
 
 
   const filteredFees = useMemo(() => {
@@ -72,11 +81,15 @@ export default function FeeManagementPage() {
     let processedFees = fees.map(fee => {
       const student = studentMap.get(fee.studentId);
       const isOverdue = fee.status === 'pending' && fee.dueDate.toDate() < new Date();
+      const busId = student?.busId || '';
+      const busName = busId ? busMap.get(busId) || 'Unassigned' : 'Unassigned';
+      
       return {
         ...fee,
         studentName: student ? `${student.firstName} ${student.lastName}` : 'Unknown Student',
         studentEmail: student?.email || 'N/A',
-        busId: student?.busId || '',
+        busId: busId,
+        busName: busName,
         status: isOverdue ? 'overdue' as const : fee.status,
       }
     });
@@ -105,7 +118,7 @@ export default function FeeManagementPage() {
 
 
     return processedFees;
-  }, [fees, students, studentMap, searchQuery, statusFilter, dueDateFilter, busFilter]);
+  }, [fees, students, studentMap, busMap, searchQuery, statusFilter, dueDateFilter, busFilter]);
 
   const isLoading = usersLoading || feesLoading || isUserLoading || busesLoading;
 
@@ -113,7 +126,7 @@ export default function FeeManagementPage() {
     if (!filteredFees) return;
     
     const headers = [
-      'Student', 'Description', 'Amount', 'Status', 'Due Date', 'Paid At', 'Transaction ID'
+      'Student', 'Bus Name', 'Description', 'Amount', 'Status', 'Due Date', 'Paid At', 'Transaction ID'
     ];
     
     const csvContent = [
@@ -121,6 +134,7 @@ export default function FeeManagementPage() {
       ...filteredFees.map(fee => {
         return [
             `"${fee.studentName}"`,
+            `"${fee.busName}"`,
             `"${fee.description}"`,
             `"${fee.amount}"`,
             `"${fee.status}"`,

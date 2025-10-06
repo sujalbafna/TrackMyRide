@@ -30,6 +30,7 @@ import { useState } from 'react';
 type FeeWithStudent = WithId<Fee> & {
     studentName: string;
     studentEmail: string;
+    busName: string;
 }
 
 const handleDelete = async (firestore: any, id: string, toast: any, onComplete: () => void) => {
@@ -65,6 +66,14 @@ export const columns: ColumnDef<FeeWithStudent>[] = [
   {
     accessorKey: 'studentName',
     header: 'Student',
+  },
+  {
+    accessorKey: 'busName',
+    header: 'Bus Name',
+    cell: ({ row }) => {
+        const busName = row.original.busName;
+        return <Badge variant="outline">{busName}</Badge>;
+    }
   },
   {
     accessorKey: 'description',
