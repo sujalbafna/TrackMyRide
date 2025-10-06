@@ -39,7 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, subDays, startOfDay, getYear, getMonth, parseISO } from 'date-fns';
+import { format, subDays, startOfDay, getYear, getMonth, parseISO, isWithinInterval } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { useRouter } from 'next/navigation';
 import {
@@ -146,19 +146,44 @@ export default function ProfilePage() {
   
   const dailyAttendanceByMonth = useMemo(() => {
     if (!attendance) return {};
-  
-    const last30Days = Array.from({ length: 30 }, (_, i) => startOfDay(subDays(new Date(), i)));
+    
+    // Create a map for quick lookups
     const attendanceMap = new Map(attendance.map(a => [a.attendanceDate, a.status]));
-  
-    const dailyRecords = last30Days.map(date => {
-      const dateString = format(date, 'yyyy-MM-dd');
-      const status = attendanceMap.get(dateString) === 'Present' ? 'Present' : 'Absent';
-      return {
-        id: dateString,
-        date,
-        status,
-      };
+    
+    const dailyRecords: { id: string; date: Date; status: 'Present' | 'Absent'; }[] = [];
+    
+    // Create records for all days where attendance was marked
+    attendance.forEach(att => {
+        dailyRecords.push({
+            id: att.attendanceDate,
+            date: parseISO(att.attendanceDate),
+            status: att.status
+        });
     });
+
+    // To ensure we show 'Absent' for days that were not marked,
+    // we need a range. Let's assume the school year or semester defines this range.
+    // For simplicity here, we'll iterate through all unique months present in the attendance data.
+    const allDatesPresent = new Set(dailyRecords.map(r => r.id));
+
+    attendance.forEach(att => {
+        const recordDate = parseISO(att.attendanceDate);
+        const startOfMonth = new Date(recordDate.getFullYear(), recordDate.getMonth(), 1);
+        const endOfMonth = new Date(recordDate.getFullYear(), recordDate.getMonth() + 1, 0);
+
+        for (let d = startOfMonth; d <= endOfMonth; d.setDate(d.getDate() + 1)) {
+            const dateStr = format(d, 'yyyy-MM-dd');
+            if (!allDatesPresent.has(dateStr)) {
+                 dailyRecords.push({
+                    id: dateStr,
+                    date: new Date(d),
+                    status: 'Absent'
+                });
+                allDatesPresent.add(dateStr);
+            }
+        }
+    });
+
   
     // Group by month
     return dailyRecords.reduce((acc, record) => {
@@ -167,48 +192,41 @@ export default function ProfilePage() {
         acc[monthKey] = [];
       }
       acc[monthKey].push(record);
+      // Sort records within the month by date ascending
+      acc[monthKey].sort((a,b) => a.date.getTime() - b.date.getTime());
       return acc;
     }, {} as Record<string, typeof dailyRecords>);
+
   }, [attendance]);
   
 
   const monthlyAttendance = useMemo(() => {
-    if (!attendance) return [];
-
-    const monthlyData: { [key: string]: { present: number; total: number } } = {};
-
-    attendance.forEach(att => {
-        const date = parseISO(att.attendanceDate);
-        const monthKey = format(date, 'yyyy-MM');
-
-        if (!monthlyData[monthKey]) {
-            monthlyData[monthKey] = { present: 0, total: 0 };
-        }
-        monthlyData[monthKey].total += 1;
-        if (att.status === 'Present') {
-            monthlyData[monthKey].present += 1;
-        }
-    });
-
-    return Object.entries(monthlyData)
-        .map(([monthKey, data]) => ({
-            month: format(parseISO(monthKey + '-01'), 'MMMM yyyy'),
-            percentage: Math.round((data.present / data.total) * 100),
-            present: data.present,
-            total: data.total,
-        }))
-        .sort((a, b) => parseISO(b.month).getTime() - parseISO(a.month).getTime());
-
-  }, [attendance]);
+    if (Object.keys(dailyAttendanceByMonth).length === 0) return [];
+  
+    return Object.entries(dailyAttendanceByMonth)
+      .map(([month, records]) => {
+        const presentCount = records.filter(r => r.status === 'Present').length;
+        const totalDays = records.length;
+        return {
+          month,
+          present: presentCount,
+          total: totalDays,
+          percentage: totalDays > 0 ? Math.round((presentCount / totalDays) * 100) : 0,
+        };
+      })
+      .sort((a, b) => parseISO(a.month).getTime() - parseISO(b.month).getTime()).reverse();
+  }, [dailyAttendanceByMonth]);
 
 
   const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
     if (!attendance || attendance.length === 0) return 0;
-    const presentCount = attendance.filter(a => a.status === 'Present').length;
-    return Math.round((presentCount / attendance.length) * 100);
-  }, [attendance]);
+    const totalDays = Object.values(dailyAttendanceByMonth).reduce((sum, records) => sum + records.length, 0);
+    if (totalDays === 0) return 0;
+    const presentCount = Object.values(dailyAttendanceByMonth).reduce((sum, records) => sum + records.filter(r => r.status === 'Present').length, 0);
+    return Math.round((presentCount / totalDays) * 100);
+  }, [attendance, dailyAttendanceByMonth]);
 
 
   if(isLoading || !user) {
@@ -417,7 +435,7 @@ export default function ProfilePage() {
                         <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
                             <div>
                                 <CardTitle>Daily Attendance History</CardTitle>
-                                <CardDescription>Your attendance record for the last 30 days.</CardDescription>
+                                <CardDescription>Your complete attendance record by month.</CardDescription>
                             </div>
                             <div className="text-right mt-2 sm:mt-0">
                             <p className="text-2xl font-bold">{attendancePercentage}%</p>
@@ -428,8 +446,8 @@ export default function ProfilePage() {
                     </CardHeader>
                     <CardContent>
                         <Accordion type="single" collapsible className="w-full">
-                        {Object.entries(dailyAttendanceByMonth).length > 0 ? (
-                            Object.entries(dailyAttendanceByMonth).map(([month, records]) => (
+                        {Object.keys(dailyAttendanceByMonth).length > 0 ? (
+                            Object.keys(dailyAttendanceByMonth).sort((a,b) => parseISO(b).getTime() - parseISO(a).getTime()).map(month => (
                             <AccordionItem value={month} key={month}>
                                 <AccordionTrigger>{month}</AccordionTrigger>
                                 <AccordionContent>
@@ -441,7 +459,7 @@ export default function ProfilePage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                    {records.map((record) => (
+                                    {dailyAttendanceByMonth[month].map((record) => (
                                         <TableRow key={record.id}>
                                         <TableCell>{format(record.date, 'PPP')}</TableCell>
                                         <TableCell>
