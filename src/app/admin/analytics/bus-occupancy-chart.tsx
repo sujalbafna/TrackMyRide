@@ -2,7 +2,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend } from 'recharts';
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Attendance, Bus, WithId } from '@/lib/types';
@@ -16,11 +16,11 @@ interface BusOccupancyChartProps {
 const chartConfig = {
     occupancy: {
         label: 'Confirmed Riders',
-        color: 'hsl(var(--primary))',
+        color: 'hsl(var(--primary))', // Blue
     },
     available: {
         label: 'Available Seats',
-        color: 'hsl(var(--muted))',
+        color: 'hsl(var(--chart-4))', // Yellow
     }
 };
 
@@ -52,36 +52,38 @@ export function BusOccupancyChart({ buses, attendance }: BusOccupancyChartProps)
       </CardHeader>
       <CardContent>
         {chartData.length > 0 ? (
-            <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-                <BarChart data={chartData} layout="vertical" stackOffset="expand">
-                    <XAxis type="number" hide domain={[0, 1]} />
-                    <YAxis
-                        type="category"
-                        dataKey="busNumber"
-                        tickLine={false}
-                        axisLine={false}
-                        tickMargin={10}
-                        width={80}
-                    />
-                    <ChartTooltip 
-                        cursor={false}
-                        content={
-                            <ChartTooltipContent
-                            formatter={(value, name, props) => {
-                                if (name === 'occupancy') {
-                                    return `${props.payload.occupancy} / ${props.payload.capacity} riders confirmed`;
-                                }
-                                if (name === 'available') {
-                                    return `${props.payload.available} seats available`;
-                                }
-                                return `${value}`;
-                            }}
-                            />
-                        }
-                    />
-                    <Bar dataKey="occupancy" stackId="a" fill="var(--color-occupancy)" radius={[4, 0, 0, 4]} />
-                    <Bar dataKey="available" stackId="a" fill="var(--color-available)" radius={[0, 4, 4, 0]} />
-                </BarChart>
+            <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+                 <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={chartData}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="busNumber"
+                            tickLine={false}
+                            tickMargin={10}
+                            axisLine={false}
+                        />
+                        <YAxis />
+                        <ChartTooltip
+                            cursor={false}
+                            content={
+                                <ChartTooltipContent
+                                    formatter={(value, name, props) => {
+                                        if (name === 'occupancy') {
+                                            return `${value} riders confirmed`;
+                                        }
+                                        if (name === 'available') {
+                                            return `${value} seats available`;
+                                        }
+                                        return `${value}`;
+                                    }}
+                                />
+                            }
+                        />
+                        <Legend />
+                        <Bar dataKey="occupancy" stackId="a" fill="var(--color-occupancy)" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="available" stackId="a" fill="var(--color-available)" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                </ResponsiveContainer>
             </ChartContainer>
         ) : (
              <div className="h-[300px] flex items-center justify-center text-muted-foreground">
