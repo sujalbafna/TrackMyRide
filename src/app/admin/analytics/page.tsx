@@ -13,8 +13,6 @@ import { StatsCards } from './stats-cards';
 import { AttendanceChart } from './attendance-chart';
 import { FeesChart } from './fees-chart';
 import { RecentAlerts } from './recent-alerts';
-import { OptimizerTool } from './optimizer-tool';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 export default function Page() {
@@ -68,25 +66,14 @@ export default function Page() {
             title="Analytics Dashboard"
             description="An overview of the bus transportation system's performance and status."
           />
-          <Tabs defaultValue="overview">
-            <TabsList className='mb-4'>
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="optimizer">Route Optimizer</TabsTrigger>
-            </TabsList>
-            <TabsContent value="overview">
-                <div className="space-y-6">
-                    <StatsCards students={students} buses={buses || []} routes={routes || []} fees={fees || []} />
-                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        <AttendanceChart attendance={attendance || []} />
-                        <FeesChart fees={fees || []} />
-                        <RecentAlerts alerts={alerts || []} users={users || []} />
-                    </div>
-                </div>
-            </TabsContent>
-            <TabsContent value="optimizer">
-              <OptimizerTool />
-            </TabsContent>
-          </Tabs>
+          <div className="space-y-6">
+              <StatsCards students={students} buses={buses || []} routes={routes || []} fees={fees || []} />
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  <AttendanceChart attendance={attendance || []} />
+                  <FeesChart fees={fees || []} />
+                  <RecentAlerts alerts={alerts || []} users={users || []} />
+              </div>
+          </div>
         </div>
       </main>
     </SidebarInset>
