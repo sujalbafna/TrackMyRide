@@ -141,7 +141,7 @@ export default function ProfilePage() {
     if (!attendance) return [];
     
     const last30Days = Array.from({ length: 30 }, (_, i) => startOfDay(subDays(new Date(), i)));
-    const attendanceMap = new Map(attendance.map(a => [format(a.attendanceDate.toDate(), 'yyyy-MM-dd'), a.status]));
+    const attendanceMap = new Map(attendance.map(a => [a.attendanceDate, a.status]));
     
     return last30Days.map(date => {
       const dateString = format(date, 'yyyy-MM-dd');
@@ -387,5 +387,7 @@ export default function ProfilePage() {
     </SidebarInset>
   );
 }
+
+    
 
     
