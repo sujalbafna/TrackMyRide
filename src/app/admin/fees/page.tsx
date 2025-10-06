@@ -10,7 +10,7 @@ import {
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { CalendarIcon, Loader2, Search } from 'lucide-react';
+import { CalendarIcon, Loader2, Search, Download } from 'lucide-react';
 import { UserProfile, Fee, WithId, Bus } from '@/lib/types';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -109,6 +109,39 @@ export default function FeeManagementPage() {
 
   const isLoading = usersLoading || feesLoading || isUserLoading || busesLoading;
 
+  const handleExport = () => {
+    if (!filteredFees) return;
+    
+    const headers = [
+      'Student', 'Description', 'Amount', 'Status', 'Due Date', 'Paid At', 'Transaction ID'
+    ];
+    
+    const csvContent = [
+      headers.join(','),
+      ...filteredFees.map(fee => {
+        return [
+            `"${fee.studentName}"`,
+            `"${fee.description}"`,
+            `"${fee.amount}"`,
+            `"${fee.status}"`,
+            `"${fee.dueDate ? format(fee.dueDate.toDate(), 'PPP') : 'N/A'}"`,
+            `"${fee.paidAt ? format(fee.paidAt.toDate(), 'PPP p') : 'N/A'}"`,
+            `"${fee.transactionId || 'N/A'}"`,
+        ].join(',');
+      })
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'fee_report.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+
   if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -126,7 +159,13 @@ export default function FeeManagementPage() {
               title="Fee Management"
               description="Assign and track student fees and payments."
             />
-            <AssignFeeDialog students={students || []} />
+            <div className="flex gap-2">
+                <Button variant="outline" onClick={handleExport} disabled={!filteredFees || filteredFees.length === 0}>
+                    <Download className="mr-2 h-4 w-4"/>
+                    Export as Excel
+                </Button>
+                <AssignFeeDialog students={students || []} />
+            </div>
           </div>
 
            <Card className="mb-6">
