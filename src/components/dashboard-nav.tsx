@@ -22,6 +22,7 @@ import {
   Siren,
   User,
   Users,
+  UserX,
 } from "lucide-react";
 import {
   Sidebar,
@@ -45,6 +46,7 @@ const navItems = {
   admin: [
     { href: "/admin", icon: Gauge, label: "Dashboard" },
     { href: "/admin/users", icon: Users, label: "Users" },
+    { href: "/admin/accounts", icon: UserX, label: "Accounts" },
     { href: "/admin/buses", icon: Bus, label: "Buses" },
     { href: "/admin/routes", icon: Milestone, label: "Routes" },
     { href: "/admin/drivers", icon: CircleUserRound, label: "Drivers" },

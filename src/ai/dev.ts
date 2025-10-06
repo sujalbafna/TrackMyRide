@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/optimize-bus-routes.ts';
 import '@/ai/flows/create-razorpay-order.ts';
+import '@/ai/flows/delete-user.ts';
