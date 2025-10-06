@@ -37,27 +37,40 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
         try {
             const batch = writeBatch(firestore);
             
-            // 1. Delete all stops associated with this route
+            // 1. Unassign the bus that was assigned to this route
+            if (route.busId) {
+                const busRef = doc(firestore, 'buses', route.busId);
+                batch.update(busRef, { routeId: '' });
+            }
+
+            // 2. Unassign the driver that was assigned to this route
+            if (route.driverId) {
+                const driverRef = doc(firestore, 'users', route.driverId);
+                batch.update(driverRef, { routeId: '' });
+            }
+            
+            // 3. Find and process all stops for this route
             const routeStops = stops.filter(s => s.routeId === route.id);
             for (const stop of routeStops) {
-                // 2. Unassign passengers from this stop
+                // 4. Unassign all passengers from this stop
                 if (stop.passengers) {
                     for (const p of stop.passengers) {
                         const userRef = doc(firestore, 'users', p.passengerId);
                         batch.update(userRef, { stopId: '', busId: '', routeId: '' });
                     }
                 }
+                // 5. Delete the stop
                 batch.delete(doc(firestore, 'stops', stop.id));
             }
             
-            // 3. Delete the route itself
+            // 6. Delete the route itself
             batch.delete(doc(firestore, 'routes', route.id));
 
             await batch.commit();
 
             toast({
                 title: "Route Deleted",
-                description: `"${route.name}" and its stops have been removed.`,
+                description: `"${route.name}" and its related assignments have been removed.`,
             });
         } catch (error) {
             console.error("Error deleting route:", error);
