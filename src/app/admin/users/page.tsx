@@ -1,3 +1,4 @@
+
 'use client';
 import {
   useCollection,
@@ -10,13 +11,14 @@ import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { UserTable } from './user-table';
 import { columns } from './columns';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Search, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { UserProfile, Bus, WithId } from '@/lib/types';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddUserDialog } from './add-user-dialog';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -62,6 +64,46 @@ export default function Page() {
 
   const isLoading = usersLoading || isUserLoading || busesLoading;
 
+  const handleExport = () => {
+    if (!filteredUsers) return;
+
+    const headers = [
+      'ID', 'First Name', 'Last Name', 'Email', 'Role', 'Phone', 'Address', 'Roll Number', 'Department', 'Year', 'Employee Code', 'Designation', 'License Number', 'Experience (Yrs)', 'Assigned Bus ID', 'Assigned Route ID', 'Assigned Stop ID'
+    ];
+    
+    const csvContent = [
+      headers.join(','),
+      ...filteredUsers.map(user => [
+        `"${user.id || ''}"`,
+        `"${user.firstName || ''}"`,
+        `"${user.lastName || ''}"`,
+        `"${user.email || ''}"`,
+        `"${user.userType || ''}"`,
+        `"${user.phoneNumber || ''}"`,
+        `"${user.address || ''}"`,
+        `"${user.rollNumber || ''}"`,
+        `"${user.department || ''}"`,
+        `"${user.year || ''}"`,
+        `"${user.employeeCode || ''}"`,
+        `"${user.designation || ''}"`,
+        `"${user.licenseNumber || ''}"`,
+        `"${user.yearsOfExperience || ''}"`,
+        `"${user.busId || ''}"`,
+        `"${user.routeId || ''}"`,
+        `"${user.stopId || ''}"`,
+      ].join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'users.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -79,7 +121,13 @@ export default function Page() {
               title="User Management"
               description="Add, edit, and manage registered students, faculty, and drivers."
             />
-            <AddUserDialog />
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={handleExport} disabled={!filteredUsers || filteredUsers.length === 0}>
+                <Download className="mr-2 h-4 w-4"/>
+                Export as CSV
+              </Button>
+              <AddUserDialog />
+            </div>
           </div>
           
           <div className="mb-4">
