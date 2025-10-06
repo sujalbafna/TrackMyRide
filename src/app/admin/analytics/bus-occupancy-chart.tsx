@@ -20,6 +20,16 @@ const chartConfig = {
     },
 };
 
+const CustomLabel = (props: any) => {
+  const { x, y, width, value, capacity } = props;
+  return (
+    <text x={x + width / 2} y={y} dy={-4} fill="hsl(var(--foreground))" fontSize={12} textAnchor="middle">
+      {`${value}/${capacity}`}
+    </text>
+  );
+};
+
+
 export function BusOccupancyChart({ buses, attendance }: BusOccupancyChartProps) {
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -56,12 +66,10 @@ export function BusOccupancyChart({ buses, attendance }: BusOccupancyChartProps)
                          <LabelList 
                             dataKey="occupancy"
                             position="top" 
-                            offset={8}
-                            className='fill-foreground'
-                            fontSize={12}
-                            formatter={(value: number, entry: any) => {
-                                const { payload } = entry;
-                                return `${value}/${payload.capacity}`;
+                            content={(props) => {
+                                const { x, y, width, value } = props;
+                                const dataPoint = chartData.find(d => d.occupancy === value);
+                                return <CustomLabel x={x} y={y} width={width} value={value} capacity={dataPoint?.capacity} />
                             }}
                             />
                     </Bar>
