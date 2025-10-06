@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route, WithId, Stop } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId, Stop, Attendance } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -17,6 +17,7 @@ import {
 import { Bus as BusIcon, Users, Milestone, Siren, Loader2 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
+import { BusOccupancyChart } from './analytics/bus-occupancy-chart';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -51,6 +52,11 @@ export default function AdminDashboard() {
   const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
     useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'stops') : null), [firestore, user, isUserLoading])
   );
+  
+  // Fetch attendance data for occupancy chart
+  const { data: attendance, isLoading: attendanceLoading } = useCollection<WithId<Attendance>>(
+    useMemoFirebase(() => (firestore ? query(collection(firestore, 'attendance'), orderBy('attendanceDate', 'desc')) : null), [firestore])
+  );
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -61,7 +67,7 @@ export default function AdminDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading || stopsLoading;
+  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading || stopsLoading || attendanceLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'admin') {
     return (
@@ -76,13 +82,13 @@ export default function AdminDashboard() {
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto space-y-6">
           <DashboardHeader
             title="Admin Dashboard"
             description="Monitor and manage all aspects of the bus transportation system."
           />
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Buses</CardTitle>
@@ -130,6 +136,8 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
           </div>
+          
+          <BusOccupancyChart buses={buses || []} attendance={attendance || []} />
 
           <Card>
             <CardHeader>
