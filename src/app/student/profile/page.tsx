@@ -39,7 +39,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { format, subDays, startOfDay } from 'date-fns';
+import { format, subDays, startOfDay, getYear, getMonth, parseISO } from 'date-fns';
 import { Progress } from '@/components/ui/progress';
 import { useRouter } from 'next/navigation';
 
@@ -154,14 +154,45 @@ export default function ProfilePage() {
     });
   }, [attendance]);
 
+  const monthlyAttendance = useMemo(() => {
+    if (!attendance) return [];
+
+    const monthlyData: { [key: string]: { present: number; total: number } } = {};
+
+    attendance.forEach(att => {
+        const date = parseISO(att.attendanceDate);
+        const monthKey = format(date, 'yyyy-MM');
+
+        if (!monthlyData[monthKey]) {
+            monthlyData[monthKey] = { present: 0, total: 0 };
+        }
+        monthlyData[monthKey].total += 1;
+        if (att.status === 'Present') {
+            monthlyData[monthKey].present += 1;
+        }
+    });
+
+    return Object.entries(monthlyData)
+        .map(([monthKey, data]) => ({
+            month: format(parseISO(monthKey + '-01'), 'MMMM yyyy'),
+            percentage: Math.round((data.present / data.total) * 100),
+            present: data.present,
+            total: data.total,
+        }))
+        .sort((a, b) => parseISO(b.month).getTime() - parseISO(a.month).getTime());
+
+  }, [attendance]);
+
 
   const isLoading = isUserLoading || isProfileLoading || attendanceLoading || busLoading || routeLoading || notificationsLoading;
 
   const attendancePercentage = useMemo(() => {
     if (!dailyAttendance || dailyAttendance.length === 0) return 0;
     const presentCount = dailyAttendance.filter(a => a.status === 'Present').length;
-    return Math.round((presentCount / dailyAttendance.length) * 100);
-  }, [dailyAttendance]);
+    const totalCount = attendance?.length || 0;
+    if (totalCount === 0) return 0;
+    return Math.round((presentCount / totalCount) * 100);
+  }, [dailyAttendance, attendance]);
 
   if(isLoading || !user) {
     return (
@@ -335,52 +366,82 @@ export default function ProfilePage() {
                 </Card>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
-                        <div>
-                            <CardTitle>Attendance History</CardTitle>
-                            <CardDescription>Your attendance record for the last 30 days.</CardDescription>
+            <div className="space-y-8">
+                <Card>
+                    <CardHeader>
+                        <div className='flex flex-col sm:flex-row justify-between sm:items-start'>
+                            <div>
+                                <CardTitle>Daily Attendance History</CardTitle>
+                                <CardDescription>Your attendance record for the last 30 days.</CardDescription>
+                            </div>
+                            <div className="text-right mt-2 sm:mt-0">
+                            <p className="text-2xl font-bold">{attendancePercentage}%</p>
+                            <p className="text-sm text-muted-foreground">Overall</p>
+                            </div>
                         </div>
-                        <div className="text-right mt-2 sm:mt-0">
-                           <p className="text-2xl font-bold">{attendancePercentage}%</p>
-                           <p className="text-sm text-muted-foreground">Overall</p>
-                        </div>
-                    </div>
-                     <Progress value={attendancePercentage} className="w-full mt-2" />
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead>Status</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {dailyAttendance && dailyAttendance.length > 0 ? (
-                            dailyAttendance.map((record) => (
-                            <TableRow key={record.id}>
-                                <TableCell>{format(record.date, 'PPP')}</TableCell>
-                                <TableCell>
-                                <Badge variant={record.status === 'Present' ? 'secondary' : 'outline'}>{record.status}</Badge>
-                                </TableCell>
-                            </TableRow>
-                            ))
-                        ) : (
+                        <Progress value={attendancePercentage} className="w-full mt-2" />
+                    </CardHeader>
+                    <CardContent>
+                        <Table>
+                            <TableHeader>
                             <TableRow>
-                            <TableCell
-                                colSpan={2}
-                                className="h-24 text-center text-muted-foreground"
-                            >
-                                You have no attendance records yet.
-                            </TableCell>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Status</TableHead>
                             </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                            {dailyAttendance && dailyAttendance.length > 0 ? (
+                                dailyAttendance.map((record) => (
+                                <TableRow key={record.id}>
+                                    <TableCell>{format(record.date, 'PPP')}</TableCell>
+                                    <TableCell>
+                                    <Badge variant={record.status === 'Present' ? 'secondary' : 'outline'}>{record.status}</Badge>
+                                    </TableCell>
+                                </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                <TableCell
+                                    colSpan={2}
+                                    className="h-24 text-center text-muted-foreground"
+                                >
+                                    You have no attendance records yet.
+                                </TableCell>
+                                </TableRow>
+                            )}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Monthly Attendance Summary</CardTitle>
+                        <CardDescription>Your attendance summary by month.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        {monthlyAttendance.length > 0 ? (
+                            <ul className="space-y-4">
+                                {monthlyAttendance.map(month => (
+                                    <li key={month.month} className="space-y-2">
+                                        <div className="flex justify-between items-baseline">
+                                            <p className="font-semibold">{month.month}</p>
+                                            <p className="text-sm text-muted-foreground">{month.present} / {month.total} days</p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Progress value={month.percentage} className="w-full" />
+                                            <span className="text-sm font-medium">{month.percentage}%</span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-center text-muted-foreground py-8">
+                                No monthly attendance data available yet.
+                            </p>
                         )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+            </div>
           </div>
         )}
       </main>
@@ -388,6 +449,3 @@ export default function ProfilePage() {
   );
 }
 
-    
-
-    
