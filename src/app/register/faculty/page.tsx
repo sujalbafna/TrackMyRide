@@ -83,7 +83,7 @@ export default function FacultyRegisterPage() {
                 <FormItem>
                   <FormLabel>Faculty ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., F-1234" {...field} />
+                    <Input placeholder="e.g., ADTUXXX" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import Link from "next/link";
@@ -71,6 +72,7 @@ const navItems = {
   ],
   driver: [
     { href: "/driver", icon: Gauge, label: "Dashboard" },
+    { href: "/driver/chat", icon: MessageSquare, label: "Driver Chat" },
     { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
     { href: "/driver/profile", icon: User, label: "Profile" },
     { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
@@ -111,6 +113,7 @@ const UserMenu = () => {
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
                 <Avatar className="size-8">
+                    <AvatarImage src="https://i.postimg.cc/cHWKPMbG/Gemini-Generated-Image-7omyz57omyz57omy-modified.png" />
                     <AvatarFallback>{fallback}</AvatarFallback>
                 </Avatar>
                 <span className="text-sm font-medium capitalize truncate">{displayName}</span>
@@ -140,7 +143,7 @@ const NavItems = () => {
             <SidebarMenuItem key={item.label}>
                 <Link href={item.href} passHref>
                 <SidebarMenuButton
-                    isActive={currentPath === item.href}
+                    isActive={currentPath.startsWith(item.href) && (item.href.length > currentPath.length-1 || item.href.length === currentPath.length) }
                     tooltip={{ children: item.label, side: "right" }}
                 >
                     <item.icon />
@@ -159,7 +162,7 @@ export function DashboardNav() {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2">
-            <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={28} height={28} />
+            <Image src="https://i.postimg.cc/cHWKPMbG/Gemini-Generated-Image-7omyz57omyz57omy-modified.png" alt="Logo" width={28} height={28} />
             <h1 className="text-sm font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">MIT Art, Design & Technology</h1>
         </div>
         <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>

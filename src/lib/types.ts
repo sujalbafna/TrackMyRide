@@ -131,6 +131,20 @@ export type Fee = {
     transactionId?: string;
 }
 
+export type Chat = {
+  id: string;
+  participantIds: string[];
+  lastMessage?: ChatMessage;
+}
+
+export type ChatMessage = {
+  id: string;
+  chatId: string;
+  senderId: string;
+  text: string;
+  timestamp: any; // Firestore Timestamp
+}
+
 export type WithId<T> = T & { id: string };
 
     

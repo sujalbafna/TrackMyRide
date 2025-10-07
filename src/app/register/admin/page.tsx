@@ -69,16 +69,16 @@ export default function AdminRegisterPage() {
               email: '',
               password: '',
               employeeCode: '',
-              designation: 'Administrator',
+              designation: '',
             }}
           >
             <FormField
               name="employeeCode"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Employee Code</FormLabel>
+                  <FormLabel>Admin ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., A-1001" {...field} />
+                    <Input placeholder="XXXXXXXX" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

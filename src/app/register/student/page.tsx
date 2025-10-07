@@ -80,9 +80,9 @@ export default function StudentRegisterPage() {
               name="rollNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Roll Number / Student ID</FormLabel>
+                  <FormLabel>College Enrollment ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., 21CS123" {...field} />
+                    <Input placeholder="e.g., MITU22BTCS1234XX" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

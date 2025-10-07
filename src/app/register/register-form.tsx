@@ -110,7 +110,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>First Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="John" {...field} />
+                      <Input placeholder="Sujal" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -123,7 +123,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>Last Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Doe" {...field} />
+                      <Input placeholder="Bafna" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -138,7 +138,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="john.doe@example.com" type="email" {...field} />
+                    <Input placeholder="abc@gmail.com" type="email" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

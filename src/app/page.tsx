@@ -31,6 +31,7 @@ export default function Home() {
         <p className="text-muted-foreground mt-2 text-lg">
           Your smart school bus transportation solution.
         </p>
+        <h1  className="text-2xl font-bold text-center mb-4">Developed And Hosted By Sujal Bafna</h1>
       </div>
 
       <div className="relative z-10 w-full max-w-4xl">
@@ -51,6 +52,7 @@ export default function Home() {
           ))}
         </div>
       </div>
+      
     </main>
   );
 }
