@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route, WithId, Stop } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId, Stop, Attendance } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -23,6 +23,7 @@ import {
   Map,
   Power,
   PowerOff,
+  Users,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import Link from 'next/link';
@@ -30,12 +31,14 @@ import { MapView } from '@/components/map-view';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 export default function DriverDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const locationWatchId = useRef<number | null>(null);
@@ -57,6 +60,15 @@ export default function DriverDashboard() {
     [userProfile, firestore]
   );
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
+
+  const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
+    useMemoFirebase(() => (bus?.id && firestore ? query(
+        collection(firestore, 'attendance'), 
+        where('busId', '==', bus.id),
+        where('attendanceDate', '==', todayStr),
+        where('intention', '==', 'riding')
+    ) : null), [bus, firestore, todayStr])
+  );
 
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
     useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
@@ -144,7 +156,7 @@ export default function DriverDashboard() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading || ridersLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'driver') {
     return (
@@ -195,6 +207,16 @@ export default function DriverDashboard() {
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
+                </Card>
+                 <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Confirmed Passengers</CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{todaysRiders?.length || 0}</div>
+                    <p className="text-xs text-muted-foreground">passengers riding today</p>
+                  </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
@@ -254,3 +276,5 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
