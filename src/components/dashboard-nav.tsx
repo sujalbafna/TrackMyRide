@@ -113,7 +113,6 @@ const UserMenu = () => {
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
                 <Avatar className="size-8">
-                    <AvatarImage src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" />
                     <AvatarFallback>{fallback}</AvatarFallback>
                 </Avatar>
                 <span className="text-sm font-medium capitalize truncate">{displayName}</span>
