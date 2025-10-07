@@ -1,5 +1,6 @@
 import { DashboardNav } from '@/components/dashboard-nav';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { ChatNotificationListener } from './chat/chat-notification-listener';
 
 export default function DriverLayout({
   children,
@@ -9,6 +10,7 @@ export default function DriverLayout({
   return (
     <SidebarProvider>
       <DashboardNav />
+      <ChatNotificationListener />
       {children}
     </SidebarProvider>
   );
