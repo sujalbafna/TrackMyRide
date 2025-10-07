@@ -114,7 +114,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input placeholder="m@example.com" {...field} type="email" />
+                  <Input placeholder="abc@gmail.com" {...field} type="email" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
