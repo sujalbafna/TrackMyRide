@@ -112,6 +112,7 @@ export default function FacultyDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
       useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
@@ -125,8 +126,13 @@ export default function FacultyDashboard() {
       useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore])
   );
   
-  const { data: passengers, isLoading: passengersLoading } = useCollection<UserProfile>(
-      useMemoFirebase(() => (bus?.id && firestore ? query(collection(firestore, 'users'), where('busId', '==', bus.id)) : null), [bus, firestore])
+  const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
+    useMemoFirebase(() => (bus?.id && firestore ? query(
+        collection(firestore, 'attendance'), 
+        where('busId', '==', bus.id),
+        where('attendanceDate', '==', todayStr),
+        where('intention', '==', 'riding')
+    ) : null), [bus, firestore, todayStr])
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
@@ -147,7 +153,7 @@ export default function FacultyDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || passengersLoading || routeStopsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || ridersLoading || routeStopsLoading;
 
   if (isLoading || !userProfile || userProfile.userType !== 'faculty') {
     return (
@@ -194,12 +200,12 @@ export default function FacultyDashboard() {
                 </Card>
                  <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Passengers</CardTitle>
+                    <CardTitle className="text-sm font-medium">Confirmed Passengers</CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{passengers?.length || 0}</div>
-                    <p className="text-xs text-muted-foreground">on your assigned bus</p>
+                    <div className="text-2xl font-bold">{todaysRiders?.length || 0}</div>
+                    <p className="text-xs text-muted-foreground">riding on your bus today</p>
                   </CardContent>
                 </Card>
                  <Card>
