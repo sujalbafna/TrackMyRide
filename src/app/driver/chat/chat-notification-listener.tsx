@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useCollection, useFirestore, useUser } from '@/firebase';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection, onSnapshot, query, where, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Chat, ChatMessage, UserProfile, WithId } from '@/lib/types';
+import { Chat, ChatMessage } from '@/lib/types';
 import { usePathname } from 'next/navigation';
 
 export function ChatNotificationListener() {
@@ -14,10 +15,12 @@ export function ChatNotificationListener() {
   const pathname = usePathname();
   const initialLoadTime = useRef(new Date());
 
-  // Get all chats the current user is a part of.
-  const { data: userChats } = useCollection<Chat>(
-    query(collection(firestore, 'chats'), where('participantIds', 'array-contains', user?.uid))
+  // Get all chats the current user is a part of, but only if user.uid is available.
+  const userChatsQuery = useMemoFirebase(
+    () => (user?.uid && firestore ? query(collection(firestore, 'chats'), where('participantIds', 'array-contains', user.uid)) : null),
+    [user?.uid, firestore]
   );
+  const { data: userChats } = useCollection<Chat>(userChatsQuery);
 
   useEffect(() => {
     if (!userChats || !firestore || !user) {
