@@ -113,7 +113,7 @@ const UserMenu = () => {
         <div className="flex w-full items-center justify-between group-data-[collapsible=icon]:hidden">
             <div className="flex items-center gap-2">
                 <Avatar className="size-8">
-                    <AvatarImage src="https://i.postimg.cc/cHWKPMbG/Gemini-Generated-Image-7omyz57omyz57omy-modified.png" />
+                    <AvatarImage src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" />
                     <AvatarFallback>{fallback}</AvatarFallback>
                 </Avatar>
                 <span className="text-sm font-medium capitalize truncate">{displayName}</span>
@@ -162,7 +162,7 @@ export function DashboardNav() {
     <Sidebar>
       <SidebarHeader>
         <div className="flex items-center gap-2">
-            <Image src="https://i.postimg.cc/cHWKPMbG/Gemini-Generated-Image-7omyz57omyz57omy-modified.png" alt="Logo" width={28} height={28} />
+            <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={28} height={28} />
             <h1 className="text-sm font-semibold font-headline text-foreground group-data-[collapsible=icon]:hidden">MIT Art, Design & Technology</h1>
         </div>
         <SidebarTrigger className="group-data-[collapsible=icon]:hidden"/>
