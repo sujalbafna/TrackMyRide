@@ -14,7 +14,7 @@ import { SidebarInset } from '@/components/ui/sidebar';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Chat, ChatMessage, UserProfile, WithId } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { format }s from 'date-fns';
+import { format } from 'date-fns';
 
 export default function ChatPage() {
   const router = useRouter();
