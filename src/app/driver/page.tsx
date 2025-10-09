@@ -53,7 +53,7 @@ export default function DriverDashboard() {
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
     [userProfile?.routeId, firestore]
   );
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
+  const { data: route, isLoading: routeLoading } = useDoc<WithId<Route>>(routeRef);
 
   const busRef = useMemoFirebase(
     () => (route?.busId ? doc(firestore, 'buses', route.busId) : null),
@@ -174,7 +174,7 @@ export default function DriverDashboard() {
             title={`Welcome, ${userProfile.firstName}`}
             description="Your route and passenger information for today."
           />
-           <h2 className="text-xl font-semibold mb-2">स्वागत है, ${userProfile.firstName}</h2>
+           <h2 className="text-xl font-semibold mb-2">स्वागत है , {userProfile.firstName}</h2>
           <p className="text-muted-foreground mb-6">आज के लिए आपके मार्ग और यात्री की जानकारी।</p>
 
 
@@ -235,23 +235,6 @@ export default function DriverDashboard() {
                       </Badge>
                     </CardContent>
                 </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Route Status / मार्ग की स्थिति</CardTitle>
-                  <CardDescription>Update your current status. / अपनी वर्तमान स्थिति अपडेट करें।</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-2">
-                  <Link href="/driver/status" passHref>
-                    <Button variant="outline" className='w-full'>
-                      <PlayCircle className="mr-2" /> 
-                      <div className='flex flex-col'>
-                        <span>Update Status</span>
-                        <span className='text-sm font-normal'>स्थिति अपडेट करें</span>
-                      </div>
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
               <Card>
                 <CardHeader>
                   <CardTitle>Safety / सुरक्षा</CardTitle>
