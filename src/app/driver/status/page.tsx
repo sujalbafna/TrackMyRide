@@ -48,7 +48,7 @@ export default function Page() {
   );
   const { data: route, isLoading: routeLoading } = useDoc<WithId<Route>>(routeRef);
 
-  // 3. Fetch the stops for this route
+  // 3. Fetch the stops for this route, ordered by their stopOrder.
   const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
       useMemoFirebase(() => (
           route?.id ? query(collection(firestore, 'stops'), where('routeId', '==', route.id), orderBy('stopOrder')) : null
