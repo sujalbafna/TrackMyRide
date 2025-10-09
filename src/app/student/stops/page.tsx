@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -54,7 +55,7 @@ export default function Page() {
   const { data: userProfile, isLoading: isProfileLoading } =
     useDoc<UserProfile>(userProfileRef);
 
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore]));
+  const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile?.routeId, firestore]));
 
   const { data: stops, isLoading: stopsLoading } = useCollection<Stop>(
     useMemoFirebase(
@@ -65,7 +66,7 @@ export default function Page() {
               where('routeId', '==', userProfile.routeId)
             )
           : null,
-      [userProfile, firestore, isUserLoading]
+      [userProfile?.routeId, firestore, isUserLoading]
     )
   );
 
@@ -177,3 +178,5 @@ export default function Page() {
     </SidebarInset>
   );
 }
+
+    

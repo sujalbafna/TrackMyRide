@@ -51,13 +51,13 @@ export default function DriverDashboard() {
 
   const routeRef = useMemoFirebase(
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
-    [userProfile, firestore]
+    [userProfile?.routeId, firestore]
   );
   const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
   const busRef = useMemoFirebase(
     () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
-    [userProfile, firestore]
+    [userProfile?.busId, firestore]
   );
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
 
@@ -67,11 +67,11 @@ export default function DriverDashboard() {
         where('busId', '==', bus.id),
         where('attendanceDate', '==', todayStr),
         where('intention', '==', 'riding')
-    ) : null), [bus, firestore, todayStr])
+    ) : null), [bus?.id, firestore, todayStr])
   );
 
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
-    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
+    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
   useEffect(() => {
@@ -203,7 +203,7 @@ export default function DriverDashboard() {
                         <BusIcon className="w-8 h-8 text-primary" />
                         <div>
                             <p className='font-bold text-xl'>{bus?.busNumber || 'Not Assigned'}</p>
-                            <p className="text-lg font-semibold">{bus?.busNumber ? '' : 'सौंपा नहीं गया'}</p>
+                            <p className="text-lg font-semibold">{bus?.busNumber ? '' : 'सौंपा نہیں गया'}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
@@ -276,3 +276,5 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
