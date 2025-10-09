@@ -124,35 +124,35 @@ export default function StudentDashboard() {
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(
     useMemoFirebase(
       () => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null),
-      [userProfile?.busId, firestore]
+      [userProfile, firestore]
     )
   );
 
   const { data: userStop, isLoading: userStopLoading } = useDoc<Stop>(
     useMemoFirebase(
       () => (userProfile?.stopId && firestore ? doc(firestore, 'stops', userProfile.stopId) : null),
-      [userProfile?.stopId, firestore]
+      [userProfile, firestore]
     )
   );
   
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
     useMemoFirebase(
       () => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null),
-      [userProfile?.routeId, firestore]
+      [userProfile, firestore]
     )
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
     useMemoFirebase(
       () => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null),
-      [route?.driverId, firestore]
+      [route, firestore]
     )
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
     useMemoFirebase(
       () => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null),
-      [route?.id, firestore]
+      [route, firestore]
     )
   );
 
