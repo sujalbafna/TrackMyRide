@@ -39,6 +39,62 @@ const handleDelete = async (firestore: any, id: string, toast: any) => {
   }
 };
 
+const userActionsCell = ({ row }: { row: any }) => {
+    const user = row.original;
+    const firestore = useFirestore();
+    const { toast } = useToast();
+
+    return (
+    <div className="text-right">
+        <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="h-8 w-8 p-0">
+            <span className="sr-only">Open menu</span>
+            <MoreHorizontal className="h-4 w-4" />
+            </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+            <UpdateUserDialog user={user} />
+            <DropdownMenuItem
+            onClick={() => handleDelete(firestore, user.id, toast)}
+            className="text-destructive"
+            >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete
+            </DropdownMenuItem>
+        </DropdownMenuContent>
+        </DropdownMenu>
+    </div>
+    );
+};
+
+export const adminColumns: ColumnDef<UserProfile>[] = [
+    {
+        accessorKey: 'firstName',
+        header: 'First Name',
+    },
+    {
+        accessorKey: 'lastName',
+        header: 'Last Name',
+    },
+    {
+        accessorKey: 'email',
+        header: 'Email',
+    },
+    {
+        accessorKey: 'userType',
+        header: 'Role',
+        cell: ({ row }) => {
+        const user = row.original;
+        return <span className="capitalize">{user.userType}</span>;
+        }
+    },
+    {
+        id: 'actions',
+        cell: userActionsCell,
+    },
+];
+
 export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
   {
     accessorKey: 'firstName',
@@ -68,6 +124,7 @@ export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
         if (user.userType === 'admin') return 'N/A';
 
         let assignedBus: WithId<Bus> | undefined;
+        // Correctly find the bus assigned to a driver via the bus's driverId field
         if (user.userType === 'driver') {
           assignedBus = buses.find(bus => bus.driverId === user.id);
         } else {
@@ -82,33 +139,6 @@ export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
   },
   {
     id: 'actions',
-    cell: ({ row }) => {
-      const user = row.original;
-      const firestore = useFirestore();
-      const { toast } = useToast();
-
-      return (
-        <div className="text-right">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <UpdateUserDialog user={user} />
-              <DropdownMenuItem
-                onClick={() => handleDelete(firestore, user.id, toast)}
-                className="text-destructive"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      );
-    },
+    cell: userActionsCell,
   },
 ];

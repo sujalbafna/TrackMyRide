@@ -10,7 +10,7 @@ import { collection } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { UserTable } from './user-table';
-import { columns } from './columns';
+import { columns, adminColumns } from './columns';
 import { Loader2, Search, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -152,7 +152,7 @@ export default function Page() {
               <UserTable columns={columns(buses || [])} data={drivers} emptyMessage="No drivers match your search." />
             </TabsContent>
             <TabsContent value="admins">
-              <UserTable columns={columns(buses || [])} data={admins} emptyMessage="No admins match your search." />
+              <UserTable columns={adminColumns} data={admins} emptyMessage="No admins match your search." />
             </TabsContent>
           </Tabs>
         </div>
