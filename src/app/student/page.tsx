@@ -124,32 +124,32 @@ export default function StudentDashboard() {
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(
     useMemoFirebase(
       () => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null),
-      [userProfile, firestore]
+      [userProfile?.busId, firestore]
     )
   );
 
   const { data: userStop, isLoading: userStopLoading } = useDoc<Stop>(
     useMemoFirebase(
       () => (userProfile?.stopId && firestore ? doc(firestore, 'stops', userProfile.stopId) : null),
-      [userProfile, firestore]
+      [userProfile?.stopId, firestore]
     )
   );
   
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
     useMemoFirebase(
       () => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null),
-      [userProfile, firestore]
+      [userProfile?.routeId, firestore]
     )
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
-    useMemoFirebase(() => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null), [route, firestore])
+    useMemoFirebase(() => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null), [route?.driverId, firestore])
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
     useMemoFirebase(
       () => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null),
-      [route, firestore]
+      [route?.id, firestore]
     )
   );
 
@@ -281,3 +281,5 @@ export default function StudentDashboard() {
     </SidebarInset>
   );
 }
+
+    
