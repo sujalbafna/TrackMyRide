@@ -104,19 +104,20 @@ export default function ChatPage() {
 
                     return (
                         <div key={message.id} className={cn("flex items-end gap-3", isSender && "justify-end")}>
-                            {!isSender && (
-                                <Avatar className="h-8 w-8">
-                                    <AvatarImage src={userAvatar?.imageUrl} alt={senderProfile?.firstName} />
-                                    <AvatarFallback>{senderProfile?.firstName?.[0]}</AvatarFallback>
-                                </Avatar>
-                            )}
-                            <div className={cn("max-w-md p-3 rounded-lg", isSender ? "bg-primary text-primary-foreground" : "bg-background border")}>
-                                <p>{message.text}</p>
-                                {message.timestamp && (
-                                    <p className={cn("text-xs mt-1", isSender ? "text-primary-foreground/70" : "text-muted-foreground")}>
-                                        {format(message.timestamp.toDate(), 'p')}
-                                    </p>
+                            <div className={cn("flex flex-col gap-1", isSender ? "items-end" : "items-start")}>
+                                {!isSender && (
+                                    <span className="text-xs text-muted-foreground px-1">
+                                        {senderProfile?.firstName}
+                                    </span>
                                 )}
+                                <div className={cn("max-w-md p-3 rounded-lg", isSender ? "bg-primary text-primary-foreground" : "bg-background border")}>
+                                    <p>{message.text}</p>
+                                    {message.timestamp && (
+                                        <p className={cn("text-xs mt-1", isSender ? "text-primary-foreground/70" : "text-muted-foreground")}>
+                                            {format(message.timestamp.toDate(), 'p')}
+                                        </p>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     )
