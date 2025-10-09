@@ -4,7 +4,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { UserProfile, SOSAlert, WithId } from "@/lib/types";
 import { formatDistanceToNow } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Siren } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -15,7 +14,6 @@ interface RecentAlertsProps {
 }
 
 export function RecentAlerts({ alerts, users }: RecentAlertsProps) {
-    const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
     
     return (
         <Card>
@@ -30,8 +28,7 @@ export function RecentAlerts({ alerts, users }: RecentAlertsProps) {
                         return (
                             <div key={alert.id} className="flex items-center gap-4">
                                 <Avatar>
-                                    <AvatarImage src={userAvatar?.imageUrl} alt={userProfile?.firstName} data-ai-hint={userAvatar?.imageHint} />
-                                    <AvatarFallback>{userProfile?.firstName?.[0]}</AvatarFallback>
+                                    <AvatarFallback>{userProfile?.firstName?.[0]}{userProfile?.lastName?.[0]}</AvatarFallback>
                                 </Avatar>
                                 <div className="flex-grow">
                                     <p className="font-semibold">{userProfile?.firstName} {userProfile?.lastName}</p>
