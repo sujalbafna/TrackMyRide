@@ -56,8 +56,8 @@ export default function DriverDashboard() {
   const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
   const busRef = useMemoFirebase(
-    () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
-    [userProfile?.busId, firestore]
+    () => (route?.busId ? doc(firestore, 'buses', route.busId) : null),
+    [route?.busId, firestore]
   );
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
 
