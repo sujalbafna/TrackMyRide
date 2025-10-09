@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, doc, orderBy } from 'firebase/firestore';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { UserProfile, Route, WithId, Stop } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -48,10 +48,10 @@ export default function Page() {
   );
   const { data: route, isLoading: routeLoading } = useDoc<WithId<Route>>(routeRef);
 
-  // 3. Fetch the stops for this route, ordered by their stopOrder.
-  const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
+  // 3. Fetch the stops for this route.
+  const { data: unsortedStops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
       useMemoFirebase(() => (
-          route?.id ? query(collection(firestore, 'stops'), where('routeId', '==', route.id), orderBy('stopOrder')) : null
+          route?.id ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null
       ), [route?.id, firestore])
   );
   
@@ -64,6 +64,11 @@ export default function Page() {
     if (!allUsers) return new Map();
     return new Map(allUsers.map(u => [u.id, u]));
   }, [allUsers]);
+
+  const stops = useMemo(() => {
+    if (!unsortedStops) return [];
+    return [...unsortedStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+  }, [unsortedStops]);
 
 
   useEffect(() => {
