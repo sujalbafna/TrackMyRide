@@ -3,9 +3,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { doc, updateDoc } from 'firebase/firestore';
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Route } from '@/lib/types';
+import { collection, query, where, doc, orderBy } from 'firebase/firestore';
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { UserProfile, Route, WithId, Stop } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -14,29 +14,25 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import {
-  PlayCircle,
-  PauseCircle,
-  CheckCircle,
-  XCircle,
   Loader2,
   AlertTriangle,
-  Bus,
-  RotateCcw,
+  User as UserIcon,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { useToast } from '@/hooks/use-toast';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
 
 
 export default function Page() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
-  const { toast } = useToast();
-  const [isUpdating, setIsUpdating] = useState(false);
 
   // 1. Fetch the driver's profile first.
   const userProfileRef = useMemoFirebase(
@@ -48,9 +44,27 @@ export default function Page() {
   // 2. Fetch the assigned route, but only if userProfile.routeId exists.
   const routeRef = useMemoFirebase(
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
-    [userProfile]
+    [userProfile?.routeId, firestore]
   );
-  const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
+  const { data: route, isLoading: routeLoading } = useDoc<WithId<Route>>(routeRef);
+
+  // 3. Fetch the stops for this route
+  const { data: stops, isLoading: stopsLoading } = useCollection<WithId<Stop>>(
+      useMemoFirebase(() => (
+          route?.id ? query(collection(firestore, 'stops'), where('routeId', '==', route.id), orderBy('stopOrder')) : null
+      ), [route?.id, firestore])
+  );
+  
+  // 4. Fetch all users to map passenger IDs to names
+  const { data: allUsers, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
+      useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+  );
+
+  const userMap = useMemo(() => {
+    if (!allUsers) return new Map();
+    return new Map(allUsers.map(u => [u.id, u]));
+  }, [allUsers]);
+
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -58,56 +72,9 @@ export default function Page() {
     }
   }, [isUserLoading, user, router]);
 
-  const handleUpdateStatus = async (status: 'In Progress' | 'Completed' | 'Cancelled') => {
-    if (!route || !firestore) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Route not found.' });
-      return;
-    }
-    
-    setIsUpdating(true);
-    try {
-      const routeDocRef = doc(firestore, 'routes', route.id);
-      await updateDoc(routeDocRef, { status: status });
-      
-      toast({
-        title: 'Status Updated',
-        description: `Route has been marked as ${status}.`,
-      });
-    } catch (error) {
-      console.error('Error updating route status:', error);
-      toast({ variant: 'destructive', title: 'Update Failed', description: 'Could not update route status.' });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
-  
-  const handleResetStatus = async () => {
-    if (!route || !firestore) return;
-    setIsUpdating(true);
-    try {
-      const routeDocRef = doc(firestore, 'routes', route.id);
-      await updateDoc(routeDocRef, { status: 'Not Started' });
-      toast({ title: 'Status Reset', description: 'Route has been reset to "Not Started".' });
-    } catch (error) {
-      console.error('Error resetting status:', error);
-      toast({ variant: 'destructive', title: 'Update Failed' });
-    } finally {
-      setIsUpdating(false);
-    }
-  };
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || stopsLoading || usersLoading;
 
-  const currentStatus = route?.status || 'Not Started';
-
-  const getStatusBadgeVariant = () => {
-      switch(currentStatus) {
-          case 'In Progress': return 'default';
-          case 'Completed': return 'secondary';
-          case 'Cancelled': return 'destructive';
-          default: return 'outline';
-      }
-  }
 
   if (isLoading || !user) {
     return (
@@ -120,10 +87,10 @@ export default function Page() {
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <DashboardHeader
-            title="Route Status / मार्ग की स्थिति"
-            description="Update your route status to keep everyone informed. / सभी को सूचित रखने के लिए अपने मार्ग की स्थिति अपडेट करें।"
+            title="Passenger & Stop List / यात्री और स्टॉप सूची"
+            description="View all stops and assigned passengers for your route. / अपने मार्ग के लिए सभी स्टॉप और निर्धारित यात्रियों को देखें।"
           />
           {!route ? (
             <Card className="text-center">
@@ -138,62 +105,53 @@ export default function Page() {
             <Card>
                 <CardHeader>
                     <div className='flex justify-between items-center'>
-                        <CardTitle className='flex items-center gap-2'><Bus/>{route.name}</CardTitle>
-                        <Badge variant={getStatusBadgeVariant()} className='text-base'>{currentStatus}</Badge>
+                        <CardTitle className='flex items-center gap-2'>{route.name}</CardTitle>
                     </div>
                     <CardDescription>{route.description || 'No description for this route.'}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <p className='text-sm text-muted-foreground'>Select an action below to update the status of your route.</p>
-
-                    <div className={cn("grid gap-4", currentStatus === 'Not Started' ? 'grid-cols-2' : 'grid-cols-1')}>
-                        {currentStatus === 'Not Started' && (
-                            <Button 
-                                size="lg" 
-                                onClick={() => handleUpdateStatus('In Progress')} 
-                                disabled={isUpdating}
-                                className="h-20 text-lg"
-                            >
-                                {isUpdating ? <Loader2 className='animate-spin' /> : <><PlayCircle className='mr-2'/> Start Route</>}
-                            </Button>
-                        )}
-
-                        {currentStatus === 'In Progress' && (
-                            <Button 
-                                size="lg"
-                                className="bg-green-600 hover:bg-green-700 h-20 text-lg"
-                                onClick={() => handleUpdateStatus('Completed')} 
-                                disabled={isUpdating}
-                            >
-                                {isUpdating ? <Loader2 className='animate-spin' /> : <><CheckCircle className='mr-2'/> Mark as Completed</>}
-                            </Button>
-                        )}
-                        
-                        {(currentStatus === 'Completed' || currentStatus === 'Cancelled') && (
-                            <Button 
-                                size="lg"
-                                variant="outline"
-                                onClick={handleResetStatus}
-                                disabled={isUpdating}
-                                className="h-20 text-lg"
-                            >
-                                {isUpdating ? <Loader2 className='animate-spin' /> : <><RotateCcw className='mr-2' /> Reset Status</>}
-                            </Button>
-                        )}
-
-                        {(currentStatus === 'Not Started' || currentStatus === 'In Progress') && (
-                             <Button 
-                                size="lg"
-                                variant="destructive"
-                                onClick={() => handleUpdateStatus('Cancelled')} 
-                                disabled={isUpdating}
-                                className="h-20 text-lg"
-                            >
-                                {isUpdating ? <Loader2 className='animate-spin' /> : <><XCircle className='mr-2'/> Cancel Route</>}
-                            </Button>
-                        )}
-
-                    </div>
+                    {stops && stops.length > 0 ? (
+                         <Accordion type="multiple" className="w-full">
+                            {stops.map((stop, index) => (
+                                <AccordionItem key={stop.id} value={stop.id}>
+                                    <AccordionTrigger className="hover:bg-muted/50 px-4">
+                                        <div className="flex justify-between w-full pr-4 items-center">
+                                            <h3 className="font-semibold text-lg text-left">
+                                                <span className="text-primary mr-2">{index + 1}.</span>
+                                                {stop.name}
+                                            </h3>
+                                            <Badge variant="secondary">{stop.passengers?.length || 0} Passengers</Badge>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="p-4 bg-muted/20">
+                                       {stop.passengers && stop.passengers.length > 0 ? (
+                                           <ul className='space-y-3'>
+                                               {stop.passengers.map(p => {
+                                                   const passengerProfile = userMap.get(p.passengerId);
+                                                   return (
+                                                       <li key={p.passengerId} className='flex items-center gap-3 p-2 border-b'>
+                                                            <UserIcon className='h-5 w-5 text-muted-foreground'/>
+                                                            <div className='flex-grow'>
+                                                                <p className='font-medium'>{passengerProfile?.firstName} {passengerProfile?.lastName}</p>
+                                                                <p className='text-xs text-muted-foreground capitalize'>{passengerProfile?.userType}</p>
+                                                            </div>
+                                                            <Badge variant={p.type === 'pickup' ? 'default' : 'outline'} className='capitalize'>{p.type}</Badge>
+                                                       </li>
+                                                   )
+                                               })}
+                                           </ul>
+                                       ) : (
+                                           <p className='text-center text-muted-foreground p-4'>No passengers assigned to this stop.</p>
+                                       )}
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                         </Accordion>
+                    ) : (
+                        <div className="text-center text-muted-foreground py-16">
+                            No stops have been assigned to this route yet.
+                        </div>
+                    )}
                 </CardContent>
             </Card>
           )}
