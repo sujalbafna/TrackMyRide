@@ -62,12 +62,12 @@ export default function DriverDashboard() {
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
 
   const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
-    useMemoFirebase(() => (bus?.id && firestore ? query(
+    useMemoFirebase(() => (route?.id && firestore ? query(
         collection(firestore, 'attendance'), 
-        where('busId', '==', bus.id),
+        where('routeId', '==', route.id),
         where('attendanceDate', '==', todayStr),
         where('intention', '==', 'riding')
-    ) : null), [bus?.id, firestore, todayStr])
+    ) : null), [route?.id, firestore, todayStr])
   );
 
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
@@ -203,7 +203,6 @@ export default function DriverDashboard() {
                         <BusIcon className="w-8 h-8 text-primary" />
                         <div>
                             <p className='font-bold text-xl'>{bus?.busNumber || 'Not Assigned'}</p>
-                            <p className="text-lg font-semibold">{bus?.busNumber ? '' : 'सौंपा नहीं गया'}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
@@ -276,7 +275,3 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
-
-    
-
-    
