@@ -15,14 +15,11 @@ import { UserProfile, WithId } from '@/lib/types';
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function Page() {
   const firestore = useFirestore();
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const userAvatar = PlaceHolderImages.find((img) => img.id === 'user-avatar');
 
 
   const { data: users, isLoading: usersLoading } = useCollection<UserProfile>(
@@ -96,10 +93,6 @@ export default function Page() {
                             className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted cursor-pointer"
                             onClick={() => handleSelectDriver(driver)}
                         >
-                            <Avatar>
-                                <AvatarImage src={userAvatar?.imageUrl} alt={driver.firstName} data-ai-hint={userAvatar?.imageHint} />
-                                <AvatarFallback>{driver.firstName?.[0]}{driver.lastName?.[0]}</AvatarFallback>
-                            </Avatar>
                             <div>
                                 <p className="font-semibold">{driver.firstName} {driver.lastName}</p>
                                 <p className="text-sm text-muted-foreground">Driver ID: {driver.employeeCode || 'N/A'}</p>
