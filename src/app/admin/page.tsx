@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { UserProfile, Bus, Route, WithId, Stop, Attendance } from '@/lib/types';
+import { UserProfile, Bus, Route, WithId, Stop, Attendance, SOSAlert } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
 import {
   Card,
@@ -58,6 +58,12 @@ export default function AdminDashboard() {
     useMemoFirebase(() => (firestore ? query(collection(firestore, 'attendance'), orderBy('attendanceDate', 'desc')) : null), [firestore])
   );
 
+  // Fetch active SOS alerts
+  const { data: activeAlerts, isLoading: alertsLoading } = useCollection<WithId<SOSAlert>>(
+    useMemoFirebase(() => (firestore ? query(collection(firestore, 'sosAlerts'), where('status', '==', 'active')) : null), [firestore])
+  );
+
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login/admin');
@@ -67,7 +73,7 @@ export default function AdminDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
   
-  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading || stopsLoading || attendanceLoading;
+  const isLoading = isUserLoading || isProfileLoading || usersLoading || busesLoading || routesLoading || stopsLoading || attendanceLoading || alertsLoading;
   
   if (isLoading || !userProfile || userProfile.userType !== 'admin') {
     return (
@@ -78,6 +84,7 @@ export default function AdminDashboard() {
   }
 
   const totalUsers = users?.length || 0;
+  const activeAlertsCount = activeAlerts?.length || 0;
 
   return (
     <SidebarInset>
@@ -131,8 +138,10 @@ export default function AdminDashboard() {
                 <Siren className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">0</div>
-                <p className="text-xs text-muted-foreground">No active alerts</p>
+                <div className="text-2xl font-bold">{activeAlertsCount}</div>
+                <p className="text-xs text-muted-foreground">
+                  {activeAlertsCount === 1 ? '1 active alert' : `${activeAlertsCount} active alerts`}
+                </p>
               </CardContent>
             </Card>
           </div>
