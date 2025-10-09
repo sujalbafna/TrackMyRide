@@ -174,7 +174,7 @@ export default function DriverDashboard() {
             title={`Welcome, ${userProfile.firstName}`}
             description="Your route and passenger information for today."
           />
-           <h2 className="text-xl font-semibold mb-2">स्वागत है, {userProfile.firstName}</h2>
+           <h2 className="text-xl font-semibold mb-2">स्वागत है, ${userProfile.firstName}</h2>
           <p className="text-muted-foreground mb-6">आज के लिए आपके मार्ग और यात्री की जानकारी।</p>
 
 
@@ -276,5 +276,7 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
+
+    
 
     
