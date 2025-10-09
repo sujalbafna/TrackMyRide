@@ -52,12 +52,16 @@ export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialo
     try {
       const batch = writeBatch(firestore);
       
+      // Generate a new bus document reference with an ID
       const busRef = doc(collection(firestore, 'buses'));
+      
       const passengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
 
-      const assignedRoute = routes.find(r => r.busId === busRef.id);
-      const routeId = assignedRoute ? assignedRoute.id : '';
+      // A new bus won't have a route, so the routeId will be empty.
+      // A route can be assigned to this bus later from the Route Management page.
+      const routeId = '';
       
+      // Set the data for the new bus, including its own ID
       batch.set(busRef, { 
         busNumber: values.busNumber,
         capacity: values.capacity,
@@ -70,6 +74,7 @@ export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialo
       // Update busId and routeId for each assigned passenger
       passengerIds.forEach(passengerId => {
           const userRef = doc(firestore, 'users', passengerId);
+          // Now busRef.id is available and correct
           batch.update(userRef, { busId: busRef.id, routeId: routeId });
       });
 
