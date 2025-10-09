@@ -85,7 +85,8 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
       });
 
       toast({ title: "Registration Successful", description: "Please sign in to continue." });
-      // Sign the user out immediately after registration to force a clean login
+      
+      // Sign the user out immediately after registration to force a clean login flow.
       await auth.signOut(); 
       router.push(`/login/${role}`);
 

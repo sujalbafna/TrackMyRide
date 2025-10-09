@@ -26,7 +26,6 @@ export default function LoginPage() {
   const params = useParams();
   const { user, isUserLoading: isAuthLoading } = useUser();
   const firestore = useFirestore();
-  const [shouldRender, setShouldRender] = useState(false);
 
   const role = Array.isArray(params.role) ? params.role[0] : 'student';
 
@@ -35,39 +34,33 @@ export default function LoginPage() {
     [user, firestore, isAuthLoading]
   );
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
+  
+  const isLoading = isAuthLoading || (user && isProfileLoading);
 
   useEffect(() => {
     const targetDashboard = roleDetails[role]?.dashboard;
 
     // If the role from the URL is invalid, redirect to the main login page.
     if (!role || !targetDashboard) {
-      router.push('/login');
-      return;
-    }
-
-    // Wait until both authentication and profile loading are complete.
-    if (isAuthLoading || (user && isProfileLoading)) {
-      setShouldRender(false);
+      router.replace('/login');
       return;
     }
     
-    // If a user is logged in and we have their profile:
-    if (user && userProfile?.userType) {
-      // If the logged-in user's role matches the login page they are on, redirect them to their dashboard.
-      if (userProfile.userType === role) {
-        router.push(targetDashboard);
-      } else {
-        // If the roles do NOT match (e.g., an admin is on the student login page),
-        // allow the login form to render so they can sign in as a different user.
-        setShouldRender(true);
-      }
-    } else {
-      // No user is logged in, so show the login form for the requested role.
-      setShouldRender(true);
+    // Once loading is complete
+    if (!isLoading) {
+        // If a user is logged in and we have their profile:
+        if (user && userProfile?.userType) {
+            // If the logged-in user's role matches the login page they are on, redirect them to their dashboard.
+            if (userProfile.userType === role) {
+                router.replace(targetDashboard);
+            }
+            // If the roles do NOT match (e.g., an admin is on the student login page),
+            // we do nothing, allowing the login form to render so they can sign in as a different user.
+        }
     }
-  }, [isAuthLoading, isProfileLoading, user, userProfile, role, router]);
+  }, [isLoading, user, userProfile, role, router]);
   
-  if (!shouldRender) {
+  if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
