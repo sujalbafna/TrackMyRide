@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/card';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { useRouter } from 'next/navigation';
+import { doc } from 'firebase/firestore';
 
 export default function Page() {
   const { user, isUserLoading } = useUser();
