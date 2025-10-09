@@ -16,14 +16,12 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { cn } from '@/lib/utils';
 
 
 const SOSCard = ({ alert, userProfile }: { alert: WithId<SOSAlert>, userProfile?: WithId<UserProfile> }) => {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
     const handleUpdateStatus = async (status: 'acknowledged' | 'resolved') => {
         if (!firestore) return;
@@ -65,7 +63,6 @@ const SOSCard = ({ alert, userProfile }: { alert: WithId<SOSAlert>, userProfile?
             <CardContent className="space-y-4">
                  <div className="flex items-center gap-3">
                     <Avatar>
-                        <AvatarImage src={userAvatar?.imageUrl} alt={userProfile?.firstName} data-ai-hint={userAvatar?.imageHint} />
                         <AvatarFallback>{userProfile?.firstName?.[0]}{userProfile?.lastName?.[0]}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -98,7 +95,6 @@ export default function Page() {
     const firestore = useFirestore();
     const router = useRouter();
     const { user, isUserLoading } = useUser();
-    const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
     const { data: alerts, isLoading: alertsLoading } = useCollection<WithId<SOSAlert>>(
         useMemoFirebase(() => (firestore ? query(collection(firestore, 'sosAlerts'), orderBy('timestamp', 'desc')) : null), [firestore])
@@ -235,3 +231,5 @@ export default function Page() {
     </SidebarInset>
   );
 }
+
+    
