@@ -51,13 +51,13 @@ export default function DriverDashboard() {
 
   const routeRef = useMemoFirebase(
     () => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null),
-    [userProfile, firestore]
+    [userProfile?.routeId, firestore]
   );
   const { data: route, isLoading: routeLoading } = useDoc<Route>(routeRef);
 
   const busRef = useMemoFirebase(
     () => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null),
-    [userProfile, firestore]
+    [userProfile?.busId, firestore]
   );
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(busRef);
 
@@ -67,11 +67,11 @@ export default function DriverDashboard() {
         where('busId', '==', bus.id),
         where('attendanceDate', '==', todayStr),
         where('intention', '==', 'riding')
-    ) : null), [bus, firestore, todayStr])
+    ) : null), [bus?.id, firestore, todayStr])
   );
 
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
-    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
+    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
   useEffect(() => {
@@ -276,5 +276,3 @@ export default function DriverDashboard() {
     </SidebarInset>
   );
 }
-
-    

@@ -119,11 +119,11 @@ export default function FacultyDashboard() {
   );
 
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
-      useMemoFirebase(() => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile, firestore])
+      useMemoFirebase(() => (userProfile?.routeId && firestore ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile?.routeId, firestore])
   );
   
   const { data: bus, isLoading: busLoading } = useDoc<WithId<Bus>>(
-      useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile, firestore])
+      useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile?.busId, firestore])
   );
   
   const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
@@ -132,11 +132,11 @@ export default function FacultyDashboard() {
         where('busId', '==', bus.id),
         where('attendanceDate', '==', todayStr),
         where('intention', '==', 'riding')
-    ) : null), [bus, firestore, todayStr])
+    ) : null), [bus?.id, firestore, todayStr])
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
-    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route, firestore])
+    useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
 

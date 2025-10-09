@@ -143,7 +143,10 @@ export default function StudentDashboard() {
   );
   
   const { data: driver, isLoading: driverLoading } = useDoc<UserProfile>(
-    useMemoFirebase(() => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null), [route?.driverId, firestore])
+    useMemoFirebase(
+      () => (route?.driverId && firestore ? doc(firestore, 'users', route.driverId) : null),
+      [route?.driverId, firestore]
+    )
   );
   
   const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
@@ -281,5 +284,3 @@ export default function StudentDashboard() {
     </SidebarInset>
   );
 }
-
-    
