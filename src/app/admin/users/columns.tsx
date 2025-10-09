@@ -65,8 +65,15 @@ export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
     header: 'Bus Allotment',
     cell: ({ row }) => {
         const user = row.original;
-        if (user.userType === 'admin' || user.userType === 'driver') return 'N/A';
-        const assignedBus = buses.find(bus => bus.id === user.busId);
+        if (user.userType === 'admin') return 'N/A';
+
+        let assignedBus: WithId<Bus> | undefined;
+        if (user.userType === 'driver') {
+          assignedBus = buses.find(bus => bus.driverId === user.id);
+        } else {
+          assignedBus = buses.find(bus => bus.id === user.busId);
+        }
+        
         if (assignedBus) {
             return <Badge variant="secondary">{assignedBus.busNumber}</Badge>;
         }
