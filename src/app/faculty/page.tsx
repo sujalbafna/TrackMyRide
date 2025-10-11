@@ -130,8 +130,10 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
 
     useEffect(() => {
         // if the selected route changes, clear the selected stop
-        setSelectedStopId(undefined);
-    }, [selectedRouteId]);
+        if (availableStops.length > 0 && !availableStops.find(s => s.id === selectedStopId)) {
+            setSelectedStopId(undefined);
+        }
+    }, [selectedRouteId, availableStops, selectedStopId]);
 
     const handleSave = async () => {
         if (!firestore || !userProfile || !selectedRouteId || !selectedStopId) {
@@ -170,7 +172,7 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Choose Your Bus & Route</DialogTitle>
+                    <DialogTitle>Choose Your Route & Stop</DialogTitle>
                     <DialogDescription>Select your desired route and pickup/drop-off stop from the lists below.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
