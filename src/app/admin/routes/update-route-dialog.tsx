@@ -40,7 +40,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.map(s => ({ name: s.name })),
+      stops: stops.length > 0 ? stops.map(s => ({ name: s.name })) : [{ name: '' }],
     },
   });
 
@@ -136,7 +136,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button variant="outline" size="icon">
             <Pencil className="h-4 w-4" />
         </Button>
       </DialogTrigger>
