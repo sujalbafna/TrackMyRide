@@ -40,7 +40,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.map(s => ({ name: s.name, latitude: s.latitude, longitude: s.longitude })),
+      stops: stops.map(s => ({ name: s.name })),
     },
   });
 
@@ -80,8 +80,6 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
             }
             batch.set(stopRef, { 
                 name: stopData.name, 
-                latitude: stopData.latitude,
-                longitude: stopData.longitude,
                 routeId: route.id, 
                 stopOrder: i 
             }, { merge: true });

@@ -25,8 +25,6 @@ export const routeSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1, 'Stop name cannot be empty'),
-        latitude: z.coerce.number().optional(),
-        longitude: z.coerce.number().optional(),
       })
     )
     .min(1, 'At least one stop is required'),
@@ -146,38 +144,14 @@ export function RouteForm({
           <div className="space-y-3 mt-2">
             {fields.map((field, index) => (
               <div key={field.id} className="flex items-start gap-2">
-                <div className="grid grid-cols-3 gap-2 flex-grow">
+                <div className="grid grid-cols-1 gap-2 flex-grow">
                   <FormField
                     control={control}
                     name={`stops.${index}.name`}
                     render={({ field }) => (
-                      <FormItem className="col-span-3 sm:col-span-1">
+                      <FormItem>
                         <FormControl>
                           <Input placeholder={`Stop ${index + 1} Name`} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={control}
-                    name={`stops.${index}.latitude`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input type="number" step="any" placeholder="Latitude" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                   <FormField
-                    control={control}
-                    name={`stops.${index}.longitude`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input type="number" step="any" placeholder="Longitude" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -203,7 +177,7 @@ export function RouteForm({
             variant="outline"
             size="sm"
             className="mt-2"
-            onClick={() => append({ name: '', latitude: undefined, longitude: undefined })}
+            onClick={() => append({ name: '' })}
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Stop

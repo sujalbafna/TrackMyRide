@@ -33,22 +33,8 @@ export function MapView({ stops, bus, userStop }: MapViewProps) {
     if (bus?.currentLatitude && bus?.currentLongitude) {
       return { lat: bus.currentLatitude, lng: bus.currentLongitude };
     }
-    if (userStop?.latitude && userStop?.longitude) {
-      return { lat: userStop.latitude, lng: userStop.longitude };
-    }
-    if (stops.length > 0 && stops[0].latitude && stops[0].longitude) {
-      const { latitude, longitude } = stops[0];
-      return { lat: latitude, lng: longitude };
-    }
     return { lat: 28.6139, lng: 77.2090 }; // Default to India Gate, New Delhi
-  }, [stops, userStop, bus]);
-
-  const routePath = useMemo(() => {
-    if (stops.length > 1) {
-        return stops.filter(s => s.latitude && s.longitude).sort((a,b) => (a.stopOrder || 0) - (b.stopOrder || 0)).map(s => ({lat: s.latitude!, lng: s.longitude!}))
-    }
-    return [];
-  }, [stops]);
+  }, [bus]);
 
   if (!isLoaded) {
     return (
@@ -66,37 +52,6 @@ export function MapView({ stops, bus, userStop }: MapViewProps) {
       zoom={12}
       options={mapOptions}
     >
-      {/* Draw route polyline */}
-      {routePath.length > 0 && (
-        <Polyline
-            path={routePath}
-            options={{
-              strokeColor: '#3F51B5', // Primary color
-              strokeOpacity: 0.8,
-              strokeWeight: 4,
-            }}
-        />
-      )}
-
-      {/* Draw stop markers */}
-      {stops.map(stop => (
-        stop.latitude && stop.longitude && (
-          <MarkerF
-            key={stop.id}
-            position={{ lat: stop.latitude, lng: stop.longitude }}
-            title={stop.name}
-            icon={{
-              path: window.google.maps.SymbolPath.CIRCLE,
-              scale: 6,
-              fillColor: stop.id === userStop?.id ? '#FF9800' : '#FFFFFF', // Accent color for user stop
-              fillOpacity: 1,
-              strokeColor: '#3F51B5',
-              strokeWeight: 2,
-            }}
-          />
-        )
-      ))}
-
       {/* Draw bus marker */}
       {bus?.currentLatitude && bus?.currentLongitude && (
         <MarkerF

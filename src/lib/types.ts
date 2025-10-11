@@ -60,8 +60,6 @@ export type StopPassenger = {
 export type Stop = {
     id: string;
     name: string;
-    latitude?: number;
-    longitude?: number;
     routeId?: string;
     address?: string;
     placeId?: string;
