@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -97,7 +96,7 @@ const DailyCheckinCard = () => {
                         {todaysAttendance.intention === 'riding' ? "You are confirmed for today's ride." : "You have opted out of today's ride."}
                     </div>
                 ) : null}
-                <div className='flex gap-4'>
+                <div className='flex flex-col sm:flex-row gap-4'>
                     <Button className='w-full' variant='secondary' onClick={() => handleSetIntention('riding')} disabled={isUpdating || todaysAttendance?.intention === 'riding'}>
                         <Check className='mr-2'/> Riding Today
                     </Button>
