@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -50,20 +49,19 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
                 batch.update(driverRef, { routeId: '' });
             }
             
-            // 3. Find and process all stops for this route
+            // 3. Find all stops for this route
             const routeStops = stops.filter(s => s.routeId === route.id);
             for (const stop of routeStops) {
-                // 4. Unassign all passengers from this stop
-                if (stop.passengers) {
-                    for (const p of stop.passengers) {
-                        const userRef = doc(firestore, 'users', p.passengerId);
-                        batch.update(userRef, { stopId: '', busId: '', routeId: '' });
-                    }
-                }
-                // 5. Delete the stop
+                // 4. Delete the stop
                 batch.delete(doc(firestore, 'stops', stop.id));
             }
             
+            // 5. Unassign all users from this route
+            const allUsersOnRoute = [...students, ...faculty].filter(u => u.routeId === route.id);
+            for (const user of allUsersOnRoute) {
+                batch.update(doc(firestore, 'users', user.id), { busId: '', routeId: '', stopId: '' });
+            }
+
             // 6. Delete the route itself
             batch.delete(doc(firestore, 'routes', route.id));
 
@@ -125,7 +123,7 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
                         {route.description && <p className="mb-4 text-muted-foreground">{route.description}</p>}
                         <ol className="list-decimal list-inside space-y-2">
                         {routeStops.map((stop) => (
-                            <li key={stop.id}>{stop.name} ({stop.passengers?.length || 0} passengers)</li>
+                            <li key={stop.id}>{stop.name}</li>
                         ))}
                         </ol>
                     </div>
@@ -136,8 +134,6 @@ export function RouteList({ routes, stops, buses, drivers, students, faculty }: 
                             stops={routeStops} 
                             buses={buses} 
                             drivers={drivers} 
-                            students={students} 
-                            faculty={faculty} 
                         />
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteRoute(route)}>
                            <Trash2 className="h-4 w-4 text-destructive"/>

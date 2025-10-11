@@ -66,10 +66,10 @@ export default function Page() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Bus Management"
-            description="Add, edit, remove buses, and assign them to drivers and passengers."
+            description="Add, edit, remove buses, and assign them to drivers. Passengers will choose their own bus."
           />
           <div className="flex justify-end mb-4">
-            <AddBusDialog drivers={drivers} students={students} faculty={faculty} routes={routes || []} />
+            <AddBusDialog drivers={drivers} routes={routes || []} />
           </div>
           {isLoading ? (
             <div className="flex justify-center items-center h-96">

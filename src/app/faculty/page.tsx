@@ -1,9 +1,8 @@
-
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { collection, query, where, doc, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, doc, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from '@/firebase';
 import { UserProfile, Route, Bus, Stop, WithId, Attendance } from '@/lib/types';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -16,12 +15,14 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, MessageSquare, Loader2, Users, Map as MapIcon, Check, X } from 'lucide-react';
+import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
 const DailyCheckinCard = () => {
     const { user } = useUser();
@@ -108,6 +109,120 @@ const DailyCheckinCard = () => {
     );
 };
 
+const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userProfile: UserProfile, routes: WithId<Route>[], buses: WithId<Bus>[], stops: WithId<Stop>[] }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [selectedRouteId, setSelectedRouteId] = useState<string | undefined>(userProfile.routeId);
+    const [selectedStopId, setSelectedStopId] = useState<string | undefined>(userProfile.stopId);
+    const [isSaving, setIsSaving] = useState(false);
+    const firestore = useFirestore();
+    const { toast } = useToast();
+
+    const availableStops = useMemo(() => {
+        if (!selectedRouteId) return [];
+        return stops.filter(s => s.routeId === selectedRouteId).sort((a,b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+    }, [selectedRouteId, stops]);
+
+    useEffect(() => {
+        setSelectedRouteId(userProfile.routeId);
+        setSelectedStopId(userProfile.stopId);
+    }, [userProfile]);
+
+    useEffect(() => {
+        // if the selected route changes, clear the selected stop
+        setSelectedStopId(undefined);
+    }, [selectedRouteId]);
+
+    const handleSave = async () => {
+        if (!firestore || !userProfile || !selectedRouteId || !selectedStopId) {
+            toast({ variant: 'destructive', title: 'Please select a route and a stop.' });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            const selectedRoute = routes.find(r => r.id === selectedRouteId);
+            if (!selectedRoute) throw new Error("Selected route not found");
+
+            const userDocRef = doc(firestore, 'users', userProfile.id);
+            await updateDoc(userDocRef, {
+                routeId: selectedRouteId,
+                busId: selectedRoute.busId || '',
+                stopId: selectedStopId,
+            });
+
+            toast({ title: 'Success', description: 'Your bus and route have been updated.' });
+            setIsOpen(false);
+        } catch (error) {
+            console.error("Error updating bus/route:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update your selection.' });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className='flex items-center gap-1'>
+                    <Edit className="w-3 h-3"/> Change
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Choose Your Bus & Route</DialogTitle>
+                    <DialogDescription>Select your desired route and pickup/drop-off stop from the lists below.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium">Route</label>
+                        <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a route" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {routes.map(route => {
+                                    const bus = buses.find(b => b.id === route.busId);
+                                    return (
+                                        <SelectItem key={route.id} value={route.id}>
+                                            {route.name} ({bus?.busNumber || 'No Bus'})
+                                        </SelectItem>
+                                    )
+                                })}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    {selectedRouteId && (
+                         <div className="space-y-2">
+                            <label className="text-sm font-medium">Stop</label>
+                            <Select value={selectedStopId} onValueChange={setSelectedStopId} disabled={availableStops.length === 0}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a stop" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableStops.length > 0 ? availableStops.map(stop => (
+                                        <SelectItem key={stop.id} value={stop.id}>
+                                            {stop.name}
+                                        </SelectItem>
+                                    )) : (
+                                        <div className='p-4 text-center text-sm text-muted-foreground'>No stops available for this route.</div>
+                                    )}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => setIsOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSave} disabled={isSaving || !selectedRouteId || !selectedStopId}>
+                        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Confirm
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
 export default function FacultyDashboard() {
   const router = useRouter();
   const { user, isUserLoading } = useUser();
@@ -139,6 +254,10 @@ export default function FacultyDashboard() {
     useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
+  const { data: allRoutes, isLoading: allRoutesLoading } = useCollection<WithId<Route>>(useMemoFirebase(() => firestore ? collection(firestore, 'routes') : null, [firestore]));
+  const { data: allBuses, isLoading: allBusesLoading } = useCollection<WithId<Bus>>(useMemoFirebase(() => firestore ? collection(firestore, 'buses') : null, [firestore]));
+  const { data: allStops, isLoading: allStopsLoading } = useCollection<WithId<Stop>>(useMemoFirebase(() => firestore ? collection(firestore, 'stops') : null, [firestore]));
+
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -153,7 +272,7 @@ export default function FacultyDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || ridersLoading || routeStopsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || ridersLoading || routeStopsLoading || allRoutesLoading || allBusesLoading || allStopsLoading;
 
   if (isLoading || !userProfile || userProfile.userType !== 'faculty') {
     return (
@@ -191,7 +310,10 @@ export default function FacultyDashboard() {
                  <DailyCheckinCard />
                  <Card>
                   <CardHeader>
-                    <CardTitle>Assigned Route</CardTitle>
+                    <div className='flex justify-between items-center'>
+                      <CardTitle>Assigned Route</CardTitle>
+                      <BusRouteSelectionDialog userProfile={userProfile} routes={allRoutes || []} buses={allBuses || []} stops={allStops || []} />
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <p className="text-2xl font-bold">{route?.name || 'Not Assigned'}</p>
@@ -227,5 +349,3 @@ export default function FacultyDashboard() {
     </SidebarInset>
   );
 }
-
-    

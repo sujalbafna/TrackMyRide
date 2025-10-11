@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import {
   Dialog,
   DialogContent,
@@ -23,12 +22,10 @@ import { UserProfile, WithId, Route } from '@/lib/types';
 
 interface AddBusDialogProps {
   drivers: UserProfile[];
-  students: UserProfile[];
-  faculty: UserProfile[];
   routes: WithId<Route>[];
 }
 
-export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialogProps) {
+export function AddBusDialog({ drivers, routes }: AddBusDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -39,8 +36,6 @@ export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialo
       busNumber: '',
       capacity: 40,
       driverId: undefined,
-      studentIds: [],
-      facultyIds: [],
     },
   });
 
@@ -50,35 +45,16 @@ export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialo
         return;
     }
     try {
-      const batch = writeBatch(firestore);
-      
-      // Generate a new bus document reference with an ID
       const busRef = doc(collection(firestore, 'buses'));
       
-      const passengerIds = [...(values.studentIds || []), ...(values.facultyIds || [])];
-
-      // A new bus won't have a route, so the routeId will be empty.
-      // A route can be assigned to this bus later from the Route Management page.
-      const routeId = '';
-      
-      // Set the data for the new bus, including its own ID
-      batch.set(busRef, { 
+      await setDoc(busRef, { 
         busNumber: values.busNumber,
         capacity: values.capacity,
         driverId: values.driverId,
-        passengerIds: passengerIds,
         id: busRef.id,
-        routeId: routeId,
+        routeId: '', // A new bus won't have a route initially
+        passengerIds: [], // Passengers will self-assign
       });
-
-      // Update busId and routeId for each assigned passenger
-      passengerIds.forEach(passengerId => {
-          const userRef = doc(firestore, 'users', passengerId);
-          // Now busRef.id is available and correct
-          batch.update(userRef, { busId: busRef.id, routeId: routeId });
-      });
-
-      await batch.commit();
 
       toast({
         title: 'Success',
@@ -108,10 +84,10 @@ export function AddBusDialog({ drivers, students, faculty, routes }: AddBusDialo
         <DialogHeader>
           <DialogTitle>Add New Bus</DialogTitle>
           <DialogDescription>
-            Fill out the form to add a new bus and assign a driver and passengers.
+            Fill out the form to add a new bus and assign a driver. Passengers will choose their bus later.
           </DialogDescription>
         </DialogHeader>
-        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} students={students} faculty={faculty} buttonText="Add Bus" />
+        <BusForm form={form} onSubmit={onSubmit} drivers={drivers} buttonText="Add Bus" />
       </DialogContent>
     </Dialog>
   );

@@ -32,7 +32,7 @@ export default function Home() {
         <p className="text-muted-foreground mt-2 text-base md:text-lg">
           Your smart school bus transportation solution.
         </p>
-        <h2 className="text-xl md:text-2xl font-bold text-center mt-2">Developed And Hosted By Sujal Bafna</h2>
+        <h2 className="text-xl md:text-2xl font-bold text-center mt-2"></h2>
       </div>
 
       <div className="relative z-10 w-full max-w-4xl">

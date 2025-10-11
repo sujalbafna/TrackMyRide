@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Pencil } from 'lucide-react';
 import { RouteForm, routeSchema, type RouteFormValues } from './route-form';
 import { useFirestore } from '@/firebase';
-import { collection, writeBatch, doc, getDocs, query, where } from 'firebase/firestore';
+import { collection, writeBatch, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Bus, Route, Stop, UserProfile, WithId } from '@/lib/types';
 
@@ -26,11 +26,9 @@ interface UpdateRouteDialogProps {
   stops: WithId<Stop>[];
   buses: WithId<Bus>[];
   drivers: WithId<UserProfile>[];
-  students: WithId<UserProfile>[];
-  faculty: WithId<UserProfile>[];
 }
 
-export function UpdateRouteDialog({ route, routes, stops, buses, drivers, students, faculty }: UpdateRouteDialogProps) {
+export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: UpdateRouteDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -42,7 +40,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.map(s => ({ name: s.name, passengers: s.passengers || [] })),
+      stops: stops.map(s => ({ name: s.name })),
     },
   });
 
@@ -58,64 +56,31 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
       const busId = values.busId !== 'unassigned' ? values.busId : '';
       const driverId = values.driverId !== 'unassigned' ? values.driverId : '';
 
-      // --- Passenger and Stop Management ---
+      // --- Stop Management ---
       const newStopIds: string[] = [];
-      const newPassengerIds: Set<string> = new Set();
-      const originalPassengerIds: Set<string> = new Set(stops.flatMap(s => s.passengers?.map(p => p.passengerId) || []));
+      const submittedStopNames = new Set(values.stops.map(s => s.name.trim()).filter(Boolean));
+      const existingStopNames = new Set(stops.map(s => s.name));
 
-      // First, handle existing stops that might be updated or deleted
+      // Delete stops that are no longer in the list
       for (const stop of stops) {
-        // If stop is not in the new submission, delete it
-        if (!values.stops.some(s => s.name === stop.name)) {
+        if (!submittedStopNames.has(stop.name)) {
             batch.delete(doc(firestore, 'stops', stop.id));
         }
       }
 
-      // Now, iterate through submitted stops
+      // Add or update stops
       for (let i = 0; i < values.stops.length; i++) {
         const stopData = values.stops[i];
-        let stopRef;
-        const existingStop = stops.find(s => s.name === stopData.name && s.routeId === route.id);
-        
-        if (existingStop) {
-            stopRef = doc(firestore, 'stops', existingStop.id);
-        } else {
-            stopRef = doc(collection(firestore, 'stops'));
-        }
-
-        batch.set(stopRef, {
-            name: stopData.name,
-            routeId: route.id,
-            stopOrder: i,
-            passengers: stopData.passengers || [],
-        });
-        newStopIds.push(stopRef.id);
-        
-        stopData.passengers?.forEach(p => newPassengerIds.add(p.passengerId));
-      }
-      
-      // Determine which passengers were removed
-      const passengersToRemove = [...originalPassengerIds].filter(id => !newPassengerIds.has(id));
-      
-      // Unassign users who were removed from all stops
-      for (const passengerId of passengersToRemove) {
-          const userRef = doc(firestore, 'users', passengerId);
-          batch.update(userRef, { busId: '', routeId: '', stopId: '' });
-      }
-
-      // Assign/update users who are in the new list
-      for (let i = 0; i < values.stops.length; i++) {
-        const stopData = values.stops[i];
-        const stopId = newStopIds[i]; // Assuming order is preserved
-        if (stopData.passengers) {
-            for (const p of stopData.passengers) {
-                const userRef = doc(firestore, 'users', p.passengerId);
-                batch.update(userRef, {
-                    busId: busId,
-                    routeId: route.id,
-                    stopId: stopId
-                });
+        if (stopData.name.trim()) {
+            let stopRef;
+            const existingStop = stops.find(s => s.name === stopData.name);
+            if (existingStop) {
+                stopRef = doc(firestore, 'stops', existingStop.id);
+            } else {
+                stopRef = doc(collection(firestore, 'stops'));
             }
+            batch.set(stopRef, { name: stopData.name, routeId: route.id, stopOrder: i });
+            newStopIds.push(stopRef.id);
         }
       }
 
@@ -130,7 +95,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
 
       if (busId) {
         const busRef = doc(firestore, 'buses', busId);
-        batch.update(busRef, { routeId: route.id, passengerIds: Array.from(newPassengerIds) });
+        batch.update(busRef, { routeId: route.id });
       }
       if (driverId) {
         const driverRef = doc(firestore, 'users', driverId);
@@ -164,10 +129,6 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
   
   const unassignedBuses = useMemo(() => buses.filter(bus => !routes.some(r => r.busId === bus.id && r.id !== route.id)), [buses, routes, route.id]);
   const unassignedDrivers = useMemo(() => drivers.filter(driver => !routes.some(r => r.driverId === driver.id && r.id !== route.id)), [drivers, routes, route.id]);
-  const allPassengersOnRoute = useMemo(() => {
-    const stops = form.watch('stops');
-    return stops.flatMap(stop => stop.passengers?.map(p => p.passengerId) || []);
-  }, [form.watch('stops')]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -188,9 +149,6 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers, studen
           onSubmit={onSubmit}
           buses={unassignedBuses}
           drivers={unassignedDrivers}
-          students={students}
-          faculty={faculty}
-          allPassengersOnRoute={allPassengersOnRoute}
           buttonText="Save Changes"
         />
       </DialogContent>

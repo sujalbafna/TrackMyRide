@@ -24,11 +24,9 @@ interface AddRouteDialogProps {
   buses: WithId<Bus>[];
   drivers: WithId<UserProfile>[];
   routes: WithId<Route>[];
-  students: WithId<UserProfile>[];
-  faculty: WithId<UserProfile>[];
 }
 
-export function AddRouteDialog({ buses, drivers, routes, students, faculty }: AddRouteDialogProps) {
+export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) {
   const [open, setOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -40,7 +38,7 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
       description: '',
       busId: 'unassigned',
       driverId: 'unassigned',
-      stops: [{ name: '', passengers: [] }],
+      stops: [{ name: '' }],
     },
   });
 
@@ -57,7 +55,6 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
       const driverId = values.driverId !== 'unassigned' ? values.driverId : '';
 
       const stopIds: string[] = [];
-      const allPassengerIds: string[] = [];
 
       for (let i = 0; i < values.stops.length; i++) {
         const stopData = values.stops[i];
@@ -67,21 +64,8 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
             name: stopData.name,
             routeId: routeRef.id,
             stopOrder: i,
-            passengers: stopData.passengers || [],
           });
           stopIds.push(stopRef.id);
-
-          if (stopData.passengers) {
-            stopData.passengers.forEach(p => {
-              allPassengerIds.push(p.passengerId);
-              const userRef = doc(firestore, 'users', p.passengerId);
-              batch.update(userRef, {
-                busId: busId,
-                routeId: routeRef.id,
-                stopId: stopRef.id,
-              });
-            });
-          }
         }
       }
 
@@ -96,7 +80,7 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
 
       if (busId) {
         const busRef = doc(firestore, 'buses', busId);
-        batch.update(busRef, { routeId: routeRef.id, passengerIds: allPassengerIds });
+        batch.update(busRef, { routeId: routeRef.id });
       }
       if (driverId) {
         const driverRef = doc(firestore, 'users', driverId);
@@ -123,10 +107,6 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
   
   const unassignedBuses = useMemo(() => buses.filter(bus => !routes.some(r => r.busId === bus.id)), [buses, routes]);
   const unassignedDrivers = useMemo(() => drivers.filter(driver => !routes.some(r => r.driverId === driver.id)), [drivers, routes]);
-  const allPassengersOnRoute = useMemo(() => {
-    const stops = form.watch('stops');
-    return stops.flatMap(stop => stop.passengers?.map(p => p.passengerId) || []);
-  }, [form.watch('stops')]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -140,7 +120,7 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
           <DialogDescription>
-            Define a new route, add stops, and assign a bus, driver and passengers.
+            Define a new route, add stops, and assign a bus and driver.
           </DialogDescription>
         </DialogHeader>
         <RouteForm
@@ -148,9 +128,6 @@ export function AddRouteDialog({ buses, drivers, routes, students, faculty }: Ad
           onSubmit={onSubmit}
           buses={unassignedBuses}
           drivers={unassignedDrivers}
-          students={students}
-          faculty={faculty}
-          allPassengersOnRoute={allPassengersOnRoute}
           buttonText="Create Route"
         />
       </DialogContent>
