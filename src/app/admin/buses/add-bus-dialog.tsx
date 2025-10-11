@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { BusForm, BusFormValues, busSchema } from './bus-form';
 import { useFirestore } from '@/firebase';
-import { collection, writeBatch, doc } from 'firebase/firestore';
+import { collection, writeBatch, doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { UserProfile, WithId, Route } from '@/lib/types';
 
