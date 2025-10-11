@@ -97,10 +97,20 @@ const DailyCheckinCard = () => {
                     </div>
                 ) : null}
                 <div className='flex flex-col sm:flex-row gap-4'>
-                    <Button className='w-full' variant='secondary' onClick={() => handleSetIntention('riding')} disabled={isUpdating || todaysAttendance?.intention === 'riding'}>
+                    <Button 
+                        className='w-full' 
+                        variant={todaysAttendance?.intention === 'riding' ? 'default' : 'outline'} 
+                        onClick={() => handleSetIntention('riding')} 
+                        disabled={isUpdating}
+                    >
                         <Check className='mr-2'/> Riding Today
                     </Button>
-                     <Button className='w-full' variant='outline' onClick={() => handleSetIntention('not_riding')} disabled={isUpdating || todaysAttendance?.intention === 'not_riding'}>
+                    <Button 
+                        className='w-full' 
+                        variant={todaysAttendance?.intention === 'not_riding' ? 'destructive' : 'outline'} 
+                        onClick={() => handleSetIntention('not_riding')} 
+                        disabled={isUpdating}
+                    >
                         <X className='mr-2'/> Not Riding Today
                     </Button>
                 </div>
