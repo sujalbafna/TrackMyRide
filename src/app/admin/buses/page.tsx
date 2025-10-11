@@ -10,7 +10,7 @@ import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { BusTable } from './bus-table';
 import { columns } from './columns';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, Download } from 'lucide-react';
 import { AddBusDialog } from './add-bus-dialog';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { RowSelectionState } from '@tanstack/react-table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 
 export default function Page() {
   const firestore = useFirestore();
@@ -61,8 +62,8 @@ export default function Page() {
   const handleDeleteSelected = async () => {
     if (!firestore || !buses) return;
 
-    const selectedBusIds = Object.keys(rowSelection).filter(id => rowSelection[id]);
-    const busIdsToDelete = buses.filter((bus, index) => selectedBusIds.includes(String(index))).map(bus => bus.id);
+    const selectedBusIds = Object.keys(rowSelection).map(Number);
+    const busIdsToDelete = buses.filter((bus, index) => selectedBusIds.includes(index)).map(bus => bus.id);
 
     try {
       const batch = writeBatch(firestore);
@@ -90,6 +91,40 @@ export default function Page() {
     }
   }
 
+  const handleExport = () => {
+    if (!buses || !drivers || !students || !faculty) return;
+    
+    const allPassengers = [...students, ...faculty];
+    const driverMap = new Map(drivers.map(d => [d.id, `${d.firstName} ${d.lastName}`]));
+
+    const headers = [
+      'Bus Number', 'Capacity', 'Passengers', 'Assigned Driver'
+    ];
+    
+    const csvContent = [
+      headers.join(','),
+      ...buses.map(bus => {
+        const passengerCount = allPassengers.filter(p => p.busId === bus.id).length;
+        const driverName = bus.driverId ? driverMap.get(bus.driverId) || 'Unassigned' : 'Unassigned';
+        return [
+            `"${bus.busNumber}"`,
+            `"${bus.capacity}"`,
+            `"${passengerCount}"`,
+            `"${driverName}"`,
+        ].join(',');
+      })
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `buses_report_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const numSelected = Object.keys(rowSelection).length;
 
   if (isLoading || !user) {
@@ -109,6 +144,10 @@ export default function Page() {
             description="Add, edit, remove buses, and assign them to drivers. Passengers will choose their own bus."
           />
           <div className="flex justify-end mb-4 gap-2">
+             <Button variant="outline" onClick={handleExport} disabled={!buses || buses.length === 0}>
+                <Download className="mr-2 h-4 w-4"/>
+                Export as Excel
+            </Button>
             {numSelected > 0 && (
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -126,7 +165,7 @@ export default function Page() {
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleDeleteSelected}>Delete</AlertDialogAction>
+                            <AlertDialogAction onClick={handleDeleteSelected} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
