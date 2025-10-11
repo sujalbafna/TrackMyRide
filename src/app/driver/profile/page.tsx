@@ -5,11 +5,11 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, query, where } from 'firebase/firestore';
 import { Loader2 } from 'lucide-react';
 
-import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { Bus, Route, UserProfile } from '@/lib/types';
+import { useDoc, useFirestore, useMemoFirebase, useUser, useCollection } from '@/firebase';
+import { Bus, Route, UserProfile, WithId } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Button } from '@/components/ui/button';
@@ -57,8 +57,10 @@ export default function ProfilePage() {
   // Fetch the user's route
   const { data: route, isLoading: routeLoading } = useDoc<Route>(useMemoFirebase(() => (userProfile?.routeId ? doc(firestore, 'routes', userProfile.routeId) : null), [userProfile?.routeId, firestore]));
   
-  // Fetch the user's bus
-  const { data: bus, isLoading: busLoading } = useDoc<Bus>(useMemoFirebase(() => (userProfile?.busId ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile?.busId, firestore]));
+  // Fetch the bus assigned to this driver
+  const { data: buses, isLoading: busLoading } = useCollection<WithId<Bus>>(useMemoFirebase(() => (user && firestore ? query(collection(firestore, 'buses'), where('driverId', '==', user.uid)) : null), [user, firestore]));
+  const bus = buses?.[0];
+
 
   const form = useForm<z.infer<typeof profileUpdateSchema>>({
     resolver: zodResolver(profileUpdateSchema),
