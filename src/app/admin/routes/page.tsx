@@ -71,8 +71,6 @@ export default function RouteManagementPage() {
               buses={buses || []}
               drivers={drivers || []}
               routes={routes || []}
-              students={students || []}
-              faculty={faculty || []}
             />
           </div>
           <RouteList 
