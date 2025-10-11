@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit } from 'lucide-react';
+import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
 import { format } from 'date-fns';
@@ -254,6 +254,10 @@ export default function FacultyDashboard() {
       useMemoFirebase(() => (userProfile?.busId && firestore ? doc(firestore, 'buses', userProfile.busId) : null), [userProfile?.busId, firestore])
   );
   
+  const { data: userStop, isLoading: userStopLoading } = useDoc<Stop>(
+    useMemoFirebase(() => (userProfile?.stopId && firestore ? doc(firestore, 'stops', userProfile.stopId) : null), [userProfile?.stopId, firestore])
+  );
+
   const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
     useMemoFirebase(() => (bus?.id && firestore ? query(
         collection(firestore, 'attendance'), 
@@ -285,7 +289,7 @@ export default function FacultyDashboard() {
     }
   }, [isUserLoading, user, isProfileLoading, userProfile, router]);
 
-  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || ridersLoading || routeStopsLoading || allRoutesLoading || allBusesLoading || allStopsLoading;
+  const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || ridersLoading || routeStopsLoading || allRoutesLoading || allBusesLoading || allStopsLoading || userStopLoading;
 
   if (isLoading || !userProfile || userProfile.userType !== 'faculty') {
     return (
@@ -330,9 +334,18 @@ export default function FacultyDashboard() {
                       )}
                     </div>
                   </CardHeader>
-                  <CardContent>
-                    <p className="text-2xl font-bold">{route?.name || 'Not Assigned'}</p>
-                     <p className="text-sm text-muted-foreground">{bus?.busNumber || 'No Bus'}</p>
+                  <CardContent className="space-y-4">
+                    <div>
+                        <p className="text-2xl font-bold">{route?.name || 'Not Assigned'}</p>
+                        <p className="text-sm text-muted-foreground">{bus?.busNumber || 'No Bus'}</p>
+                    </div>
+                    <div className="flex items-center gap-4 pt-2 border-t">
+                        <MapPin className="w-5 h-5 text-primary" />
+                        <div>
+                        <p className="text-sm text-muted-foreground">Your Stop</p>
+                        <p className="font-semibold">{userStop?.name || 'Not Assigned'}</p>
+                        </div>
+                    </div>
                   </CardContent>
                 </Card>
                  <Card>
