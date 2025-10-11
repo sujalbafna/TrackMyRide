@@ -112,7 +112,7 @@ const DailyCheckinCard = () => {
                         onClick={() => handleSetIntention('not_riding')} 
                         disabled={isUpdating}
                     >
-                        <X className='mr-2'/> Not Riding Today
+                        <X className='mr-2'/> Not <br/> Riding Today
                     </Button>
                 </div>
             </CardContent>

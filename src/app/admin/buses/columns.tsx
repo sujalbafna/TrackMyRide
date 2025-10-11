@@ -74,7 +74,8 @@ export const columns = (
       header: 'Passengers',
       cell: ({ row }) => {
           const bus = row.original;
-          const count = bus.passengerIds?.length || 0;
+          const allPassengers = [...students, ...faculty];
+          const count = allPassengers.filter(p => p.busId === bus.id).length;
           return `${count} / ${bus.capacity}`;
       }
     },
