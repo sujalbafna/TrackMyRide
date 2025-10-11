@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -138,14 +139,14 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
     }, [userProfile]);
 
     useEffect(() => {
-        // if the selected route changes, clear the selected stop
-        if (availableStops.length > 0 && !availableStops.find(s => s.id === selectedStopId)) {
+        // if the selected route changes, clear the selected stop if it's not in the new route's stops
+        if (selectedRouteId && availableStops.length > 0 && !availableStops.find(s => s.id === selectedStopId)) {
             setSelectedStopId(undefined);
         }
     }, [selectedRouteId, availableStops, selectedStopId]);
 
     const handleSave = async () => {
-        if (!firestore || !userProfile || !selectedRouteId || !selectedStopId) {
+        if (!firestore || !userProfile.id || !selectedRouteId || !selectedStopId) {
             toast({ variant: 'destructive', title: 'Please select a route and a stop.' });
             return;
         }
@@ -181,7 +182,7 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Choose Your Route & Stop</DialogTitle>
+                    <DialogTitle>Choose Your Route &amp; Stop</DialogTitle>
                     <DialogDescription>Select your desired route and pickup/drop-off stop from the lists below.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
@@ -241,7 +242,7 @@ export default function FacultyDashboard() {
   const firestore = useFirestore();
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<WithId<UserProfile>>(
       useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
   );
 
@@ -324,7 +325,9 @@ export default function FacultyDashboard() {
                   <CardHeader>
                     <div className='flex justify-between items-center'>
                       <CardTitle>Assigned Route</CardTitle>
-                      <BusRouteSelectionDialog userProfile={userProfile} routes={allRoutes || []} buses={allBuses || []} stops={allStops || []} />
+                      {userProfile && allRoutes && allBuses && allStops && (
+                        <BusRouteSelectionDialog userProfile={userProfile} routes={allRoutes} buses={allBuses} stops={allStops} />
+                      )}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -361,3 +364,5 @@ export default function FacultyDashboard() {
     </SidebarInset>
   );
 }
+
+    
