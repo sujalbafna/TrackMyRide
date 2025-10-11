@@ -55,20 +55,24 @@ export default function Page() {
       ), [route?.id, firestore])
   );
   
-  // 4. Fetch all users to map passenger IDs to names
-  const { data: allUsers, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
-      useMemoFirebase(() => (firestore ? collection(firestore, 'users') : null), [firestore])
+  // 4. Fetch all users assigned to the route
+  const { data: passengers, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
+      useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'users'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
-  const userMap = useMemo(() => {
-    if (!allUsers) return new Map();
-    return new Map(allUsers.map(u => [u.id, u]));
-  }, [allUsers]);
+  const stopsWithPassengers = useMemo(() => {
+    if (!unsortedStops || !passengers) return [];
+    
+    const sortedStops = [...unsortedStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
 
-  const stops = useMemo(() => {
-    if (!unsortedStops) return [];
-    return [...unsortedStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
-  }, [unsortedStops]);
+    return sortedStops.map(stop => {
+      const stopPassengers = passengers.filter(p => p.stopId === stop.id);
+      return {
+        ...stop,
+        passengers: stopPassengers,
+      };
+    });
+  }, [unsortedStops, passengers]);
 
 
   useEffect(() => {
@@ -115,9 +119,9 @@ export default function Page() {
                     <CardDescription>{route.description || 'No description for this route.'}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {stops && stops.length > 0 ? (
+                    {stopsWithPassengers && stopsWithPassengers.length > 0 ? (
                          <Accordion type="multiple" className="w-full">
-                            {stops.map((stop, index) => (
+                            {stopsWithPassengers.map((stop, index) => (
                                 <AccordionItem key={stop.id} value={stop.id}>
                                     <AccordionTrigger className="hover:bg-muted/50 px-4">
                                         <div className="flex justify-between w-full pr-4 items-center">
@@ -131,19 +135,15 @@ export default function Page() {
                                     <AccordionContent className="p-4 bg-muted/20">
                                        {stop.passengers && stop.passengers.length > 0 ? (
                                            <ul className='space-y-3'>
-                                               {stop.passengers.map(p => {
-                                                   const passengerProfile = userMap.get(p.passengerId);
-                                                   return (
-                                                       <li key={p.passengerId} className='flex items-center gap-3 p-2 border-b'>
-                                                            <UserIcon className='h-5 w-5 text-muted-foreground'/>
-                                                            <div className='flex-grow'>
-                                                                <p className='font-medium'>{passengerProfile?.firstName} {passengerProfile?.lastName}</p>
-                                                                <p className='text-xs text-muted-foreground capitalize'>{passengerProfile?.userType}</p>
-                                                            </div>
-                                                            <Badge variant={p.type === 'pickup' ? 'default' : 'outline'} className='capitalize'>{p.type}</Badge>
-                                                       </li>
-                                                   )
-                                               })}
+                                               {stop.passengers.map(passenger => (
+                                                   <li key={passenger.id} className='flex items-center gap-3 p-2 border-b'>
+                                                        <UserIcon className='h-5 w-5 text-muted-foreground'/>
+                                                        <div className='flex-grow'>
+                                                            <p className='font-medium'>{passenger.firstName} {passenger.lastName}</p>
+                                                            <p className='text-xs text-muted-foreground capitalize'>{passenger.userType}</p>
+                                                        </div>
+                                                   </li>
+                                               ))}
                                            </ul>
                                        ) : (
                                            <p className='text-center text-muted-foreground p-4'>No passengers assigned to this stop.</p>
