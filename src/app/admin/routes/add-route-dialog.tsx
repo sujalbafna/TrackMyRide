@@ -38,7 +38,7 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
       description: '',
       busId: 'unassigned',
       driverId: 'unassigned',
-      stops: [{ name: '' }],
+      stops: [{ name: '', latitude: undefined, longitude: undefined }],
     },
   });
 
@@ -62,6 +62,8 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
           const stopRef = doc(collection(firestore, 'stops'));
           batch.set(stopRef, {
             name: stopData.name,
+            latitude: stopData.latitude,
+            longitude: stopData.longitude,
             routeId: routeRef.id,
             stopOrder: i,
           });
@@ -120,7 +122,7 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
           <DialogDescription>
-            Define a new route, add stops, and assign a bus and driver.
+            Define a new route, add stops with coordinates, and assign a bus and driver.
           </DialogDescription>
         </DialogHeader>
         <RouteForm

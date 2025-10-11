@@ -40,7 +40,7 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.map(s => ({ name: s.name })),
+      stops: stops.map(s => ({ name: s.name, latitude: s.latitude, longitude: s.longitude })),
     },
   });
 
@@ -59,7 +59,6 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
       // --- Stop Management ---
       const newStopIds: string[] = [];
       const submittedStopNames = new Set(values.stops.map(s => s.name.trim()).filter(Boolean));
-      const existingStopNames = new Set(stops.map(s => s.name));
 
       // Delete stops that are no longer in the list
       for (const stop of stops) {
@@ -79,7 +78,13 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
             } else {
                 stopRef = doc(collection(firestore, 'stops'));
             }
-            batch.set(stopRef, { name: stopData.name, routeId: route.id, stopOrder: i });
+            batch.set(stopRef, { 
+                name: stopData.name, 
+                latitude: stopData.latitude,
+                longitude: stopData.longitude,
+                routeId: route.id, 
+                stopOrder: i 
+            }, { merge: true });
             newStopIds.push(stopRef.id);
         }
       }
@@ -133,8 +138,8 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-            <Pencil className="mr-2 h-4 w-4" /> Edit
+        <Button variant="ghost" size="icon">
+            <Pencil className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

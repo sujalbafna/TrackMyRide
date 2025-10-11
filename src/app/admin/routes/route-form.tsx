@@ -1,5 +1,5 @@
 'use client';
-import { useFieldArray, type UseFormReturn, Controller, useFormContext } from 'react-hook-form';
+import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import {
   Form,
@@ -25,7 +25,8 @@ export const routeSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1, 'Stop name cannot be empty'),
-        // Passenger assignment is removed from route creation
+        latitude: z.coerce.number().optional(),
+        longitude: z.coerce.number().optional(),
       })
     )
     .min(1, 'At least one stop is required'),
@@ -145,24 +146,51 @@ export function RouteForm({
           <div className="space-y-3 mt-2">
             {fields.map((field, index) => (
               <div key={field.id} className="flex items-start gap-2">
-                <FormField
-                  control={control}
-                  name={`stops.${index}.name`}
-                  render={({ field }) => (
-                    <FormItem className="flex-grow">
-                      <FormControl>
-                        <Input placeholder={`Stop ${index + 1} Name`} {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="grid grid-cols-3 gap-2 flex-grow">
+                  <FormField
+                    control={control}
+                    name={`stops.${index}.name`}
+                    render={({ field }) => (
+                      <FormItem className="col-span-3 sm:col-span-1">
+                        <FormControl>
+                          <Input placeholder={`Stop ${index + 1} Name`} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name={`stops.${index}.latitude`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input type="number" step="any" placeholder="Latitude" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                   <FormField
+                    control={control}
+                    name={`stops.${index}.longitude`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input type="number" step="any" placeholder="Longitude" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={() => remove(index)}
                   disabled={fields.length <= 1}
+                  className="mt-2"
                 >
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>
@@ -175,7 +203,7 @@ export function RouteForm({
             variant="outline"
             size="sm"
             className="mt-2"
-            onClick={() => append({ name: '' })}
+            onClick={() => append({ name: '', latitude: undefined, longitude: undefined })}
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Stop
