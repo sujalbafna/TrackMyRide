@@ -98,7 +98,7 @@ const UserMenu = () => {
             if (auth) {
                 await auth.signOut();
                 toast({ title: "Logged Out", description: "You have been successfully logged out." });
-                router.push('/');
+                window.location.assign('/');
             }
         } catch (error) {
             console.error("Logout error:", error);
