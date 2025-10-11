@@ -14,6 +14,7 @@ import { useFirestore } from '@/firebase';
 import { doc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { UpdateBusDialog } from './update-bus-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const handleDelete = async (firestore: any, bus: WithId<Bus>, toast: any) => {
   if (window.confirm('Are you sure you want to delete this bus? This will unassign all passengers and cannot be undone.')) {
@@ -61,6 +62,25 @@ export const columns = (
 ): ColumnDef<WithId<Bus>>[] => {
   
   return [
+    {
+      id: 'select',
+      header: ({ table }) => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected()}
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    },
     {
       accessorKey: 'busNumber',
       header: 'Bus Number',
