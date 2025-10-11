@@ -9,7 +9,7 @@ import {
 import { collection, query, writeBatch, doc, deleteDoc } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, Download } from 'lucide-react';
 import { Route, Bus, UserProfile, Stop, WithId } from '@/lib/types';
 import { AddRouteDialog } from './add-route-dialog';
 import { RouteList } from './route-list';
@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { format } from 'date-fns';
 
 export default function RouteManagementPage() {
   const firestore = useFirestore();
@@ -62,6 +63,96 @@ export default function RouteManagementPage() {
 
   const isLoading = routesLoading || usersLoading || busesLoading || stopsLoading || isUserLoading;
 
+  const routesWithDetails = useMemo(() => {
+    if (!routes || !stops || !buses || !drivers || !students || !faculty) return [];
+    return routes.map(route => {
+        const assignedBus = buses.find((b) => b.id === route.busId);
+        const assignedDriver = drivers.find((d) => d.id === route.driverId);
+        const routeStops = stops
+            .filter((s) => s.routeId === route.id)
+            .sort((a,b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+
+        const stopsWithPassengers = routeStops.map(stop => {
+            const passengers = [...students, ...faculty].filter(p => p.stopId === stop.id);
+            return {
+                ...stop,
+                passengers
+            }
+        });
+
+        return { ...route, assignedBus, assignedDriver, stops: stopsWithPassengers };
+    });
+  }, [routes, stops, buses, drivers, students, faculty]);
+
+  const handleExport = () => {
+    if (!routesWithDetails) return;
+
+    const headers = [
+        'Route Name',
+        'Route Description',
+        'Assigned Bus',
+        'Assigned Driver',
+        'Stop Order',
+        'Stop Name',
+        'Passenger Name',
+        'Passenger Role'
+    ];
+    
+    let csvContent = [headers.join(',')];
+
+    routesWithDetails.forEach(route => {
+        if (route.stops.length === 0) {
+            csvContent.push([
+                `"${route.name}"`,
+                `"${route.description || ''}"`,
+                `"${route.assignedBus?.busNumber || 'N/A'}"`,
+                `"${route.assignedDriver ? `${route.assignedDriver.firstName} ${route.assignedDriver.lastName}` : 'N/A'}"`,
+                'N/A',
+                'No Stops',
+                'N/A',
+                'N/A'
+            ].join(','));
+        } else {
+            route.stops.forEach((stop, stopIndex) => {
+                if (stop.passengers.length === 0) {
+                    csvContent.push([
+                        `"${route.name}"`,
+                        `"${route.description || ''}"`,
+                        `"${route.assignedBus?.busNumber || 'N/A'}"`,
+                        `"${route.assignedDriver ? `${route.assignedDriver.firstName} ${route.assignedDriver.lastName}` : 'N/A'}"`,
+                        `${stopIndex + 1}`,
+                        `"${stop.name}"`,
+                        'No Passengers',
+                        'N/A'
+                    ].join(','));
+                } else {
+                    stop.passengers.forEach(passenger => {
+                         csvContent.push([
+                            `"${route.name}"`,
+                            `"${route.description || ''}"`,
+                            `"${route.assignedBus?.busNumber || 'N/A'}"`,
+                            `"${route.assignedDriver ? `${route.assignedDriver.firstName} ${route.assignedDriver.lastName}` : 'N/A'}"`,
+                            `${stopIndex + 1}`,
+                            `"${stop.name}"`,
+                            `"${passenger.firstName} ${passenger.lastName}"`,
+                            `"${passenger.userType}"`
+                        ].join(','));
+                    });
+                }
+            });
+        }
+    });
+
+    const blob = new Blob([csvContent.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `routes_report_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
 
   if (isLoading || !user) {
     return (
@@ -81,6 +172,10 @@ export default function RouteManagementPage() {
           />
 
           <div className="flex justify-end mb-4 gap-2">
+            <Button variant="outline" onClick={handleExport} disabled={routesWithDetails.length === 0}>
+                <Download className="mr-2 h-4 w-4"/>
+                Export as Excel
+            </Button>
             <AddRouteDialog
               buses={buses || []}
               drivers={drivers || []}
@@ -94,6 +189,7 @@ export default function RouteManagementPage() {
               drivers={drivers || []}
               students={students || []}
               faculty={faculty || []}
+              routesWithDetails={routesWithDetails}
           />
         </div>
       </main>

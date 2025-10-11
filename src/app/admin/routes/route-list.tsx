@@ -25,6 +25,7 @@ interface RouteListProps {
   drivers: WithId<UserProfile>[];
   students: WithId<UserProfile>[];
   faculty: WithId<UserProfile>[];
+  routesWithDetails: any[];
 }
 
 export function RouteList({ 
@@ -33,7 +34,8 @@ export function RouteList({
     buses, 
     drivers, 
     students, 
-    faculty
+    faculty,
+    routesWithDetails
 }: RouteListProps) {
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -85,26 +87,6 @@ export function RouteList({
         }
     }
     
-  const routesWithDetails = useMemo(() => {
-    return routes.map(route => {
-        const assignedBus = buses.find((b) => b.id === route.busId);
-        const assignedDriver = drivers.find((d) => d.id === route.driverId);
-        const routeStops = stops
-            .filter((s) => s.routeId === route.id)
-            .sort((a,b) => (a.stopOrder || 0) - (b.stopOrder || 0));
-
-        const stopsWithPassengers = routeStops.map(stop => {
-            const passengers = [...students, ...faculty].filter(p => p.stopId === stop.id);
-            return {
-                ...stop,
-                passengers
-            }
-        });
-
-        return { ...route, assignedBus, assignedDriver, stops: stopsWithPassengers };
-    });
-  }, [routes, stops, buses, drivers, students, faculty]);
-
   if (routes.length === 0) {
     return (
       <div className="text-center text-muted-foreground border-2 border-dashed rounded-lg p-12">
@@ -163,7 +145,7 @@ export function RouteList({
                     </div>
                     {route.stops.length > 0 ? (
                         <div className='space-y-4'>
-                            {route.stops.map((stop, index) => (
+                            {route.stops.map((stop: any, index: number) => (
                                 <div key={stop.id} className='p-3 border rounded-md bg-muted/20'>
                                     <div className='flex items-center justify-between mb-2'>
                                         <h4 className='font-semibold flex items-center'><MapPin className='mr-2 text-primary'/> {index + 1}. {stop.name}</h4>
@@ -171,7 +153,7 @@ export function RouteList({
                                     </div>
                                     {stop.passengers.length > 0 ? (
                                         <ul className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 text-sm'>
-                                            {stop.passengers.map(p => (
+                                            {stop.passengers.map((p: any) => (
                                                 <li key={p.id} className='flex items-center gap-2 p-1.5 bg-background rounded'>
                                                     <UserIcon className='h-4 w-4 text-muted-foreground'/> 
                                                     <span>{p.firstName} {p.lastName}</span>
