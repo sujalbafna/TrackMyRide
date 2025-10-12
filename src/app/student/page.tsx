@@ -338,77 +338,79 @@ export default function StudentDashboard() {
             </Alert>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Your Bus Location</CardTitle>
-                  <CardDescription>
-                    Real-time location of your bus.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                     <MapView stops={routeStops || []} bus={bus || undefined} userStop={userStop || undefined} />
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-            <div className="space-y-6">
-              <DailyCheckinCard />
-              <Card>
-                <CardHeader>
-                  <div className='flex justify-between items-center'>
-                    <CardTitle>Route Information</CardTitle>
-                    <BusRouteSelectionDialog userProfile={userProfile} routes={allRoutes || []} buses={allBuses || []} stops={allStops || []} />
-                  </div>
-                </CardHeader>
-                 <CardContent className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <Milestone className="w-6 h-6 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Route Name</p>
-                      <p className="text-lg font-bold">{route?.name || 'Not Assigned'}</p>
+          <div className="grid gap-6">
+            <DailyCheckinCard />
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Your Bus Location</CardTitle>
+                    <CardDescription>
+                      Real-time location of your bus.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
+                      <MapView stops={routeStops || []} bus={bus || undefined} userStop={userStop || undefined} />
                     </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <BusIcon className="w-6 h-6 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Bus Number</p>
-                      <p className="text-lg font-bold">{bus?.busNumber || 'N/A'}</p>
+                  </CardContent>
+                </Card>
+              </div>
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <div className='flex justify-between items-center'>
+                      <CardTitle>Route Information</CardTitle>
+                      <BusRouteSelectionDialog userProfile={userProfile} routes={allRoutes || []} buses={allBuses || []} stops={allStops || []} />
                     </div>
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <UserCircle className="w-6 h-6 text-primary mt-1" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Driver</p>
-                      <p className="text-lg font-bold">{driver ? `${driver.firstName} ${driver.lastName}` : 'N/A'}</p>
-                      {driver?.phoneNumber && (
-                        <a href={`tel:${driver.phoneNumber}`} className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1">
-                          <Phone className='w-3 h-3'/>
-                          {driver.phoneNumber}
-                        </a>
-                      )}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center gap-4">
+                      <Milestone className="w-6 h-6 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Route Name</p>
+                        <p className="text-lg font-bold">{route?.name || 'Not Assigned'}</p>
+                      </div>
                     </div>
-                  </div>
-                   <div className="flex items-center gap-4">
-                    <MapPin className="w-6 h-6 text-primary" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Your Stop</p>
-                      <p className="text-lg font-bold">{userStop?.name || 'Not Assigned'}</p>
+                    <div className="flex items-center gap-4">
+                      <BusIcon className="w-6 h-6 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Bus Number</p>
+                        <p className="text-lg font-bold">{bus?.busNumber || 'N/A'}</p>
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-               <Card>
-                <CardHeader>
-                  <CardTitle>My Info</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-1 text-sm">
-                    <p><span className='font-semibold'>Department:</span> {userProfile.department || 'N/A'}</p>
-                    <p><span className='font-semibold'>Roll Number:</span> {userProfile.rollNumber || 'N/A'}</p>
-                </CardContent>
-              </Card>
+                    <div className="flex items-start gap-4">
+                      <UserCircle className="w-6 h-6 text-primary mt-1" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Driver</p>
+                        <p className="text-lg font-bold">{driver ? `${driver.firstName} ${driver.lastName}` : 'N/A'}</p>
+                        {driver?.phoneNumber && (
+                          <a href={`tel:${driver.phoneNumber}`} className="text-sm text-muted-foreground hover:text-primary flex items-center gap-1">
+                            <Phone className='w-3 h-3'/>
+                            {driver.phoneNumber}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <MapPin className="w-6 h-6 text-primary" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Your Stop</p>
+                        <p className="text-lg font-bold">{userStop?.name || 'Not Assigned'}</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>My Info</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-1 text-sm">
+                      <p><span className='font-semibold'>Department:</span> {userProfile.department || 'N/A'}</p>
+                      <p><span className='font-semibold'>Roll Number:</span> {userProfile.rollNumber || 'N/A'}</p>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </div>
         </div>
