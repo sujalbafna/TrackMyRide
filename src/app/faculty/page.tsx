@@ -112,7 +112,7 @@ const DailyCheckinCard = () => {
                         onClick={() => handleSetIntention('not_riding')} 
                         disabled={isUpdating}
                     >
-                        <X className='mr-2'/> Not <br/> Riding Today
+                        <X className='mr-2'/> Not Riding Today
                     </Button>
                 </div>
             </CardContent>
@@ -308,23 +308,26 @@ export default function FacultyDashboard() {
             description="Manage student attendance and view bus information."
           />
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-6">
-             <Card className='lg:col-span-2'>
-              <CardHeader>
-                <CardTitle>Live Bus Monitoring</CardTitle>
-                <CardDescription>
-                  Real-time location of your assigned bus.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                  <MapView stops={routeStops || []} bus={bus || undefined}/>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid gap-6">
+            <DailyCheckinCard />
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                 <Card>
+                  <CardHeader>
+                    <CardTitle>Live Bus Monitoring</CardTitle>
+                    <CardDescription>
+                      Real-time location of your assigned bus.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
+                      <MapView stops={routeStops || []} bus={bus || undefined}/>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
-             <div className="space-y-6">
-                 <DailyCheckinCard />
+              <div className="space-y-6">
                  <Card>
                   <CardHeader>
                     <div className='flex justify-between items-center'>
@@ -370,12 +373,11 @@ export default function FacultyDashboard() {
                     </Link>
                   </CardContent>
                 </Card>
-             </div>
+              </div>
+            </div>
           </div>
         </div>
       </main>
     </SidebarInset>
   );
 }
-
-    
