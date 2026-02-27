@@ -102,3 +102,47 @@ The application follows a classic serverless web architecture, with a powerful f
 - **`sosAlerts`**: A log of all emergency alerts.
   - `userId`, `timestamp`, `status` (`active`, `acknowledged`, `resolved`).
   - `message`: Optional details about the emergency.
+
+## 6. Role-Based Workflows
+
+### Administrator Workflow
+1.  **System Setup:** Logs in to create and manage the bus fleet (`buses`) and transportation `routes`.
+2.  **User Management:** Registers or updates profiles for students, faculty, and drivers. Can bulk delete accounts or export user lists to CSV.
+3.  **Financial Oversight:** Defines and assigns fees to students. Monitors payment statuses (Paid, Pending, Overdue) via the dashboard.
+4.  **Operational Monitoring:**
+    - Views real-time locations of all active buses on a centralized map.
+    - Monitors "Bus Occupancy" based on daily passenger intentions.
+    - Tracks "Daily SOS Alerts" and manages emergency response.
+5.  **Communication:** Composes and broadcasts system-wide notifications (e.g., weather delays, closures) to all users.
+6.  **Reporting:** Generates and exports detailed "Attendance Matrix" reports for audits and compliance.
+
+### Student Workflow
+1.  **Registration & Profile:** Registers an account and provides academic details (Roll No, Department).
+2.  **Transportation Selection:** Browses available routes and stops, then self-assigns to a preferred bus stop.
+3.  **Daily Operations:**
+    - **Daily Check-in:** Marks intention to ride the bus ("Riding Today" or "Not Riding Today") each morning.
+    - **Live Tracking:** Monitors the assigned bus's real-time location on a map to minimize wait times.
+    - **Arrival Alerts:** Receives notifications about delays or announcements from faculty/admin.
+4.  **Payments:** Views pending fees and completes digital payments using the integrated Razorpay gateway.
+5.  **Safety:** Triggers an "SOS Alert" in case of emergencies, providing an optional message to administrators.
+6.  **History:** Reviews personal attendance history and notification logs in the profile section.
+
+### Faculty Workflow
+1.  **Registration & Profile:** Registers as a faculty member and provides department/designation details.
+2.  **Transportation Selection:** Like students, self-assigns to a route and stop for personal travel.
+3.  **Daily Operations:**
+    - **Daily Check-in:** Confirms travel intention for the day.
+    - **Live Tracking:** Monitors the bus's location relative to their stop.
+4.  **Attendance Management:** Accesses the "Attendance" page to mark assigned students as "Present" or "Absent" for each trip.
+5.  **Communication:** Sends localized announcements (e.g., "Bus is at Stop X") specifically to students assigned to their bus.
+6.  **Safety:** Monitors general route safety and can update personal emergency contact information.
+
+### Driver Workflow
+1.  **Registration & Assignments:** Registers with license details. Views their assigned bus and route as configured by the admin.
+2.  **Active Route Management:**
+    - **Location Sharing:** Toggles "Share Live Location" via mobile GPS to start the real-time tracking stream.
+    - **Passenger Counts:** Views the total count of "Confirmed Passengers" based on student/faculty daily check-ins.
+    - **Passenger List:** Reviews a detailed breakdown of which passengers are expected at each stop along the route.
+3.  **Communication:** Uses the "Driver Chat" to coordinate with other drivers in the fleet.
+4.  **Safety:** Triggers an immediate "SOS Alert" to administrators in case of vehicle breakdown, accident, or medical emergency.
+5.  **Profile:** Keeps license and experience information updated for administrative records.
