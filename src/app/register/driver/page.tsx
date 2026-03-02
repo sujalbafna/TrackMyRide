@@ -11,20 +11,21 @@ import { Input } from '@/components/ui/input';
 import { userSchema } from '@/app/admin/users/user-form';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const driverRegisterSchema = userSchema.pick({
     firstName: true,
     lastName: true,
     email: true,
     password: true,
-    employeeCode: true,
-    licenseNumber: true,
-    yearsOfExperience: true,
+    phoneNumber: true,
+    address: true,
+    hasLicense: true,
 }).required({
     password: true,
-    employeeCode: true,
-    licenseNumber: true,
-    yearsOfExperience: true,
+    phoneNumber: true,
+    address: true,
+    hasLicense: true,
 });
 
 export default function DriverRegisterPage() {
@@ -60,7 +61,7 @@ export default function DriverRegisterPage() {
             <CircleUserRound className="w-12 h-12" />
           </div>
           <CardTitle className="text-2xl capitalize">Register as Driver</CardTitle>
-          <CardDescription>Create an account to manage your routes.</CardDescription>
+          <CardDescription>Request a driver account to start managing routes.</CardDescription>
         </CardHeader>
         <CardContent>
           <RegisterForm
@@ -71,49 +72,58 @@ export default function DriverRegisterPage() {
               lastName: '',
               email: '',
               password: '',
-              employeeCode: '',
-              licenseNumber: '',
-              yearsOfExperience: '',
+              phoneNumber: '',
+              address: '',
+              hasLicense: undefined,
             }}
           >
             <FormField
-              name="employeeCode"
+              name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Driver ID / Employee Code</FormLabel>
+                  <FormLabel>Mobile Number</FormLabel>
                   <FormControl>
-                    <Input placeholder="e.g., D-5678" {...field} />
+                    <Input placeholder="Enter mobile number" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                name="licenseNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>License Number</FormLabel>
+            <FormField
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Permanent Address</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Full home address" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              name="hasLicense"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Do you have a valid driving license?</FormLabel>
+                  <Select 
+                    onValueChange={(val) => field.onChange(val === 'yes')} 
+                    defaultValue={field.value !== undefined ? (field.value ? 'yes' : 'no') : undefined}
+                  >
                     <FormControl>
-                      <Input placeholder="e.g., DL12345" {...field} />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select license status" />
+                      </SelectTrigger>
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                name="yearsOfExperience"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Years of Experience</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="5" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                    <SelectContent>
+                      <SelectItem value="yes">Yes, I have a valid license</SelectItem>
+                      <SelectItem value="no">No, I do not have a license</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </RegisterForm>
         </CardContent>
       </Card>

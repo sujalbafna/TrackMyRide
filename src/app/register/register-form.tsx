@@ -82,11 +82,16 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
         ...userData,
         id: user.uid,
         userType: role,
+        approvalStatus: role === 'admin' ? 'approved' : 'pending',
       });
 
-      toast({ title: "Registration Successful", description: "Please sign in to continue." });
+      toast({ 
+        title: role === 'admin' ? "Registration Successful" : "Request Submitted", 
+        description: role === 'admin' 
+          ? "Please sign in to continue." 
+          : "Your joining request has been sent to the administrator for approval. You will be able to login once approved." 
+      });
       
-      // Sign the user out immediately after registration to force a clean login flow.
       await auth.signOut(); 
       router.push(`/login/${role}`);
 
@@ -111,7 +116,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>First Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Sujal" {...field} />
+                      <Input placeholder="Enter first name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -124,7 +129,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>Last Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Bafna" {...field} />
+                      <Input placeholder="Enter last name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -163,7 +168,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
 
             <Button type="submit" disabled={isSubmitting} className="w-full">
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Register
+              {role === 'admin' ? 'Register' : 'Send Joining Request'}
             </Button>
         </form>
       </Form>

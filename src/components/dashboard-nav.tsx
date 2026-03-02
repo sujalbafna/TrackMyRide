@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import Link from "next/link";
@@ -24,6 +23,7 @@ import {
   User,
   Users,
   UserX,
+  UserPlus,
 } from "lucide-react";
 import {
   Sidebar,
@@ -46,6 +46,7 @@ import { doc } from "firebase/firestore";
 const navItems = {
   admin: [
     { href: "/admin", icon: Gauge, label: "Dashboard" },
+    { href: "/admin/requests", icon: UserPlus, label: "User Requests" },
     { href: "/admin/users", icon: Users, label: "Users" },
     { href: "/admin/accounts", icon: UserX, label: "Accounts" },
     { href: "/admin/buses", icon: Bus, label: "Buses" },

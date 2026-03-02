@@ -18,13 +18,15 @@ const studentRegisterSchema = userSchema.pick({
     email: true,
     password: true,
     rollNumber: true,
+    phoneNumber: true,
     department: true,
-    year: true,
+    stopName: true,
 }).required({
     password: true,
     rollNumber: true,
+    phoneNumber: true,
     department: true,
-    year: true,
+    stopName: true,
 });
 
 export default function StudentRegisterPage() {
@@ -60,7 +62,7 @@ export default function StudentRegisterPage() {
             <User className="w-12 h-12" />
           </div>
           <CardTitle className="text-2xl capitalize">Register as Student</CardTitle>
-          <CardDescription>Create an account to track your bus and book seats.</CardDescription>
+          <CardDescription>Fill out the form to request access to the transportation system.</CardDescription>
         </CardHeader>
         <CardContent>
           <RegisterForm
@@ -72,48 +74,61 @@ export default function StudentRegisterPage() {
               email: '',
               password: '',
               rollNumber: '',
+              phoneNumber: '',
               department: '',
-              year: '',
+              stopName: '',
             }}
           >
-            <FormField
-              name="rollNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>College Enrollment ID</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., MITU22BTCS1234XX" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
-                name="department"
+                name="rollNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
+                    <FormLabel>College ID</FormLabel>
                     <FormControl>
-                      <Input placeholder="Computer Science" {...field} />
+                      <Input placeholder="Enrollment No." {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <FormField
-                name="year"
+                name="phoneNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Year</FormLabel>
+                    <FormLabel>Mobile Number</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="3" {...field} />
+                      <Input placeholder="10-digit number" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
+            <FormField
+              name="department"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Department</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Computer Science" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              name="stopName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Requested Bus Stop (Address)</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter your nearby landmark/stop" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </RegisterForm>
         </CardContent>
       </Card>

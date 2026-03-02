@@ -23,6 +23,7 @@ import { FirebaseError } from 'firebase/app';
 import { doc, getDoc } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import Link from 'next/link';
+import { UserProfile } from '@/lib/types';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -82,14 +83,39 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       const userDocRef = doc(firestore, 'users', user.uid);
       const userDoc = await getDoc(userDocRef);
 
-      if (userDoc.exists() && userDoc.data().userType === role) {
+      if (userDoc.exists()) {
+        const userData = userDoc.data() as UserProfile;
+        
+        if (userData.userType !== role) {
+            await auth.signOut();
+            toast({
+                variant: 'destructive',
+                title: 'Access Denied',
+                description: `You do not have permission to access the ${role} dashboard.`,
+            });
+            return;
+        }
+
+        if (role !== 'admin' && userData.approvalStatus !== 'approved') {
+            const status = userData.approvalStatus || 'pending';
+            await auth.signOut();
+            toast({
+                variant: status === 'pending' ? 'default' : 'destructive',
+                title: status === 'pending' ? 'Approval Pending' : 'Account Rejected',
+                description: status === 'pending' 
+                    ? "Your registration request is still pending administrator approval. Please wait for confirmation." 
+                    : "Your joining request was rejected. Please contact support if you believe this is an error.",
+            });
+            return;
+        }
+
         router.push(dashboardPath);
       } else {
-        await auth.signOut(); // Sign out the user if role doesn't match
+        await auth.signOut();
         toast({
           variant: 'destructive',
-          title: 'Access Denied',
-          description: `You do not have permission to access the ${role} dashboard.`,
+          title: 'Account Not Found',
+          description: "We couldn't find your profile in our records.",
         });
       }
     } catch (error) {

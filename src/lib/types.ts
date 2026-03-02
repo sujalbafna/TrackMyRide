@@ -9,13 +9,15 @@ export type UserProfile = {
   address?: string;
   emergencyContactName?: string;
   emergencyContactNumber?: string;
+  approvalStatus: 'pending' | 'approved' | 'rejected';
 
-  // Student specific
-  rollNumber?: string;
+  // Student & Faculty specific
+  rollNumber?: string; // Also used as College ID
   department?: string;
   year?: number;
+  stopName?: string; // Requested stop name during registration
   
-  // Student and Faculty can be assigned a stop and bus
+  // Assigned data (post-approval)
   stopId?: string;
   busId?: string;
 
@@ -26,6 +28,7 @@ export type UserProfile = {
   // Driver Specific
   licenseNumber?: string;
   yearsOfExperience?: number;
+  hasLicense?: boolean; // For driver request form
 
   // Faculty and Drivers are assigned to routes
   routeId?: string;
@@ -144,5 +147,3 @@ export type ChatMessage = {
 }
 
 export type WithId<T> = T & { id: string };
-
-    
