@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
@@ -102,14 +101,19 @@ export default function Page() {
     
     const userIdsWithAlerts = useMemo(() => {
         if (!alerts) return [];
-        // Create a unique set of user IDs from the alerts
         const ids = alerts.map(a => a.userId).filter(id => !!id);
         return [...new Set(ids)];
     }, [alerts]);
+
+    // Stabilize the dependency list for the users query using a string key.
+    // This prevents re-subscribing on every alert list refresh unless IDs change.
+    const userIdsKey = useMemo(() => userIdsWithAlerts.join(','), [userIdsWithAlerts]);
     
     const { data: users, isLoading: usersLoading } = useCollection<WithId<UserProfile>>(
-        // Only query for users if there are user IDs to fetch
-        useMemoFirebase(() => (firestore && userIdsWithAlerts.length > 0 ? query(collection(firestore, 'users'), where('id', 'in', userIdsWithAlerts)) : null), [firestore, userIdsWithAlerts])
+        useMemoFirebase(
+            () => (firestore && userIdsWithAlerts.length > 0 ? query(collection(firestore, 'users'), where('id', 'in', userIdsWithAlerts)) : null), 
+            [firestore, userIdsKey]
+        )
     );
     
     useEffect(() => {
@@ -231,5 +235,3 @@ export default function Page() {
     </SidebarInset>
   );
 }
-
-    

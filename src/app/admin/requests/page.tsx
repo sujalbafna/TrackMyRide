@@ -1,4 +1,3 @@
-
 'use client';
 
 import {
@@ -107,8 +106,8 @@ export default function RequestsPage() {
   const { toast } = useToast();
 
   const requestsRef = useMemoFirebase(
-    () => (firestore && user && !isUserLoading ? query(collection(firestore, 'users'), where('approvalStatus', '==', 'pending')) : null),
-    [firestore, user, isUserLoading]
+    () => (firestore && user?.uid && !isUserLoading ? query(collection(firestore, 'users'), where('approvalStatus', '==', 'pending')) : null),
+    [firestore, user?.uid, isUserLoading]
   );
   const { data: requests, isLoading: requestsLoading } = useCollection<UserProfile>(requestsRef);
 
@@ -127,10 +126,7 @@ export default function RequestsPage() {
             await updateDoc(userDocRef, { approvalStatus: 'approved' });
             toast({ title: "Request Approved", description: "User has been granted access." });
         } else {
-            // Option 1: Mark as rejected
             await updateDoc(userDocRef, { approvalStatus: 'rejected' });
-            // Option 2: Delete completely (cleaner but harder to track)
-            // await deleteDoc(userDocRef); 
             toast({ title: "Request Rejected", description: "The application was declined." });
         }
     } catch (error) {

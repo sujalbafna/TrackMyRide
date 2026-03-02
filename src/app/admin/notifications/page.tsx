@@ -59,11 +59,11 @@ export default function NotificationPage() {
   const { toast } = useToast();
 
   const { data: allUsers, isLoading: usersLoading } = useCollection<UserProfile>(
-    useMemoFirebase(() => (firestore && user && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user, isUserLoading])
+    useMemoFirebase(() => (firestore && user?.uid && !isUserLoading ? collection(firestore, 'users') : null), [firestore, user?.uid, isUserLoading])
   );
   
   const { data: notifications, isLoading: notificationsLoading } = useCollection<WithId<NotificationType>>(
-    useMemoFirebase(() => (firestore && user && !isUserLoading ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore, user, isUserLoading])
+    useMemoFirebase(() => (firestore && user?.uid && !isUserLoading ? query(collection(firestore, 'notifications'), orderBy('sentAt', 'desc')) : null), [firestore, user?.uid, isUserLoading])
   );
 
   const form = useForm<z.infer<typeof notificationSchema>>({

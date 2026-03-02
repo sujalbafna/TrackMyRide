@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import { collection, onSnapshot, query, where, Timestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -22,8 +21,12 @@ export function ChatNotificationListener() {
   );
   const { data: userChats } = useCollection<Chat>(userChatsQuery);
 
+  // Stabilize the dependency list for the notification listeners.
+  // We only want to tear down and rebuild listeners if the set of chat IDs changes.
+  const userChatIdsKey = useMemo(() => (userChats?.map(c => c.id).sort().join(',') || ''), [userChats]);
+
   useEffect(() => {
-    if (!userChats || !firestore || !user) {
+    if (!userChats || !firestore || !user?.uid) {
       return;
     }
 
@@ -42,9 +45,6 @@ export function ChatNotificationListener() {
             // Don't notify for user's own messages or if they are already on the chat page.
             const isOnChatPage = pathname.includes(`/driver/chat/${chat.id}`);
             if (message.senderId !== user.uid && !isOnChatPage) {
-              
-              // To show the sender's name, we'd need to fetch their profile.
-              // For simplicity, we'll show a generic notification.
               toast({
                 title: 'New Message Received',
                 description: message.text,
@@ -52,16 +52,18 @@ export function ChatNotificationListener() {
             }
           }
         });
+      }, (error) => {
+          console.error("Chat message listener error:", error);
       });
 
       return unsubscribe;
     });
 
-    // Cleanup all listeners when the component unmounts or chats change.
+    // Cleanup all listeners when the component unmounts or chat list changes identity meaningfully.
     return () => {
       unsubscribes.forEach(unsub => unsub());
     };
-  }, [userChats, firestore, user, toast, pathname]);
+  }, [userChatIdsKey, firestore, user?.uid, toast, pathname, userChats]);
 
   return null; // This component doesn't render anything.
 }
