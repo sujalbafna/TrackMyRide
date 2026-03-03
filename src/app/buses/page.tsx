@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -22,7 +21,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { generateDailyCode } from '@/lib/utils';
+import { cn, generateDailyCode } from '@/lib/utils';
 
 export default function BusesDashboard() {
   const router = useRouter();
