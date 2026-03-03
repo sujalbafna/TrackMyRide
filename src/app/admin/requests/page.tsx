@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -6,14 +7,14 @@ import {
   useMemoFirebase,
   useUser,
 } from '@/firebase';
-import { collection, query, where, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Loader2, Check, X, Mail, Phone, MapPin, Building2, CreditCard, ShieldCheck } from 'lucide-react';
+import { Loader2, Check, X, Mail, Phone, MapPin, Building2, CreditCard, ShieldCheck, BusFront } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { UserProfile, WithId } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +24,7 @@ const RequestCard = ({ user, onAction }: { user: WithId<UserProfile>, onAction: 
     const isDriver = user.userType === 'driver';
     const isFaculty = user.userType === 'faculty';
     const isStudent = user.userType === 'student';
+    const isBuses = user.userType === 'buses';
 
     return (
         <Card className="flex flex-col h-full shadow-sm hover:shadow-md transition-shadow">
@@ -36,6 +38,7 @@ const RequestCard = ({ user, onAction }: { user: WithId<UserProfile>, onAction: 
                         {isStudent && <CreditCard className="w-5 h-5" />}
                         {isFaculty && <Building2 className="w-5 h-5" />}
                         {isDriver && <ShieldCheck className="w-5 h-5" />}
+                        {isBuses && <BusFront className="w-5 h-5" />}
                     </div>
                 </div>
             </CardHeader>
@@ -66,18 +69,19 @@ const RequestCard = ({ user, onAction }: { user: WithId<UserProfile>, onAction: 
                     </>
                 )}
 
+                {(isDriver || isBuses) && (
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                        <ShieldCheck className="w-4 h-4 flex-shrink-0" />
+                        <span>ID Code: {user.employeeCode || 'N/A'}</span>
+                    </div>
+                )}
+
                 {isDriver && (
-                    <>
-                        <div className="flex items-start gap-2 text-muted-foreground">
-                            <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>Address: {user.address || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Badge variant={user.hasLicense ? "default" : "destructive"}>
-                                {user.hasLicense ? "Valid License" : "No License"}
-                            </Badge>
-                        </div>
-                    </>
+                    <div className="flex items-center gap-2">
+                        <Badge variant={user.hasLicense ? "default" : "destructive"}>
+                            {user.hasLicense ? "Valid License" : "No License"}
+                        </Badge>
+                    </div>
                 )}
             </CardContent>
             <CardFooter className="grid grid-cols-2 gap-3 pt-4 border-t">
@@ -138,6 +142,7 @@ export default function RequestsPage() {
   const studentRequests = useMemo(() => requests?.filter(r => r.userType === 'student') || [], [requests]);
   const facultyRequests = useMemo(() => requests?.filter(r => r.userType === 'faculty') || [], [requests]);
   const driverRequests = useMemo(() => requests?.filter(r => r.userType === 'driver') || [], [requests]);
+  const busesRequests = useMemo(() => requests?.filter(r => r.userType === 'buses') || [], [requests]);
 
   const isLoading = requestsLoading || isUserLoading;
 
@@ -155,7 +160,7 @@ export default function RequestsPage() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Joining Requests"
-            description="Review and approve new student, faculty, and driver accounts."
+            description="Review and approve new student, faculty, driver, and terminal accounts."
           />
 
           <Tabs defaultValue="students" className="mt-6">
@@ -163,6 +168,7 @@ export default function RequestsPage() {
               <TabsTrigger value="students">Students ({studentRequests.length})</TabsTrigger>
               <TabsTrigger value="faculty">Faculty ({facultyRequests.length})</TabsTrigger>
               <TabsTrigger value="drivers">Drivers ({driverRequests.length})</TabsTrigger>
+              <TabsTrigger value="buses">Buses ({busesRequests.length})</TabsTrigger>
             </TabsList>
             
             <TabsContent value="students">
@@ -197,6 +203,18 @@ export default function RequestsPage() {
                         ))
                     ) : (
                         <p className="text-center text-muted-foreground py-12 col-span-full">No pending driver requests.</p>
+                    )}
+                </div>
+            </TabsContent>
+
+            <TabsContent value="buses">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {busesRequests.length > 0 ? (
+                        busesRequests.map(req => (
+                            <RequestCard key={req.id} user={req} onAction={handleAction} />
+                        ))
+                    ) : (
+                        <p className="text-center text-muted-foreground py-12 col-span-full">No pending terminal requests.</p>
                     )}
                 </div>
             </TabsContent>

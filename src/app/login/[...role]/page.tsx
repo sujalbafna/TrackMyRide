@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { LoginPageForm } from '../login-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { Bus, User, UserCog, UserCheck, CircleUserRound, ChevronLeft } from 'lucide-react';
+import { Bus, User, UserCog, UserCheck, CircleUserRound, ChevronLeft, BusFront } from 'lucide-react';
 import { useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -19,6 +19,7 @@ const roleDetails: { [key: string]: { icon: React.ReactNode; dashboard: string }
   student: { icon: <User className="w-12 h-12" />, dashboard: '/student' },
   faculty: { icon: <UserCheck className="w-12 h-12" />, dashboard: '/faculty' },
   driver: { icon: <CircleUserRound className="w-12 h-12" />, dashboard: '/driver' },
+  buses: { icon: <BusFront className="w-12 h-12" />, dashboard: '/buses' },
 };
 
 export default function LoginPage() {
@@ -40,22 +41,16 @@ export default function LoginPage() {
   useEffect(() => {
     const targetDashboard = roleDetails[role]?.dashboard;
 
-    // If the role from the URL is invalid, redirect to the main login page.
     if (!role || !targetDashboard) {
       router.replace('/login');
       return;
     }
     
-    // Once loading is complete
     if (!isLoading) {
-        // If a user is logged in and we have their profile:
         if (user && userProfile?.userType) {
-            // If the logged-in user's role matches the login page they are on, redirect them to their dashboard.
             if (userProfile.userType === role) {
                 router.replace(targetDashboard);
             }
-            // If the roles do NOT match (e.g., an admin is on the student login page),
-            // we do nothing, allowing the login form to render so they can sign in as a different user.
         }
     }
   }, [isLoading, user, userProfile, role, router]);
@@ -95,7 +90,6 @@ export default function LoginPage() {
       <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-lg font-semibold text-foreground">
         <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={32} height={32} />
         <span>MIT Art, Design & Technology </span>
-        
       </Link>
 
       <Button asChild variant="outline" className="absolute top-8 right-8">

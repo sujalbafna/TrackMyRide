@@ -24,6 +24,7 @@ import {
   Users,
   UserX,
   UserPlus,
+  BusFront,
 } from "lucide-react";
 import {
   Sidebar,
@@ -77,6 +78,9 @@ const navItems = {
     { href: "/driver/status", icon: PlayCircle, label: "Route Status" },
     { href: "/driver/profile", icon: User, label: "Profile" },
     { href: "/driver/sos", icon: Siren, label: "Emergency SOS" },
+  ],
+  buses: [
+    { href: "/buses", icon: BusFront, label: "Attendance Terminal" },
   ],
 };
 

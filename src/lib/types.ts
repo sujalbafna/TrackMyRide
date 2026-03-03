@@ -1,7 +1,7 @@
 
 export type UserProfile = {
   id: string;
-  userType: 'student' | 'faculty' | 'driver' | 'admin';
+  userType: 'student' | 'faculty' | 'driver' | 'admin' | 'buses';
   firstName: string;
   lastName: string;
   email: string;
@@ -21,7 +21,7 @@ export type UserProfile = {
   stopId?: string;
   busId?: string;
 
-  // Faculty & Admin & Driver specific
+  // Faculty & Admin & Driver & Buses specific
   employeeCode?: string;
   designation?: string;
   
@@ -95,7 +95,7 @@ export type Attendance = {
     status: 'Present' | 'Absent';
     tripType?: 'morning' | 'evening';
     intention?: 'riding' | 'not_riding'; // Student/Faculty intention for the day
-    markedBy: string; // UID of faculty/admin who marked present/absent
+    markedBy: string; // UID of faculty/admin/bus_operator who marked present/absent
     markedAt: any; // Firestore Timestamp
 };
 

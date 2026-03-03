@@ -16,12 +16,12 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin, Sun, Moon } from 'lucide-react';
+import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin, Sun, Moon, Hash } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { cn, generateDailyCode } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
@@ -121,6 +121,8 @@ const DailyCheckinCard = ({ userProfile }: { userProfile: UserProfile | null }) 
     const morningAttendance = attendanceDocs?.find(a => a.tripType === 'morning') || null;
     const eveningAttendance = attendanceDocs?.find(a => a.tripType === 'evening') || null;
     
+    const dailyCode = useMemo(() => user?.uid ? generateDailyCode(user.uid) : '----', [user?.uid]);
+
     if(isLoading) {
         return (
             <Card>
@@ -134,9 +136,17 @@ const DailyCheckinCard = ({ userProfile }: { userProfile: UserProfile | null }) 
 
     return (
         <Card className="mb-6">
-            <CardHeader>
-                <CardTitle>Daily Check-in</CardTitle>
-                <CardDescription>Let us know if you're taking the bus today, {format(new Date(), 'PPP')}.</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle>Daily Check-in</CardTitle>
+                    <CardDescription>Let us know if you're taking the bus today, {format(new Date(), 'PPP')}.</CardDescription>
+                </div>
+                <div className="flex flex-col items-center bg-primary/10 p-3 rounded-lg border-2 border-primary/20">
+                    <span className="text-[10px] uppercase font-bold text-primary/70 mb-1 flex items-center gap-1">
+                        <Hash className="w-2.5 h-2.5"/> Daily Code
+                    </span>
+                    <span className="text-3xl font-black tracking-widest text-primary font-mono">{dailyCode}</span>
+                </div>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <TripCheckin tripType="morning" userProfile={userProfile} attendance={morningAttendance} />
@@ -165,8 +175,7 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
     }, [userProfile]);
 
     useEffect(() => {
-        // if the selected route changes, clear the selected stop if it's not in the new route's stops
-        if (selectedRouteId && availableStops.length > 0 && !availableStops.find(s => s.id === selectedStopId)) {
+        if (selectedRouteId && availableStops.length > 0 && selectedStopId && !availableStops.find(s => s.id === selectedStopId)) {
             setSelectedStopId(undefined);
         }
     }, [selectedRouteId, availableStops, selectedStopId]);
@@ -208,7 +217,7 @@ const BusRouteSelectionDialog = ({ userProfile, routes, buses, stops }: { userPr
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Choose Your Route &amp; Stop</DialogTitle>
+                    <DialogTitle>Choose Your Route & Stop</DialogTitle>
                     <DialogDescription>Select your desired route and pickup/drop-off stop from the lists below.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
