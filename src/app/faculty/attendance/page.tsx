@@ -1,3 +1,4 @@
+
 'use client';
 import {
   useCollection,
@@ -38,7 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { CalendarIcon, Loader2 } from 'lucide-react';
+import { CalendarIcon, Loader2, Sun, Moon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -49,6 +50,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { Calendar } from '@/components/ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 type MergedStudent = WithId<UserProfile> & {
@@ -62,13 +64,14 @@ export default function AttendancePage() {
   const { toast } = useToast();
   
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
+  const [tripType, setTripType] = useState<'morning' | 'evening'>('morning');
   const selectedDateStr = selectedDate ? format(selectedDate, 'yyyy-MM-dd') : '';
   
   const [markedAttendance, setMarkedAttendance] = useState<{[key: string]: WithId<Attendance>}>({});
 
   // 1. Get faculty's profile to find their assigned route and bus
   const { data: facultyProfile, isLoading: facultyLoading } = useDoc<UserProfile>(
-    useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
+    useMemoFirebase(() => (user?.uid && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user?.uid, firestore, isUserLoading])
   );
   const assignedRouteId = facultyProfile?.routeId;
   const assignedBusId = facultyProfile?.busId;
@@ -87,14 +90,14 @@ export default function AttendancePage() {
       ), [assignedBusId, firestore])
   );
 
-  // 4. Fetch attendance records for the selected date for students on this bus.
+  // 4. Fetch attendance records for the selected date and trip for students on this bus.
   useEffect(() => {
     if (!firestore || !students || students.length === 0 || !selectedDateStr || !assignedRouteId) {
         setMarkedAttendance({});
         return;
     };
     
-    setMarkedAttendance({}); // Clear previous records when date changes
+    setMarkedAttendance({}); // Clear previous records when parameters change
     const studentIds = students.map(s => s.id);
     if(studentIds.length === 0) return;
 
@@ -102,6 +105,7 @@ export default function AttendancePage() {
         collection(firestore, 'attendance'),
         where('routeId', '==', assignedRouteId),
         where('attendanceDate', '==', selectedDateStr),
+        where('tripType', '==', tripType),
         where('userId', 'in', studentIds)
     );
 
@@ -116,7 +120,7 @@ export default function AttendancePage() {
 
     return () => unsubscribe();
 
-  }, [students, firestore, assignedRouteId, selectedDateStr]);
+  }, [students, firestore, assignedRouteId, selectedDateStr, tripType]);
 
 
   useEffect(() => {
@@ -125,7 +129,7 @@ export default function AttendancePage() {
     }
   }, [isUserLoading, user, router]);
 
-  // 6. Merge student data with their attendance record for the selected date
+  // 6. Merge student data with their attendance record for the selected date/trip
   const mergedStudents = useMemo<MergedStudent[]>(() => {
     if (!students) return [];
     return students.map((student) => ({
@@ -145,10 +149,11 @@ export default function AttendancePage() {
 
     const attendanceRecord: Omit<Attendance, 'id'> = {
       userId: student.id,
-      bookingId: `manual-${attendanceDateStr}-${student.id}`, // Create a predictable ID
+      bookingId: `manual-${attendanceDateStr}-${tripType}-${student.id}`, // Create a predictable ID
       busId: assignedBusId,
       routeId: assignedRouteId,
       attendanceDate: attendanceDateStr,
+      tripType: tripType,
       status: newStatus,
       markedBy: user.uid,
       markedAt: Timestamp.now(),
@@ -164,7 +169,8 @@ export default function AttendancePage() {
         await setDoc(attendanceDocRef, { status: newStatus, markedAt: Timestamp.now() }, { merge: true });
       } else {
         // Create new record
-        attendanceDocRef = doc(collection(firestore, 'attendance'));
+        const checkinId = `checkin-${attendanceDateStr}-${tripType}-${student.id}`;
+        attendanceDocRef = doc(firestore, 'attendance', checkinId);
         await setDoc(attendanceDocRef, attendanceRecord);
       }
       
@@ -206,34 +212,54 @@ export default function AttendancePage() {
             title="Bus Attendance Management"
             description={`Mark or view attendance for ${route?.name || 'your route'}.`}
             />
-             <Popover>
-                <PopoverTrigger asChild>
-                <Button
-                    variant={"outline"}
-                    className={cn(
-                    "w-full md:w-[280px] justify-start text-left font-normal",
-                    !selectedDate && "text-muted-foreground"
-                    )}
-                >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
-                </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                <Calendar
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={setSelectedDate}
-                    initialFocus
-                />
-                </PopoverContent>
-            </Popover>
+            <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                <Select value={tripType} onValueChange={(val: any) => setTripType(val)}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Select Trip" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="morning">
+                            <div className="flex items-center gap-2">
+                                <Sun className="w-4 h-4 text-orange-500" /> Morning Trip
+                            </div>
+                        </SelectItem>
+                        <SelectItem value="evening">
+                            <div className="flex items-center gap-2">
+                                <Moon className="w-4 h-4 text-blue-500" /> Evening Trip
+                            </div>
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className={cn(
+                        "w-full sm:w-[240px] justify-start text-left font-normal",
+                        !selectedDate && "text-muted-foreground"
+                        )}
+                    >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {selectedDate ? format(selectedDate, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={setSelectedDate}
+                        initialFocus
+                    />
+                    </PopoverContent>
+                </Popover>
+            </div>
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Passenger List for {selectedDate ? format(selectedDate, 'PPP') : ''}</CardTitle>
+            <CardTitle>Passenger List - {tripType.charAt(0).toUpperCase() + tripType.slice(1)} Trip</CardTitle>
             <CardDescription>
-              Mark each student as present. Changes are saved automatically.
+              Marking students for {selectedDate ? format(selectedDate, 'PPP') : ''}.
             </CardDescription>
           </CardHeader>
           <CardContent>

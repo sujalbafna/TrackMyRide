@@ -93,6 +93,7 @@ export type Attendance = {
     routeId: string;
     attendanceDate: string; // "YYYY-MM-DD"
     status: 'Present' | 'Absent';
+    tripType?: 'morning' | 'evening';
     intention?: 'riding' | 'not_riding'; // Student/Faculty intention for the day
     markedBy: string; // UID of faculty/admin who marked present/absent
     markedAt: any; // Firestore Timestamp

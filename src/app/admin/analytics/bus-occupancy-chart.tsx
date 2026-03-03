@@ -1,12 +1,13 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { Attendance, Bus, WithId } from '@/lib/types';
 import { format } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface BusOccupancyChartProps {
   buses: WithId<Bus>[];
@@ -25,12 +26,13 @@ const chartConfig = {
 };
 
 export function BusOccupancyChart({ buses, attendance }: BusOccupancyChartProps) {
+  const [tripFilter, setTripType] = useState<'morning' | 'evening'>('morning');
   const today = format(new Date(), 'yyyy-MM-dd');
 
   const chartData = useMemo(() => {
     return buses.map(bus => {
       const confirmedRiders = attendance.filter(
-        a => a.busId === bus.id && a.attendanceDate === today && a.intention === 'riding'
+        a => a.busId === bus.id && a.attendanceDate === today && a.intention === 'riding' && (a.tripType === tripFilter || !a.tripType)
       ).length;
 
       const availableSeats = bus.capacity - confirmedRiders;
@@ -42,13 +44,21 @@ export function BusOccupancyChart({ buses, attendance }: BusOccupancyChartProps)
         capacity: bus.capacity,
       };
     }).sort((a,b) => a.busNumber.localeCompare(b.busNumber));
-  }, [buses, attendance, today]);
+  }, [buses, attendance, today, tripFilter]);
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Today's Bus Occupancy</CardTitle>
-        <CardDescription>Confirmed riders for {format(new Date(), 'PPP')}.</CardDescription>
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <CardTitle>Today's Bus Occupancy</CardTitle>
+            <CardDescription>Confirmed riders for {format(new Date(), 'PPP')}.</CardDescription>
+        </div>
+        <Tabs value={tripFilter} onValueChange={(v: any) => setTripType(v)}>
+            <TabsList>
+                <TabsTrigger value="morning">Morning</TabsTrigger>
+                <TabsTrigger value="evening">Evening</TabsTrigger>
+            </TabsList>
+        </Tabs>
       </CardHeader>
       <CardContent>
         {chartData.length > 0 ? (

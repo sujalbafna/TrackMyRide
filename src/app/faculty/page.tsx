@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin } from 'lucide-react';
+import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin, Sun, Moon } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
 import { format } from 'date-fns';
@@ -25,22 +25,12 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 
-const DailyCheckinCard = () => {
-    const { user } = useUser();
+const TripCheckin = ({ tripType, userProfile, attendance }: { tripType: 'morning' | 'evening', userProfile: UserProfile | null, attendance: Attendance | null }) => {
     const firestore = useFirestore();
+    const { user } = useUser();
     const { toast } = useToast();
     const today = format(new Date(), 'yyyy-MM-dd');
     const [isUpdating, setIsUpdating] = useState(false);
-
-    const {data: userProfile} = useDoc<UserProfile>(useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [user, firestore]));
-
-    const attendanceRef = useMemoFirebase(() => {
-        if (!user || !firestore) return null;
-        const checkinId = `checkin-${today}-${user.uid}`;
-        return doc(firestore, 'attendance', checkinId);
-    }, [user, firestore, today]);
-
-    const { data: todaysAttendance, isLoading } = useDoc<Attendance>(attendanceRef);
 
     const handleSetIntention = async (intention: 'riding' | 'not_riding') => {
         if (!user || !firestore || !userProfile?.busId || !userProfile?.routeId) {
@@ -49,7 +39,7 @@ const DailyCheckinCard = () => {
         }
         setIsUpdating(true);
         try {
-            const checkinId = `checkin-${today}-${user.uid}`;
+            const checkinId = `checkin-${today}-${tripType}-${user.uid}`;
             const attendanceDocRef = doc(firestore, 'attendance', checkinId);
 
             const attendanceData: Partial<Attendance> = {
@@ -58,13 +48,14 @@ const DailyCheckinCard = () => {
                 busId: userProfile.busId,
                 routeId: userProfile.routeId,
                 attendanceDate: today,
+                tripType: tripType,
                 intention: intention,
                 markedAt: Timestamp.now(),
             };
             
             await setDoc(attendanceDocRef, attendanceData, { merge: true });
 
-            toast({ title: 'Status Updated', description: `You have marked that you are ${intention === 'riding' ? 'riding' : 'not riding'} today.` });
+            toast({ title: 'Status Updated', description: `Your ${tripType} status has been updated.` });
 
         } catch (error) {
             console.error(error);
@@ -73,6 +64,62 @@ const DailyCheckinCard = () => {
             setIsUpdating(false);
         }
     }
+
+    const isRiding = attendance?.intention === 'riding';
+    const isNotRiding = attendance?.intention === 'not_riding';
+
+    return (
+        <div className="space-y-3 p-4 border rounded-lg bg-muted/20">
+            <div className="flex items-center gap-2 font-semibold">
+                {tripType === 'morning' ? <Sun className="text-orange-500 w-5 h-5"/> : <Moon className="text-blue-500 w-5 h-5"/>}
+                <span className="capitalize">{tripType} Trip {tripType === 'morning' ? '(To College)' : '(To Home)'}</span>
+            </div>
+            
+            <div className="flex flex-col sm:flex-row gap-2">
+                <Button 
+                    className="flex-1 h-12" 
+                    variant={isRiding ? 'default' : 'outline'} 
+                    onClick={() => handleSetIntention('riding')} 
+                    disabled={isUpdating}
+                >
+                    <Check className={cn('mr-2 w-4 h-4', isRiding ? 'opacity-100' : 'opacity-0')}/> Riding
+                </Button>
+                <Button 
+                    className="flex-1 h-12" 
+                    variant={isNotRiding ? 'destructive' : 'outline'} 
+                    onClick={() => handleSetIntention('not_riding')} 
+                    disabled={isUpdating}
+                >
+                    <X className={cn('mr-2 w-4 h-4', isNotRiding ? 'opacity-100' : 'opacity-0')}/> Not Riding
+                </Button>
+            </div>
+            {attendance?.intention && (
+                <p className={cn("text-xs text-center font-medium", isRiding ? "text-green-600" : "text-red-600")}>
+                    Status: {isRiding ? "Confirmed" : "Opted Out"}
+                </p>
+            )}
+        </div>
+    )
+}
+
+const DailyCheckinCard = ({ userProfile }: { userProfile: UserProfile | null }) => {
+    const { user } = useUser();
+    const firestore = useFirestore();
+    const today = format(new Date(), 'yyyy-MM-dd');
+
+    const attendanceQuery = useMemoFirebase(() => {
+        if (!user || !firestore) return null;
+        return query(
+            collection(firestore, 'attendance'),
+            where('userId', '==', user.uid),
+            where('attendanceDate', '==', today)
+        );
+    }, [user, firestore, today]);
+
+    const { data: attendanceDocs, isLoading } = useCollection<Attendance>(attendanceQuery);
+
+    const morningAttendance = attendanceDocs?.find(a => a.tripType === 'morning') || null;
+    const eveningAttendance = attendanceDocs?.find(a => a.tripType === 'evening') || null;
     
     if(isLoading) {
         return (
@@ -86,35 +133,14 @@ const DailyCheckinCard = () => {
     }
 
     return (
-        <Card>
+        <Card className="mb-6">
             <CardHeader>
                 <CardTitle>Daily Check-in</CardTitle>
                 <CardDescription>Let us know if you're taking the bus today, {format(new Date(), 'PPP')}.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-                {todaysAttendance?.intention ? (
-                    <div className={cn('p-4 rounded-md text-center font-semibold', todaysAttendance.intention === 'riding' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800')}>
-                        {todaysAttendance.intention === 'riding' ? "You are confirmed for today's ride." : "You have opted out of today's ride."}
-                    </div>
-                ) : null}
-                <div className='flex flex-col sm:flex-row gap-4'>
-                    <Button 
-                        className='w-full' 
-                        variant={todaysAttendance?.intention === 'riding' ? 'default' : 'outline'} 
-                        onClick={() => handleSetIntention('riding')} 
-                        disabled={isUpdating}
-                    >
-                        <Check className='mr-2'/> Riding Today
-                    </Button>
-                    <Button 
-                        className='w-full' 
-                        variant={todaysAttendance?.intention === 'not_riding' ? 'destructive' : 'outline'} 
-                        onClick={() => handleSetIntention('not_riding')} 
-                        disabled={isUpdating}
-                    >
-                        <X className='mr-2'/> Not Riding Today
-                    </Button>
-                </div>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <TripCheckin tripType="morning" userProfile={userProfile} attendance={morningAttendance} />
+                <TripCheckin tripType="evening" userProfile={userProfile} attendance={eveningAttendance} />
             </CardContent>
         </Card>
     );
@@ -243,7 +269,7 @@ export default function FacultyDashboard() {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<WithId<UserProfile>>(
-      useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, isUserLoading, firestore])
+      useMemoFirebase(() => (user?.uid && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user?.uid, isUserLoading, firestore])
   );
 
   const { data: route, isLoading: routeLoading } = useDoc<Route>(
@@ -309,7 +335,7 @@ export default function FacultyDashboard() {
           />
 
           <div className="grid gap-6">
-            <DailyCheckinCard />
+            <DailyCheckinCard userProfile={userProfile} />
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2">
                  <Card>
