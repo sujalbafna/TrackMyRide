@@ -4,7 +4,7 @@ This document provides a comprehensive technical overview of the "Track My Ride"
 
 ## 1. Project Overview
 
-"Track My Ride" is a holistic, cloud-native software platform designed to manage and optimize transportation systems for institutions like universities. It replaces fragmented, hardware-dependent solutions with a single, unified web application that serves administrators, drivers, faculty, and students. The system provides real-time vehicle tracking, digital payments, automated passenger management, and robust communication channels without requiring any specialized hardware.
+"Track My Ride" is a holistic, cloud-native software platform designed to manage and optimize transportation systems for institutions like universities. It replaces fragmented, hardware-dependent solutions with a single, unified web application that serves administrators, drivers, faculty, students, and bus terminal operators. The system provides real-time vehicle tracking, digital payments, automated passenger management via daily security codes, and robust communication channels without requiring any specialized hardware.
 
 ## 2. Technology Stack
 
@@ -25,124 +25,69 @@ The application is built on a modern, serverless technology stack designed for s
 
 The application follows a classic serverless web architecture, with a powerful frontend client that interacts directly with backend cloud services.
 
-1.  **Frontend Application (Next.js):** This is the user-facing part of the system, containing all UI components and client-side logic. It's a single codebase that renders different dashboards and features based on the logged-in user's role (`admin`, `driver`, `faculty`, `student`).
-2.  **Firebase Backend:** Firebase serves as the core backend, providing:
-    - **User Authentication:** Manages all user sign-ups and logins. Each user is assigned a role that dictates their access level.
-    - **Firestore Database:** Acts as the "single source of truth." All data—user profiles, bus locations, routes, fees, attendance records—is stored in Firestore. Its real-time capabilities are crucial for features like live bus tracking, where location updates are automatically pushed to all connected clients.
-3.  **Serverless Flows (Genkit):** For secure or complex backend operations, the application uses serverless functions defined with Genkit. These flows are triggered by the frontend to perform specific tasks, such as:
-    - **Creating Razorpay Orders:** Securely interacts with the Razorpay API to initiate payment transactions without exposing sensitive keys on the client.
-    - **Deleting Auth Users:** Securely deletes a user's account from Firebase Authentication, a privileged operation that cannot be done from the client.
+1.  **Frontend Application (Next.js):** A single codebase that renders different dashboards based on the logged-in user's role (`admin`, `driver`, `faculty`, `student`, `buses`).
+2.  **Firebase Backend:** 
+    - **User Authentication:** Manages logins and registration. New users (except admins) enter a `pending` state awaiting approval.
+    - **Firestore Database:** The single source of truth for location data, user profiles, routes, and attendance.
+3.  **Security & Approvals:** A built-in approval workflow ensures that only authorized users (accepted by an Admin) can access dashboard features.
 
 ## 4. Key Features & Implementation
 
 ### Role-Based Dashboards
-- **How it works:** After a user logs in, their `userType` is fetched from their profile in Firestore. The application's navigation and layout components then render the appropriate dashboard and menu items for that role. All dashboards (`/admin`, `/student`, `/faculty`, `/driver`) are protected routes that redirect unauthenticated or unauthorized users.
+After login, the system identifies the `userType` and `approvalStatus`. Only `approved` users can access their specific dashboards.
 
 ### Real-Time Bus Tracking
-- **How it works:**
-  1.  A **Driver** enables location sharing from their dashboard. The browser's Geolocation API periodically captures the device's latitude and longitude.
-  2.  These coordinates are written directly to the corresponding `Bus` document in Firestore.
-  3.  **Admins, Students, and Faculty** have a map component on their dashboard that subscribes to real-time updates for the `Bus` documents.
-  4.  Whenever the location data in Firestore changes, the update is automatically pushed to these clients, and the bus marker on the map moves in real-time without any need for polling or page refreshes.
+Drivers toggle "Share Live Location" on their mobile devices. The Geolocation API writes coordinates to Firestore, which are then streamed in real-time to the Maps on Student, Faculty, and Admin dashboards.
+
+### 4-Digit Daily Code Attendance
+- **How it works:** Every Student and Faculty member has a unique 4-digit code displayed on their dashboard.
+- **Deterministic Generation:** The code is generated using a hash of the user's ID and the current date, meaning it rotates every 24 hours.
+- **Verification:** A "Buses" terminal operator enters this code into their dashboard. The system verifies the code against the assigned passengers for that specific bus and marks them **Present**.
 
 ### Self-Service Route & Stop Selection
-- **How it works:**
-  1.  An **Admin** defines routes, stops, and assigns buses and drivers.
-  2.  A **Student or Faculty** member uses a dialog on their dashboard to select their desired route and stop.
-  3.  This action updates their `UserProfile` document in Firestore, setting their `routeId`, `stopId`, and the corresponding `busId` based on the route's configuration. The system is now aware of which bus they intend to take.
+Students and Faculty can browse available routes and self-assign to a stop. This automatically links them to the correct bus for attendance and tracking.
 
 ### Fee Management & Digital Payments
-- **How it works:**
-  1.  An **Admin** assigns a fee to one or more students. This creates a `Fee` document in Firestore for each student with a `pending` status.
-  2.  A **Student** sees the pending fee on their dashboard and clicks "Pay Now."
-  3.  The frontend calls the `createRazorpayOrder` Genkit flow, which securely communicates with the Razorpay API to create a payment order.
-  4.  The Razorpay checkout modal opens on the client. Upon successful payment, the frontend updates the `Fee` document in Firestore, setting the status to `paid` and storing the `transactionId`.
-
-### SOS Emergency Alerts
-- **How it works:**
-  1.  A **Student or Driver** clicks the SOS button on their dashboard.
-  2.  The client creates a new `SOSAlert` document in Firestore with a status of `active` and includes the user's ID.
-  3.  The **Admin** dashboard subscribes to the `sosAlerts` collection. New active alerts appear in real-time on the "Safety & Security" page, allowing for immediate action.
+Admins assign fees; students pay via an integrated Razorpay gateway. Transaction IDs and payment status are updated instantly in Firestore.
 
 ## 5. Core Data Models (Firestore Collections)
 
-- **`users`**: Stores a profile for every user in the system.
-  - `id`: The user's UID from Firebase Auth.
-  - `userType`: `admin`, `student`, `faculty`, or `driver`.
-  - `firstName`, `lastName`, `email`, etc.
-  - `routeId`, `busId`, `stopId`: Links the user to their assigned transportation.
-
-- **`buses`**: Contains details for each bus in the fleet.
-  - `busNumber`, `capacity`.
-  - `driverId`: The UID of the assigned driver.
-  - `currentLatitude`, `currentLongitude`: For live tracking.
-
-- **`routes`**: Defines the transportation routes.
-  - `name`, `description`.
-  - `busId`, `driverId`: The bus and driver assigned to this route.
-  - `stopOrder`: An array of `stopId`s, defining the sequence of stops.
-
-- **`stops`**: Represents individual pickup/drop-off points.
-  - `name`, `routeId`.
-  - `stopOrder`: The numerical order of the stop within the route.
-
-- **`fees`**: Tracks all financial charges assigned to students.
-  - `studentId`, `amount`, `status` (`pending`, `paid`, `overdue`).
-  - `dueDate`, `paidAt`, `transactionId`.
-
-- **`attendance`**: Records daily check-ins and actual attendance.
-  - `userId`, `busId`, `routeId`.
-  - `attendanceDate`, `status` (`Present`, `Absent`).
-  - `intention` (`riding`, `not_riding`): Used for daily passenger counts.
-
-- **`notifications`**: Stores all broadcast messages.
-  - `userId`: The recipient's UID (or 'all' for system-wide announcements).
-  - `message`, `type`, `sentAt`, `isRead`.
-
-- **`sosAlerts`**: A log of all emergency alerts.
-  - `userId`, `timestamp`, `status` (`active`, `acknowledged`, `resolved`).
-  - `message`: Optional details about the emergency.
+- **`users`**: Stores profiles. Includes `userType` (`admin`, `student`, `faculty`, `driver`, `buses`) and `approvalStatus`.
+- **`buses`**: Vehicle details, capacity, assigned driver, and `currentLatitude`/`currentLongitude`.
+- **`routes`**: Path definitions, descriptions, and assigned vehicles.
+- **`stops`**: Individual pickup/drop-off points linked to routes.
+- **`fees`**: Financial records for student transportation charges.
+- **`attendance`**: Daily records. Includes `tripType` (`morning`, `evening`) and `status` (`Present`, `Absent`).
+- **`sosAlerts`**: Emergency signals from drivers or students.
 
 ## 6. Role-Based Workflows
 
 ### Administrator Workflow
-1.  **System Setup:** Logs in to create and manage the bus fleet (`buses`) and transportation `routes`.
-2.  **User Management:** Registers or updates profiles for students, faculty, and drivers. Can bulk delete accounts or export user lists to CSV.
-3.  **Financial Oversight:** Defines and assigns fees to students. Monitors payment statuses (Paid, Pending, Overdue) via the dashboard.
-4.  **Operational Monitoring:**
-    - Views real-time locations of all active buses on a centralized map.
-    - Monitors "Bus Occupancy" based on daily passenger intentions.
-    - Tracks "Daily SOS Alerts" and manages emergency response.
-5.  **Communication:** Composes and broadcasts system-wide notifications (e.g., weather delays, closures) to all users.
-6.  **Reporting:** Generates and exports detailed "Attendance Matrix" reports for audits and compliance.
+1.  **Approvals:** Monitors the "Joining Requests" page to accept or reject new student, faculty, driver, and terminal accounts.
+2.  **Fleet Management:** Configures buses, defines routes, and creates stops.
+3.  **Assignments:** Links drivers to buses and routes.
+4.  **Financials:** Assigns fees to students and tracks collection status.
+5.  **Oversight:** Views all buses on a live map and monitors active SOS alerts.
 
 ### Student Workflow
-1.  **Registration & Profile:** Registers an account and provides academic details (Roll No, Department).
-2.  **Transportation Selection:** Browses available routes and stops, then self-assigns to a preferred bus stop.
-3.  **Daily Operations:**
-    - **Daily Check-in:** Marks intention to ride the bus ("Riding Today" or "Not Riding Today") each morning.
-    - **Live Tracking:** Monitors the assigned bus's real-time location on a map to minimize wait times.
-    - **Arrival Alerts:** Receives notifications about delays or announcements from faculty/admin.
-4.  **Payments:** Views pending fees and completes digital payments using the integrated Razorpay gateway.
-5.  **Safety:** Triggers an "SOS Alert" in case of emergencies, providing an optional message to administrators.
-6.  **History:** Reviews personal attendance history and notification logs in the profile section.
+1.  **Registration:** Submits a request with College ID, Department, and requested Stop.
+2.  **Selection:** Once approved, selects a bus route and specific stop.
+3.  **Daily Action:** Views their **4-digit Daily Code** on the dashboard.
+4.  **Tracking:** Monitors their assigned bus's location in real-time.
+5.  **Payments:** Completes fee payments via the digital gateway.
 
 ### Faculty Workflow
-1.  **Registration & Profile:** Registers as a faculty member and provides department/designation details.
-2.  **Transportation Selection:** Like students, self-assigns to a route and stop for personal travel.
-3.  **Daily Operations:**
-    - **Daily Check-in:** Confirms travel intention for the day.
-    - **Live Tracking:** Monitors the bus's location relative to their stop.
-4.  **Attendance Management:** Accesses the "Attendance" page to mark assigned students as "Present" or "Absent" for each trip.
-5.  **Communication:** Sends localized announcements (e.g., "Bus is at Stop X") specifically to students assigned to their bus.
-6.  **Safety:** Monitors general route safety and can update personal emergency contact information.
+1.  **Registration:** Submits a faculty joining request.
+2.  **Attendance:** In addition to their own daily code, they can access an "Attendance" list to manually mark students present for their assigned bus trip.
+3.  **Communication:** Broadcasts announcements (e.g., "Bus is starting late") to students on their route.
 
 ### Driver Workflow
-1.  **Registration & Assignments:** Registers with license details. Views their assigned bus and route as configured by the admin.
-2.  **Active Route Management:**
-    - **Location Sharing:** Toggles "Share Live Location" via mobile GPS to start the real-time tracking stream.
-    - **Passenger Counts:** Views the total count of "Confirmed Passengers" based on student/faculty daily check-ins.
-    - **Passenger List:** Reviews a detailed breakdown of which passengers are expected at each stop along the route.
-3.  **Communication:** Uses the "Driver Chat" to coordinate with other drivers in the fleet.
-4.  **Safety:** Triggers an immediate "SOS Alert" to administrators in case of vehicle breakdown, accident, or medical emergency.
-5.  **Profile:** Keeps license and experience information updated for administrative records.
+1.  **Route View:** Sees their assigned route, stops, and the list of passengers expected today.
+2.  **Location Sharing:** Starts the GPS stream to allow passengers to track the bus.
+3.  **Safety:** Triggers an SOS alert in case of breakdown or emergency.
+
+### "Buses" Terminal Operator Workflow
+1.  **Login:** Registers a "Buses" account (e.g., for a bus-mounted tablet or conductor).
+2.  **Setup:** Selects the specific **Bus** they are operating and the **Trip** (Morning or Evening).
+3.  **Attendance Marking:** As passengers board, the operator asks for their 4-digit code and enters it.
+4.  **Confirmation:** If the code is valid for a passenger assigned to that bus, the system provides a success message and marks them "Present" instantly.
