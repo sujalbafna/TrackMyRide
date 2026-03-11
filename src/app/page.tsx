@@ -33,6 +33,17 @@ export default function Home() {
         <p className="text-muted-foreground mt-2 text-base md:text-lg">
           Your smart school bus transportation solution.
         </p>
+        <p className="text-muted-foreground mt-1 text-sm md:text-base">
+          Developed And Hosted By{" "}
+          <a 
+            href="https://www.linkedin.com/in/sujal-bafna/" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="text-primary font-semibold hover:underline"
+          >
+            Sujal Bafna
+          </a>
+        </p>
       </div>
 
       <div className="relative z-10 w-full max-w-5xl">
