@@ -24,7 +24,7 @@ import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 interface RegisterFormProps {
-  role: 'student' | 'faculty' | 'driver' | 'admin';
+  role: 'student' | 'faculty' | 'driver' | 'admin' | 'buses';
   schema: z.AnyZodObject;
   defaultValues: Record<string, any>;
   children?: React.ReactNode;
@@ -116,7 +116,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>First Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter first name" {...field} />
+                      <Input placeholder="Sujal" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
