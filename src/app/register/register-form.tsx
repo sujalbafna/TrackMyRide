@@ -129,7 +129,7 @@ export function RegisterForm({ role, schema, defaultValues, children }: Register
                   <FormItem>
                     <FormLabel>Last Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter last name" {...field} />
+                      <Input placeholder="Bafna" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
