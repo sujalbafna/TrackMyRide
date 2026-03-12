@@ -12,12 +12,13 @@ Navigate to the [Google Cloud Console](https://console.cloud.google.com/), selec
 4.  **Geolocation API** (Optional): Provides higher accuracy for identifying the user's current position.
 
 ### API Key Restrictions (Crucial for Security)
-In the **Google Cloud Console > Keys & Credentials** page, click on your API Key and set the following to prevent unauthorized use:
+In the **Google Cloud Console > Keys & Credentials** page, click on your API Key and set the following:
 
-- **Application restrictions**: Select **Websites**.
-  - Click **Add an item** and enter your domain (e.g., `*.web.app/*`, `*.firebaseapp.com/*`) and `http://localhost:3000/*` for local development.
+- **Application restrictions**: 
+  - **For Development in Firebase Studio**: You can select **None** to ensure the map loads correctly within the cloud workstation environment.
+  - **For Production**: Select **Websites**. Enter your domain (e.g., `*.web.app/*`, `*.firebaseapp.com/*`).
 - **API restrictions**: Select **Restrict key**.
-  - From the dropdown, select the 4 APIs mentioned above (Maps JS, Places, Directions, Geolocation).
+  - From the dropdown, select the 4 APIs mentioned above (Maps JS, Places, Directions, Geolocation). This is important even if Application restrictions are set to "None".
 
 ---
 
