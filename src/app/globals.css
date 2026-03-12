@@ -94,3 +94,9 @@
     -moz-appearance: textfield;
   }
 }
+
+/* Ensure Google Places Autocomplete dropdown is visible above Radix Dialogs */
+.pac-container {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}

@@ -16,7 +16,7 @@ import { Bus, UserProfile, WithId, Stop } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Autocomplete, useJsApiLoader } from '@react-google-maps/api';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { MapView } from '@/components/map-view';
 
 const libraries: ("places")[] = ["places"];
@@ -235,7 +235,7 @@ function StopItem({ index, remove, control, setValue, isLoaded, canRemove }: {
 }) {
     const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
 
-    const onPlaceChanged = () => {
+    const onPlaceChanged = useCallback(() => {
         if (autocomplete) {
             const place = autocomplete.getPlace();
             if (place.geometry && place.geometry.location) {
@@ -243,12 +243,12 @@ function StopItem({ index, remove, control, setValue, isLoaded, canRemove }: {
                 const lng = place.geometry.location.lng();
                 const name = place.formatted_address || place.name || '';
                 
-                setValue(`stops.${index}.name`, name, { shouldValidate: true });
-                setValue(`stops.${index}.latitude`, lat, { shouldValidate: true });
-                setValue(`stops.${index}.longitude`, lng, { shouldValidate: true });
+                setValue(`stops.${index}.name`, name, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+                setValue(`stops.${index}.latitude`, lat, { shouldValidate: true, shouldDirty: true });
+                setValue(`stops.${index}.longitude`, lng, { shouldValidate: true, shouldDirty: true });
             }
         }
-    };
+    }, [autocomplete, index, setValue]);
 
     return (
         <div className="p-4 border rounded-lg bg-card shadow-sm hover:shadow-md transition-shadow relative">
@@ -279,7 +279,12 @@ function StopItem({ index, remove, control, setValue, isLoaded, canRemove }: {
                                 onLoad={(instance) => setAutocomplete(instance)} 
                                 onPlaceChanged={onPlaceChanged}
                             >
-                                <Input placeholder="Search for location (Stop Name)" {...field} className="bg-background" />
+                                <Input 
+                                  placeholder="Search for location (Stop Name)" 
+                                  {...field} 
+                                  className="bg-background"
+                                  autoComplete="off"
+                                />
                             </Autocomplete>
                         ) : (
                             <Input placeholder="Loading map services..." {...field} disabled />

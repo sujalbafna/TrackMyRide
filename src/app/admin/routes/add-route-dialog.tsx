@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -119,7 +118,15 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
           Add New Route
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-screen-xl h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent 
+        className="max-w-screen-xl h-[90vh] overflow-hidden flex flex-col"
+        onInteractOutside={(e) => {
+          // Prevent the dialog focus trap from interfering with clicks on Google Maps suggestions
+          if (e.target instanceof Element && e.target.closest('.pac-container')) {
+            e.preventDefault();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
           <DialogDescription>
