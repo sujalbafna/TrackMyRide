@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin, Sun, Moon, Hash } from 'lucide-react';
+import { ClipboardCheck, Loader2, Users, Map as MapIcon, Check, X, Edit, MapPin, Sun, Moon, Hash, Info } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { MapView } from '@/components/map-view';
 import { format } from 'date-fns';
@@ -24,6 +24,8 @@ import { useToast } from '@/hooks/use-toast';
 import { cn, generateDailyCode } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import { RouteTimeline } from '@/components/route-timeline';
 
 const TripCheckin = ({ tripType, userProfile, attendance }: { tripType: 'morning' | 'evening', userProfile: UserProfile | null, attendance: Attendance | null }) => {
     const firestore = useFirestore();
@@ -334,6 +336,8 @@ export default function FacultyDashboard() {
     );
   }
 
+  const isTripActive = bus?.status === 'on_trip';
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
@@ -343,22 +347,45 @@ export default function FacultyDashboard() {
             description="Manage student attendance and view bus information."
           />
 
+          {!isTripActive && bus && (
+            <Alert className='mb-6 bg-blue-50 border-blue-200'>
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertTitle className='text-blue-800 font-bold'>Trip Not Started</AlertTitle>
+              <AlertDescription className='text-blue-700'>The bus is currently at the base. Tracking will begin once the driver starts the journey.</AlertDescription>
+            </Alert>
+          )}
+
           <div className="grid gap-6">
             <DailyCheckinCard userProfile={userProfile} />
             <div className="grid gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                 <Card>
-                  <CardHeader>
-                    <CardTitle>Live Bus Monitoring</CardTitle>
-                    <CardDescription>
-                      Real-time location of your assigned bus.
-                    </CardDescription>
+              <div className="lg:col-span-2 space-y-6">
+                 <Card className={cn(isTripActive && 'border-primary ring-1 ring-primary/20')}>
+                  <CardHeader className='flex-row items-center justify-between'>
+                    <div>
+                      <CardTitle className='flex items-center gap-2'>
+                        Live Bus Monitoring
+                        {isTripActive && <Badge className='bg-green-500 animate-pulse'>LIVE NOW</Badge>}
+                      </CardTitle>
+                      <CardDescription>
+                        Real-time location of your assigned bus.
+                      </CardDescription>
+                    </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
+                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
                       <MapView stops={routeStops || []} bus={bus || undefined}/>
                     </div>
                   </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader className="flex flex-row items-center gap-2">
+                        <MapPin className="text-primary w-5 h-5"/>
+                        <CardTitle>Route Timeline</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <RouteTimeline stops={routeStops || []} userStopId={userProfile.stopId} currentStopId={bus?.currentStopId} />
+                    </CardContent>
                 </Card>
               </div>
 
@@ -403,7 +430,7 @@ export default function FacultyDashboard() {
                    <CardContent>
                       <Link href="/faculty/attendance" passHref>
                         <Button className="w-full">
-                            <ClipboardCheck className="mr-2 h-4 w-4" /> Go to Attendance
+                            <ClipboardCheck className="mr-2 h-4 w-4" /> Mark Passenger Attendance
                         </Button>
                     </Link>
                   </CardContent>

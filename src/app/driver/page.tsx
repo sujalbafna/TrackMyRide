@@ -25,6 +25,9 @@ import {
   PowerOff,
   Users,
   Route as RouteIcon,
+  CheckCircle2,
+  MapPin,
+  CircleStop,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import Link from 'next/link';
@@ -76,6 +79,11 @@ export default function DriverDashboard() {
     useMemoFirebase(() => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null), [route?.id, firestore])
   );
 
+  const sortedStops = useMemo(() => {
+    if (!routeStops) return [];
+    return [...routeStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+  }, [routeStops]);
+
   useEffect(() => {
     if (!isUserLoading && !user) {
       router.push('/login/driver');
@@ -122,7 +130,7 @@ export default function DriverDashboard() {
         const { latitude, longitude } = position.coords;
         if (bus && firestore) {
             const busDocRef = doc(firestore, 'buses', bus.id);
-            await updateDoc(busDocRef, {
+            updateDoc(busDocRef, {
               currentLatitude: latitude,
               currentLongitude: longitude,
             });
@@ -148,6 +156,49 @@ export default function DriverDashboard() {
       }
   };
 
+  const handleStartTrip = async () => {
+    if (!bus || !firestore || !sortedStops.length) return;
+    try {
+      const busDocRef = doc(firestore, 'buses', bus.id);
+      await updateDoc(busDocRef, {
+        status: 'on_trip',
+        currentStopId: sortedStops[0].id,
+      });
+      startLocationSharing();
+      toast({ title: "Trip Started", description: "Your trip has officially begun. / आपकी यात्रा आधिकारिक तौर पर शुरू हो गई है।" });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleEndTrip = async () => {
+    if (!bus || !firestore) return;
+    try {
+      const busDocRef = doc(firestore, 'buses', bus.id);
+      await updateDoc(busDocRef, {
+        status: 'idle',
+        currentStopId: '',
+      });
+      stopLocationSharing();
+      toast({ title: "Trip Ended", description: "The trip has been marked as completed. / यात्रा समाप्त घोषित कर दी गई है।" });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleMarkStopReached = async (stopId: string) => {
+    if (!bus || !firestore) return;
+    try {
+      const busDocRef = doc(firestore, 'buses', bus.id);
+      await updateDoc(busDocRef, {
+        currentStopId: stopId,
+      });
+      toast({ title: "Stop Reached", description: "The timeline has been updated for passengers. / समयरेखा यात्रियों के लिए अपडेट कर दी गई है।" });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   // Cleanup watcher on component unmount
   useEffect(() => {
     return () => {
@@ -155,7 +206,6 @@ export default function DriverDashboard() {
           navigator.geolocation.clearWatch(locationWatchId.current);
       }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading || ridersLoading;
@@ -167,6 +217,8 @@ export default function DriverDashboard() {
       </div>
     );
   }
+
+  const isTripActive = bus?.status === 'on_trip';
 
   return (
     <SidebarInset>
@@ -183,10 +235,24 @@ export default function DriverDashboard() {
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
               <Card>
-                <CardHeader>
-                  <CardTitle>Your Route: {route?.name || "Not Assigned"}</CardTitle>
-                   <CardDescription>आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardDescription>
-                  <CardDescription>{route?.description || "No description provided. / कोई विवरण प्रदान नहीं किया गया।"}</CardDescription>
+                <CardHeader className='flex-row items-center justify-between'>
+                  <div>
+                    <CardTitle>Your Route: {route?.name || "Not Assigned"}</CardTitle>
+                    <CardDescription>आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardDescription>
+                  </div>
+                  {route && (
+                    <div className="flex gap-2">
+                      {!isTripActive ? (
+                        <Button onClick={handleStartTrip} size="lg" className="bg-green-600 hover:bg-green-700">
+                          <PlayCircle className="mr-2 h-5 w-5" /> Start Trip / यात्रा शुरू करें
+                        </Button>
+                      ) : (
+                        <Button onClick={handleEndTrip} size="lg" variant="destructive">
+                          <CheckCircle2 className="mr-2 h-5 w-5" /> End Trip / यात्रा समाप्त करें
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </CardHeader>
                 <CardContent>
                   <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
@@ -195,13 +261,47 @@ export default function DriverDashboard() {
                 </CardContent>
               </Card>
 
+              {isTripActive && (
+                <Card className='border-primary/50 shadow-md'>
+                  <CardHeader>
+                    <CardTitle className='flex items-center gap-2'>
+                      <MapPin className='text-primary'/>
+                      Mark Current Location / वर्तमान स्थान अंकित करें
+                    </CardTitle>
+                    <CardDescription>Select the stop where the bus is currently located. / वह स्टॉप चुनें जहाँ बस वर्तमान में स्थित है।</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+                      {sortedStops.map((stop, idx) => {
+                        const isReached = bus?.currentStopId === stop.id;
+                        return (
+                          <Button 
+                            key={stop.id} 
+                            variant={isReached ? 'default' : 'outline'}
+                            className={cn('justify-start h-14', isReached && 'ring-2 ring-primary ring-offset-2')}
+                            onClick={() => handleMarkStopReached(stop.id)}
+                          >
+                            <span className='mr-3 bg-muted-foreground/20 w-6 h-6 flex items-center justify-center rounded-full text-xs'>{idx+1}</span>
+                            <div className='flex flex-col items-start'>
+                              <span className='font-bold'>{stop.name}</span>
+                              <span className='text-[10px] opacity-70'>Click if bus is here</span>
+                            </div>
+                            {isReached && <CheckCircle2 className='ml-auto'/>}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
               <Card>
                 <CardHeader className="flex flex-row items-center gap-2">
                     <RouteIcon className="text-primary w-5 h-5"/>
                     <CardTitle>Trip Timeline / यात्रा समयरेखा</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <RouteTimeline stops={routeStops || []} />
+                    <RouteTimeline stops={routeStops || []} currentStopId={bus?.currentStopId} />
                 </CardContent>
               </Card>
             </div>
@@ -233,7 +333,7 @@ export default function DriverDashboard() {
                 <Card>
                     <CardHeader>
                       <CardTitle>Live Location / लाइव लोकेशन</CardTitle>
-                      <CardDescription>Enable GPS to share your live location. / अपनी लाइव लोकेशन साझा करने के लिए GPS सक्षम करें।</CardDescription>
+                      <CardDescription>GPS sharing is managed automatically during trips. / यात्रा के दौरान GPS शेयरिंग स्वचालित रूप से प्रबंधित की जाती है।</CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                       <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>

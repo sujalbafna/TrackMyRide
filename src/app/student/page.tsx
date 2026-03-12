@@ -14,7 +14,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, Siren, Loader2, Bell, Milestone, UserCircle, Phone, Check, X, Edit, Sun, Moon, Hash, Route as RouteIcon } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, Bell, Milestone, UserCircle, Phone, Check, X, Edit, Sun, Moon, Hash, Route as RouteIcon, Info } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { MapView } from '@/components/map-view';
@@ -357,6 +357,7 @@ export default function StudentDashboard() {
   }
 
   const recentAlert = sortedNotifications?.find(n => n.type === 'emergency' || n.type === 'delay_alert');
+  const isTripActive = bus?.status === 'on_trip';
 
   return (
     <SidebarInset>
@@ -375,17 +376,30 @@ export default function StudentDashboard() {
             </Alert>
           )}
 
+          {!isTripActive && bus && (
+            <Alert className='mb-6 bg-blue-50 border-blue-200'>
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertTitle className='text-blue-800 font-bold'>Trip Not Started</AlertTitle>
+              <AlertDescription className='text-blue-700'>The bus is currently at the base. Tracking will begin once the driver starts the journey.</AlertDescription>
+            </Alert>
+          )}
+
           <div className="grid gap-6">
             <DailyCheckinCard userProfile={userProfile} />
             
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="lg:col-span-2 space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Your Bus Location & Directions</CardTitle>
-                    <CardDescription>
-                      Real-time road tracking and directions between stops.
-                    </CardDescription>
+                <Card className={cn(isTripActive && 'border-primary ring-1 ring-primary/20')}>
+                  <CardHeader className='flex-row items-center justify-between'>
+                    <div>
+                      <CardTitle className='flex items-center gap-2'>
+                        Live Bus Location
+                        {isTripActive && <Badge className='bg-green-500 animate-pulse'>LIVE NOW</Badge>}
+                      </CardTitle>
+                      <CardDescription>
+                        Real-time road tracking and directions between stops.
+                      </CardDescription>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
@@ -400,7 +414,7 @@ export default function StudentDashboard() {
                         <CardTitle>Route Timeline</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <RouteTimeline stops={routeStops || []} userStopId={userProfile.stopId} />
+                        <RouteTimeline stops={routeStops || []} userStopId={userProfile.stopId} currentStopId={bus?.currentStopId} />
                     </CardContent>
                 </Card>
               </div>

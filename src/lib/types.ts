@@ -43,6 +43,8 @@ export type Bus = {
   currentLatitude?: number;
   currentLongitude?: number;
   passengerIds?: string[];
+  status?: 'idle' | 'on_trip' | 'completed';
+  currentStopId?: string;
 };
 
 export type Route = {
