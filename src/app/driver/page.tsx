@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useMemo, useState, useRef } from 'react';
@@ -233,9 +232,9 @@ export default function DriverDashboard() {
 
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-6 min-w-0">
               <Card>
-                <CardHeader className='flex-row items-center justify-between'>
+                <CardHeader className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
                   <div>
                     <CardTitle>Your Route: {route?.name || "Not Assigned"}</CardTitle>
                     <CardDescription>आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardDescription>
@@ -244,11 +243,11 @@ export default function DriverDashboard() {
                     <div className="flex gap-2">
                       {!isTripActive ? (
                         <Button onClick={handleStartTrip} size="lg" className="bg-green-600 hover:bg-green-700">
-                          <PlayCircle className="mr-2 h-5 w-5" /> Start Trip / यात्रा शुरू करें
+                          <PlayCircle className="mr-2 h-5 w-5" /> Start Trip
                         </Button>
                       ) : (
                         <Button onClick={handleEndTrip} size="lg" variant="destructive">
-                          <CheckCircle2 className="mr-2 h-5 w-5" /> End Trip / यात्रा समाप्त करें
+                          <CheckCircle2 className="mr-2 h-5 w-5" /> End Trip
                         </Button>
                       )}
                     </div>
@@ -262,7 +261,7 @@ export default function DriverDashboard() {
               </Card>
 
               {isTripActive && (
-                <Card className='border-primary/50 shadow-md'>
+                <Card className='border-primary/50 shadow-md overflow-hidden'>
                   <CardHeader>
                     <CardTitle className='flex items-center gap-2'>
                       <MapPin className='text-primary'/>
@@ -278,15 +277,24 @@ export default function DriverDashboard() {
                           <Button 
                             key={stop.id} 
                             variant={isReached ? 'default' : 'outline'}
-                            className={cn('justify-start h-14', isReached && 'ring-2 ring-primary ring-offset-2')}
+                            className={cn(
+                              'justify-start h-auto min-h-[3.5rem] py-2 px-3 w-full overflow-hidden', 
+                              isReached && 'ring-2 ring-primary ring-offset-2'
+                            )}
                             onClick={() => handleMarkStopReached(stop.id)}
                           >
-                            <span className='mr-3 bg-muted-foreground/20 w-6 h-6 flex items-center justify-center rounded-full text-xs'>{idx+1}</span>
-                            <div className='flex flex-col items-start'>
-                              <span className='font-bold'>{stop.name}</span>
-                              <span className='text-[10px] opacity-70'>Click if bus is here</span>
+                            <span className='flex-shrink-0 mr-3 bg-muted-foreground/20 w-6 h-6 flex items-center justify-center rounded-full text-[10px] font-bold'>
+                              {idx + 1}
+                            </span>
+                            <div className='flex flex-col items-start min-w-0 flex-1 overflow-hidden'>
+                              <span className='font-bold text-sm truncate w-full text-left'>
+                                {stop.name}
+                              </span>
+                              <span className='text-[10px] opacity-70 truncate w-full text-left'>
+                                Click if bus is here
+                              </span>
                             </div>
-                            {isReached && <CheckCircle2 className='ml-auto'/>}
+                            {isReached && <CheckCircle2 className='ml-2 flex-shrink-0 w-4 h-4'/>}
                           </Button>
                         )
                       })}
@@ -313,9 +321,9 @@ export default function DriverDashboard() {
                         <CardDescription>Your vehicle for this route. / इस मार्ग के लिए आपका वाहन।</CardDescription>
                     </CardHeader>
                     <CardContent className="flex items-center gap-4">
-                        <BusIcon className="w-8 h-8 text-primary" />
-                        <div>
-                            <p className='font-bold text-xl'>{bus?.busNumber || 'Not Assigned'}</p>
+                        <BusIcon className="w-8 h-8 text-primary flex-shrink-0" />
+                        <div className="min-w-0">
+                            <p className='font-bold text-xl truncate'>{bus?.busNumber || 'Not Assigned'}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'} / क्षमता: {bus?.capacity || 'लागू नहीं'}</p>
                         </div>
                     </CardContent>
@@ -343,7 +351,7 @@ export default function DriverDashboard() {
                           </div>
                           {isSharingLocation ? <PowerOff className="ml-2" /> : <Power className="ml-2" />}
                       </Button>
-                      <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
+                      <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1 text-center h-auto leading-tight', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
                           {isSharingLocation ? "Location sharing is active. / लोकेशन शेयरिंग सक्रिय है।" : "Location sharing is inactive. / लोकेशन शेयरिंग निष्क्रिय है।"}
                       </Badge>
                     </CardContent>
