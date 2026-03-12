@@ -86,6 +86,10 @@
         {
           "fieldPath": "tripType",
           "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
         }
       ]
     }
