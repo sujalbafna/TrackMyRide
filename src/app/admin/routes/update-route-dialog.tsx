@@ -138,20 +138,22 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
             <Pencil className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-w-screen-xl h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Edit Route</DialogTitle>
           <DialogDescription>
             Update the route details, stops with coordinates, and assignments.
           </DialogDescription>
         </DialogHeader>
-        <RouteForm
-          form={form}
-          onSubmit={onSubmit}
-          buses={unassignedBuses}
-          drivers={unassignedDrivers}
-          buttonText="Save Changes"
-        />
+        <div className="flex-1 overflow-hidden">
+          <RouteForm
+            form={form}
+            onSubmit={onSubmit}
+            buses={unassignedBuses}
+            drivers={unassignedDrivers}
+            buttonText="Save Changes"
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );

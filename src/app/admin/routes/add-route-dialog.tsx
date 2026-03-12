@@ -119,20 +119,22 @@ export function AddRouteDialog({ buses, drivers, routes }: AddRouteDialogProps) 
           Add New Route
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-w-screen-xl h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle>Create a New Route</DialogTitle>
           <DialogDescription>
             Define a new route, add stops with coordinates, and assign a bus and driver.
           </DialogDescription>
         </DialogHeader>
-        <RouteForm
-          form={form}
-          onSubmit={onSubmit}
-          buses={unassignedBuses}
-          drivers={unassignedDrivers}
-          buttonText="Create Route"
-        />
+        <div className="flex-1 overflow-hidden">
+          <RouteForm
+            form={form}
+            onSubmit={onSubmit}
+            buses={unassignedBuses}
+            drivers={unassignedDrivers}
+            buttonText="Create Route"
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );
