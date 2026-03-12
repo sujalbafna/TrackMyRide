@@ -64,7 +64,7 @@ const RequestCard = ({ user, onAction }: { user: WithId<UserProfile>, onAction: 
                         </div>
                         <div className="flex items-start gap-2 text-muted-foreground">
                             <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>Stop: {user.stopName || 'N/A'}</span>
+                            <span>Requested Bus Stop: {user.stopName || 'N/A'}</span>
                         </div>
                     </>
                 )}
