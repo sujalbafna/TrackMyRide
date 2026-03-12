@@ -27,7 +27,7 @@ export const userSchema = z.object({
   lastName: z.string().min(1, 'Last name is required'),
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters').optional(),
-  userType: z.enum(['student', 'faculty', 'driver', 'admin']),
+  userType: z.enum(['student', 'faculty', 'driver', 'admin', 'buses']),
   phoneNumber: z.string().optional(),
   address: z.string().optional(),
   emergencyContactName: z.string().optional(),
@@ -38,12 +38,14 @@ export const userSchema = z.object({
   year: z.coerce.number().optional(),
   busId: z.string().optional(),
   stopId: z.string().optional(),
+  stopName: z.string().optional(), // Requested stop name during registration
   // Faculty & Admin & Driver specific
   employeeCode: z.string().optional(),
   designation: z.string().optional(),
   // Driver specific
   licenseNumber: z.string().optional(),
   yearsOfExperience: z.coerce.number().optional(),
+  hasLicense: z.boolean().optional(), // For driver request form
   routeId: z.string().optional(),
 });
 
@@ -84,7 +86,7 @@ export function UserForm({
               <FormItem>
                 <FormLabel>First Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="John" {...field} />
+                  <Input placeholder="Sujal" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -97,7 +99,7 @@ export function UserForm({
               <FormItem>
                 <FormLabel>Last Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Doe" {...field} />
+                  <Input placeholder="Bafna" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
