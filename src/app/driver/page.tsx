@@ -24,6 +24,7 @@ import {
   Power,
   PowerOff,
   Users,
+  Route as RouteIcon,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import Link from 'next/link';
@@ -32,6 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { RouteTimeline } from '@/components/route-timeline';
 
 export default function DriverDashboard() {
   const router = useRouter();
@@ -182,17 +184,28 @@ export default function DriverDashboard() {
             <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Route for Today: {route?.name || "Not Assigned"}</CardTitle>
+                  <CardTitle>Your Route: {route?.name || "Not Assigned"}</CardTitle>
                    <CardDescription>आज का आपका मार्ग: {route?.name || "सौंपा नहीं गया"}</CardDescription>
                   <CardDescription>{route?.description || "No description provided. / कोई विवरण प्रदान नहीं किया गया।"}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
+                  <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
                     <MapView stops={routeStops || []} bus={bus || undefined} />
                   </div>
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center gap-2">
+                    <RouteIcon className="text-primary w-5 h-5"/>
+                    <CardTitle>Trip Timeline / यात्रा समयरेखा</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <RouteTimeline stops={routeStops || []} />
+                </CardContent>
+              </Card>
             </div>
+            
             <div className="space-y-6">
                 <Card>
                     <CardHeader>

@@ -67,6 +67,8 @@ export type Stop = {
     address?: string;
     placeId?: string;
     stopOrder?: number;
+    latitude?: number;
+    longitude?: number;
     passengers?: StopPassenger[];
 };
 

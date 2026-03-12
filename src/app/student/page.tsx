@@ -14,7 +14,7 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card';
-import { MapPin, Bus as BusIcon, Siren, Loader2, Bell, Milestone, UserCircle, Phone, Check, X, Edit, Sun, Moon, Hash } from 'lucide-react';
+import { MapPin, Bus as BusIcon, Siren, Loader2, Bell, Milestone, UserCircle, Phone, Check, X, Edit, Sun, Moon, Hash, Route as RouteIcon } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { MapView } from '@/components/map-view';
@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn, generateDailyCode } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { RouteTimeline } from '@/components/route-timeline';
 
 const TripCheckin = ({ tripType, userProfile, attendance }: { tripType: 'morning' | 'evening', userProfile: UserProfile | null, attendance: Attendance | null }) => {
     const firestore = useFirestore();
@@ -311,7 +312,7 @@ export default function StudentDashboard() {
     )
   );
   
-  const { data: routeStops, isLoading: routeStopsLoading } = useCollection<Stop>(
+  const { data: routeStops, isLoading: routeStopsLoading } = useCollection<WithId<Stop>>(
     useMemoFirebase(
       () => (route?.id && firestore ? query(collection(firestore, 'stops'), where('routeId', '==', route.id)) : null),
       [route?.id, firestore]
@@ -376,22 +377,34 @@ export default function StudentDashboard() {
 
           <div className="grid gap-6">
             <DailyCheckinCard userProfile={userProfile} />
+            
             <div className="grid gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-2 space-y-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Your Bus Location</CardTitle>
+                    <CardTitle>Your Bus Location & Directions</CardTitle>
                     <CardDescription>
-                      Real-time location of your bus.
+                      Real-time road tracking and directions between stops.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
+                    <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
                       <MapView stops={routeStops || []} bus={bus || undefined} userStop={userStop || undefined} />
                     </div>
                   </CardContent>
                 </Card>
+
+                <Card>
+                    <CardHeader className="flex flex-row items-center gap-2">
+                        <RouteIcon className="text-primary w-5 h-5"/>
+                        <CardTitle>Route Timeline</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <RouteTimeline stops={routeStops || []} userStopId={userProfile.stopId} />
+                    </CardContent>
+                </Card>
               </div>
+
               <div className="space-y-6">
                 <Card>
                   <CardHeader>

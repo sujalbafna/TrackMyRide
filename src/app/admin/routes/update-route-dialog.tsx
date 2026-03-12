@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -40,7 +41,11 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
       description: route.description,
       busId: route.busId || 'unassigned',
       driverId: route.driverId || 'unassigned',
-      stops: stops.length > 0 ? stops.map(s => ({ name: s.name })) : [{ name: '' }],
+      stops: stops.length > 0 ? stops.sort((a,b) => (a.stopOrder || 0) - (b.stopOrder || 0)).map(s => ({ 
+          name: s.name, 
+          latitude: s.latitude || 18.4912, 
+          longitude: s.longitude || 74.0255 
+      })) : [{ name: '', latitude: 18.4912, longitude: 74.0255 }],
     },
   });
 
@@ -58,31 +63,24 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
 
       // --- Stop Management ---
       const newStopIds: string[] = [];
-      const submittedStopNames = new Set(values.stops.map(s => s.name.trim()).filter(Boolean));
-
-      // Delete stops that are no longer in the list
+      
+      // 1. Find all current stops for this route to delete them first (to handle order changes cleanly)
       for (const stop of stops) {
-        if (!submittedStopNames.has(stop.name)) {
-            batch.delete(doc(firestore, 'stops', stop.id));
-        }
+          batch.delete(doc(firestore, 'stops', stop.id));
       }
 
-      // Add or update stops
+      // 2. Add all stops as new entries to ensure fresh order and IDs
       for (let i = 0; i < values.stops.length; i++) {
         const stopData = values.stops[i];
         if (stopData.name.trim()) {
-            let stopRef;
-            const existingStop = stops.find(s => s.name === stopData.name);
-            if (existingStop) {
-                stopRef = doc(firestore, 'stops', existingStop.id);
-            } else {
-                stopRef = doc(collection(firestore, 'stops'));
-            }
+            const stopRef = doc(collection(firestore, 'stops'));
             batch.set(stopRef, { 
                 name: stopData.name, 
+                latitude: stopData.latitude,
+                longitude: stopData.longitude,
                 routeId: route.id, 
                 stopOrder: i 
-            }, { merge: true });
+            });
             newStopIds.push(stopRef.id);
         }
       }
@@ -140,11 +138,11 @@ export function UpdateRouteDialog({ route, routes, stops, buses, drivers }: Upda
             <Pencil className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Edit Route</DialogTitle>
           <DialogDescription>
-            Update the route details, stops, and assignments.
+            Update the route details, stops with coordinates, and assignments.
           </DialogDescription>
         </DialogHeader>
         <RouteForm

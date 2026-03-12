@@ -1,3 +1,4 @@
+
 'use client';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -8,10 +9,11 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, MapPin } from 'lucide-react';
 import { Bus, UserProfile, WithId } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,6 +27,8 @@ export const routeSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1, 'Stop name cannot be empty'),
+        latitude: z.coerce.number().min(-90).max(90, 'Invalid latitude'),
+        longitude: z.coerce.number().min(-180).max(180, 'Invalid longitude'),
       })
     )
     .min(1, 'At least one stop is required'),
@@ -140,52 +144,88 @@ export function RouteForm({
         </div>
         
         <div>
-          <FormLabel>Stops</FormLabel>
-          <div className="space-y-3 mt-2">
+          <div className="flex items-center justify-between mb-2">
+            <FormLabel>Stops (Timeline Order)</FormLabel>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => append({ name: '', latitude: 18.4912, longitude: 74.0255 })}
+            >
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Stop
+            </Button>
+          </div>
+          <FormDescription className="mb-4">Enter stops in the order they will be visited.</FormDescription>
+          
+          <div className="space-y-6">
             {fields.map((field, index) => (
-              <div key={field.id} className="flex items-start gap-2">
-                <div className="grid grid-cols-1 gap-2 flex-grow">
-                  <FormField
-                    control={control}
-                    name={`stops.${index}.name`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input placeholder={`Stop ${index + 1} Name`} {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              <div key={field.id} className="p-4 border rounded-lg bg-muted/30 relative">
+                <div className="flex items-center justify-between mb-4">
+                    <span className="bg-primary text-white w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold">{index + 1}</span>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(index)}
+                        disabled={fields.length <= 1}
+                        className="text-destructive hover:bg-destructive/10"
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => remove(index)}
-                  disabled={fields.length <= 1}
-                  className="mt-2"
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
+                
+                <div className="grid gap-4">
+                    <FormField
+                        control={control}
+                        name={`stops.${index}.name`}
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Stop Name</FormLabel>
+                            <FormControl>
+                            <Input placeholder="Main Gate, Mall, etc." {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                            control={control}
+                            name={`stops.${index}.latitude`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Latitude</FormLabel>
+                                <FormControl>
+                                <Input type="number" step="any" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name={`stops.${index}.longitude`}
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Longitude</FormLabel>
+                                <FormControl>
+                                <Input type="number" step="any" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                    </div>
+                </div>
               </div>
             ))}
           </div>
-           <FormMessage>{form.formState.errors.stops?.message}</FormMessage>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-2"
-            onClick={() => append({ name: '' })}
-          >
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Stop
-          </Button>
+           <FormMessage className="mt-2">{form.formState.errors.stops?.message}</FormMessage>
         </div>
 
 
-        <Button type="submit" disabled={isSubmitting} className="w-full">
+        <Button type="submit" disabled={isSubmitting} className="w-full h-12 text-lg">
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {buttonText}
         </Button>
