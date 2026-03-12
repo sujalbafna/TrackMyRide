@@ -13,10 +13,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Trash2, MapPin } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
 import { Bus, UserProfile, WithId } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Autocomplete, useJsApiLoader } from '@react-google-maps/api';
+import { useState } from 'react';
+
+const libraries: "places"[] = ["places"];
 
 export const routeSchema = z.object({
   name: z.string().min(1, 'Route name is required'),
@@ -54,11 +58,18 @@ export function RouteForm({
   const {
     formState: { isSubmitting },
     control,
+    setValue,
   } = form;
 
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'stops',
+  });
+
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
   });
 
   return (
@@ -156,69 +167,19 @@ export function RouteForm({
                 Add Stop
             </Button>
           </div>
-          <FormDescription className="mb-4">Enter stops in the order they will be visited.</FormDescription>
+          <FormDescription className="mb-4">Search for stops. The coordinates will be automatically captured from Google Maps.</FormDescription>
           
           <div className="space-y-6">
             {fields.map((field, index) => (
-              <div key={field.id} className="p-4 border rounded-lg bg-muted/30 relative">
-                <div className="flex items-center justify-between mb-4">
-                    <span className="bg-primary text-white w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold">{index + 1}</span>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        disabled={fields.length <= 1}
-                        className="text-destructive hover:bg-destructive/10"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
-                
-                <div className="grid gap-4">
-                    <FormField
-                        control={control}
-                        name={`stops.${index}.name`}
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Stop Name</FormLabel>
-                            <FormControl>
-                            <Input placeholder="Main Gate, Mall, etc." {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                            control={control}
-                            name={`stops.${index}.latitude`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Latitude</FormLabel>
-                                <FormControl>
-                                <Input type="number" step="any" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={control}
-                            name={`stops.${index}.longitude`}
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Longitude</FormLabel>
-                                <FormControl>
-                                <Input type="number" step="any" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                    </div>
-                </div>
-              </div>
+              <StopItem 
+                key={field.id}
+                index={index}
+                remove={remove}
+                control={control}
+                setValue={setValue}
+                isLoaded={isLoaded}
+                canRemove={fields.length > 1}
+              />
             ))}
           </div>
            <FormMessage className="mt-2">{form.formState.errors.stops?.message}</FormMessage>
@@ -232,4 +193,73 @@ export function RouteForm({
       </form>
     </Form>
   );
+}
+
+function StopItem({ index, remove, control, setValue, isLoaded, canRemove }: { 
+    index: number, 
+    remove: (i: number) => void, 
+    control: any, 
+    setValue: any, 
+    isLoaded: boolean,
+    canRemove: boolean
+}) {
+    const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+
+    const onPlaceChanged = () => {
+        if (autocomplete) {
+            const place = autocomplete.getPlace();
+            if (place.geometry && place.geometry.location) {
+                const lat = place.geometry.location.lat();
+                const lng = place.geometry.location.lng();
+                const name = place.formatted_address || place.name || '';
+                
+                setValue(`stops.${index}.name`, name, { shouldValidate: true });
+                setValue(`stops.${index}.latitude`, lat, { shouldValidate: true });
+                setValue(`stops.${index}.longitude`, lng, { shouldValidate: true });
+            }
+        }
+    };
+
+    return (
+        <div className="p-4 border rounded-lg bg-muted/30 relative">
+            <div className="flex items-center justify-between mb-4">
+                <span className="bg-primary text-white w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold">{index + 1}</span>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => remove(index)}
+                    disabled={!canRemove}
+                    className="text-destructive hover:bg-destructive/10"
+                >
+                    <Trash2 className="h-4 w-4" />
+                </Button>
+            </div>
+            
+            <div className="grid gap-4">
+                <FormField
+                    control={control}
+                    name={`stops.${index}.name`}
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Stop Name</FormLabel>
+                        <FormControl>
+                            {isLoaded ? (
+                                <Autocomplete 
+                                    onLoad={(instance) => setAutocomplete(instance)} 
+                                    onPlaceChanged={onPlaceChanged}
+                                >
+                                    <Input placeholder="Search for a location..." {...field} />
+                                </Autocomplete>
+                            ) : (
+                                <Input placeholder="Loading location search..." {...field} />
+                            )}
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            </div>
+        </div>
+    );
 }
