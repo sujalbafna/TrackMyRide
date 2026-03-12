@@ -11,10 +11,13 @@ Navigate to the [Google Cloud Console](https://console.cloud.google.com/), selec
 3.  **Directions API** (Recommended): Used to calculate the best path between stops and visualize the route on the map.
 4.  **Geolocation API** (Optional): Provides higher accuracy for identifying the user's current position.
 
-### API Key Restrictions
-It is highly recommended to restrict your API key to:
-- **HTTP Referrers**: Add your app's domain (e.g., `*.firebaseapp.com`, `*.web.app`, and `localhost` for development).
--  **API Restrictions**: Limit the key to only use the APIs mentioned above.
+### API Key Restrictions (Crucial for Security)
+In the **Google Cloud Console > Keys & Credentials** page, click on your API Key and set the following to prevent unauthorized use:
+
+- **Application restrictions**: Select **Websites**.
+  - Click **Add an item** and enter your domain (e.g., `*.web.app/*`, `*.firebaseapp.com/*`) and `http://localhost:3000/*` for local development.
+- **API restrictions**: Select **Restrict key**.
+  - From the dropdown, select the 4 APIs mentioned above (Maps JS, Places, Directions, Geolocation).
 
 ---
 
