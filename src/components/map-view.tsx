@@ -1,4 +1,3 @@
-
 'use client';
 
 import { GoogleMap, useJsApiLoader, MarkerF, DirectionsService, DirectionsRenderer } from '@react-google-maps/api';
@@ -30,10 +29,14 @@ const mapOptions = {
   ],
 };
 
+// Define libraries as a constant to ensure stability and match RouteForm
+const libraries: ("places")[] = ["places"];
+
 export function MapView({ stops = [], bus, userStop }: MapViewProps) {
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
   });
 
   const [directionsResponse, setDirectionsResponse] = useState<google.maps.DirectionsResult | null>(null);

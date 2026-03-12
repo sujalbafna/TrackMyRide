@@ -1,4 +1,3 @@
-
 'use client';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -9,7 +8,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -21,7 +19,7 @@ import { Autocomplete, useJsApiLoader } from '@react-google-maps/api';
 import { useState, useMemo } from 'react';
 import { MapView } from '@/components/map-view';
 
-const libraries: "places"[] = ["places"];
+const libraries: ("places")[] = ["places"];
 
 export const routeSchema = z.object({
   name: z.string().min(1, 'Route name is required'),
