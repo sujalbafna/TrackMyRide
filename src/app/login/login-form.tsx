@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -21,7 +20,7 @@ import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { FirebaseError } from 'firebase/app';
 import { doc, getDoc } from 'firebase/firestore';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import Link from 'next/link';
 import { UserProfile } from '@/lib/types';
 
@@ -37,6 +36,7 @@ interface LoginPageFormProps {
 
 export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -59,6 +59,10 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       case 'auth/invalid-credential':
         title = 'Invalid Credentials';
         description = 'The email or password you entered is incorrect.';
+        break;
+      case 'auth/too-many-requests':
+        title = 'Too many attempts';
+        description = 'Access to this account has been temporarily disabled due to many failed login attempts. You can immediately restore it by resetting your password or you can try again later.';
         break;
       default:
         description = error.message;
@@ -129,6 +133,41 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
     }
   };
 
+  const handleForgotPassword = async () => {
+    const email = form.getValues('email');
+    if (!email || !z.string().email().safeParse(email).success) {
+      toast({
+        variant: 'destructive',
+        title: 'Email Required',
+        description: 'Please enter a valid email address first to reset your password.',
+      });
+      return;
+    }
+
+    setIsResetting(true);
+    try {
+      if (!auth) throw new Error('Auth not initialized');
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: 'Reset Email Sent',
+        description: `A password reset link has been sent to ${email}. Please check your inbox.`,
+      });
+    } catch (error) {
+      console.error('Password reset error:', error);
+      if (error instanceof FirebaseError) {
+        handleAuthError(error);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: 'Failed to send reset email. Please try again later.',
+        });
+      }
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
        <Form {...form}>
@@ -166,11 +205,22 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
         </form>
       </Form>
       
-      <div className="text-center text-sm text-muted-foreground">
-        Don&apos;t have an account?{' '}
-        <Link href={`/register/${role}`} className="underline text-primary">
-          Register
-        </Link>
+      <div className="flex flex-col items-center space-y-2 text-sm text-muted-foreground">
+        <div>
+          Don&apos;t have an account?{' '}
+          <Link href={`/register/${role}`} className="underline text-primary font-medium hover:text-primary/80">
+            Register
+          </Link>
+        </div>
+        <button
+          type="button"
+          onClick={handleForgotPassword}
+          disabled={isResetting}
+          className="text-primary hover:underline font-medium disabled:opacity-50 flex items-center"
+        >
+          {isResetting && <Loader2 className="mr-2 h-3 w-3 animate-spin" />}
+          Forgot Password?
+        </button>
       </div>
     </div>
   );
