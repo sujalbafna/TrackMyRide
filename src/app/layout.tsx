@@ -7,6 +7,9 @@ import Script from 'next/script';
 export const metadata: Metadata = {
   title: 'MIT Art, Design & Technology',
   description: 'A smart school bus transportation solution for MIT ADT University.',
+  icons: {
+    icon: 'https://i.postimg.cc/zBM9Pvy2/cropped-circle-image.png',
+  },
 };
 
 export default function RootLayout({
