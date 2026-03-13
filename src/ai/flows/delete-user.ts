@@ -43,7 +43,6 @@ const deleteUserFlow = ai.defineFlow(
       const batch = db.batch();
 
       // 1. Prepare deletion of related Firestore records
-      // We clean up all collections where this user might have data
       const collectionsToClean = [
           { name: 'fees', field: 'studentId' },
           { name: 'attendance', field: 'userId' },
@@ -63,25 +62,29 @@ const deleteUserFlow = ai.defineFlow(
       await batch.commit();
 
       // 3. Delete from Firebase Authentication
-      await getAuth().deleteUser(uid);
+      try {
+        await getAuth().deleteUser(uid);
+      } catch (authError: any) {
+        // If the user is already gone from Auth, we consider this a partial success
+        // because the Firestore "ghost" record was successfully removed.
+        if (authError.code === 'auth/user-not-found') {
+          return {
+            success: true,
+            message: 'Database records removed. (Authentication account was already missing).',
+          };
+        }
+        throw authError; // Re-throw if it's a different error
+      }
 
       return {
         success: true,
-        message: `Successfully deleted all database records and authentication for user ${uid}.`,
+        message: `Successfully deleted all records and authentication for user ${uid}.`,
       };
     } catch (error: any) {
       console.error('Error during full user deletion:', error);
-      
-      let errorMessage = 'An unknown error occurred while deleting the user data.';
-      if (error.code === 'auth/user-not-found') {
-        errorMessage = 'This user does not have an authentication account, but their database records (if any) were processed.';
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
       return {
         success: false,
-        message: `Failed to delete user: ${errorMessage}`,
+        message: `Failed to delete user: ${error.message || 'Unknown error'}`,
       };
     }
   }

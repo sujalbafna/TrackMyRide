@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { UserProfile, Bus, WithId } from '@/lib/types';
 import {
@@ -8,64 +9,110 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Trash2 } from 'lucide-react';
-import { useFirestore } from '@/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { MoreHorizontal, Trash2, Loader2, UserX } from 'lucide-react';
 import { UpdateUserDialog } from './update-user-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { deleteUser } from '@/ai/flows/delete-user';
 
 
-const handleDelete = async (firestore: any, id: string, toast: any) => {
-  if (window.confirm('Are you sure you want to delete this user? This will also remove their authentication record and cannot be undone.')) {
-    try {
-      // Note: In a real-world app, you would need a Cloud Function to delete the user from Firebase Auth.
-      // Deleting the Firestore doc alone leaves an orphaned auth account.
-      const userDocRef = doc(firestore, 'users', id);
-      await deleteDoc(userDocRef);
-      toast({
-        title: 'User Deleted',
-        description: 'The user has been successfully removed from the database.',
-      });
-    } catch (error) {
-      console.error("Error deleting user: ", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Failed to delete user. Please try again.',
-      });
-    }
-  }
-};
-
-const userActionsCell = ({ row }: { row: any }) => {
-    const user = row.original;
-    const firestore = useFirestore();
+const UserActionsCell = ({ row }: { row: any }) => {
+    const user = row.original as WithId<UserProfile>;
     const { toast } = useToast();
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+
+    const handleDelete = async () => {
+        setIsAlertOpen(false);
+        setIsDeleting(true);
+        try {
+            const result = await deleteUser({ uid: user.id });
+            if (result.success) {
+                toast({
+                    title: 'User Deleted',
+                    description: 'The authentication account and all associated database records have been permanently removed.',
+                });
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Deletion Failed',
+                    description: result.message,
+                });
+            }
+        } catch (error) {
+            console.error("Error calling deleteUser flow: ", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Failed to delete user account. Please check the logs.',
+            });
+        } finally {
+            setIsDeleting(false);
+        }
+    };
 
     return (
-    <div className="text-right">
+    <>
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the authentication account AND all associated data (attendance, fees, alerts) for{' '}
+              <strong>{user.firstName} {user.lastName}</strong>. 
+              <br /><br />
+              This action cannot be undone and will erase all history for this user from the database.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={handleDelete}
+            >
+              Delete Everything
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <div className="text-right">
+        {isDeleting ? (
+            <Loader2 className="h-4 w-4 animate-spin ml-auto" />
+        ) : (
         <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal className="h-4 w-4" />
+              <span className="sr-only">Open menu</span>
+              <MoreHorizontal className="h-4 w-4" />
             </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
             <UpdateUserDialog user={user} />
             <DropdownMenuItem
-            onClick={() => handleDelete(firestore, user.id, toast)}
-            className="text-destructive"
+              onClick={() => setIsAlertOpen(true)}
+              className="text-destructive"
             >
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete
+              <UserX className="mr-2 h-4 w-4" />
+              Delete Account
             </DropdownMenuItem>
-        </DropdownMenuContent>
+          </DropdownMenuContent>
         </DropdownMenu>
-    </div>
-    );
+        )}
+      </div>
+    </>
+  );
 };
 
 export const adminColumns: ColumnDef<UserProfile>[] = [
@@ -91,7 +138,7 @@ export const adminColumns: ColumnDef<UserProfile>[] = [
     },
     {
         id: 'actions',
-        cell: userActionsCell,
+        cell: UserActionsCell,
     },
 ];
 
@@ -124,7 +171,6 @@ export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
         if (user.userType === 'admin') return 'N/A';
 
         let assignedBus: WithId<Bus> | undefined;
-        // Correctly find the bus assigned to a driver via the bus's driverId field
         if (user.userType === 'driver') {
           assignedBus = buses.find(bus => bus.driverId === user.id);
         } else {
@@ -139,6 +185,6 @@ export const columns = (buses: WithId<Bus>[]): ColumnDef<UserProfile>[] => [
   },
   {
     id: 'actions',
-    cell: userActionsCell,
+    cell: UserActionsCell,
   },
 ];

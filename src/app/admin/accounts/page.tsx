@@ -68,7 +68,7 @@ export default function Page() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Account Management"
-            description="Manage user authentication. Deleting an account here removes login access but keeps user data."
+            description="Manage user directory. Deleting an account here permanently removes login access and all associated database records."
           />
           
           <div className="mb-4">
