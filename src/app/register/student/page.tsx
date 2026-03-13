@@ -1,16 +1,20 @@
-
 'use client';
 
+import { useState } from 'react';
 import { z } from 'zod';
+import { useFormContext } from 'react-hook-form';
+import { Autocomplete, useJsApiLoader } from '@react-google-maps/api';
 import { RegisterForm } from '../register-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { User, ChevronLeft } from 'lucide-react';
+import { User, ChevronLeft, Loader2 } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { userSchema } from '@/app/admin/users/user-form';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
+
+const libraries: ("places")[] = ["places"];
 
 const studentRegisterSchema = userSchema.pick({
     firstName: true,
@@ -28,6 +32,100 @@ const studentRegisterSchema = userSchema.pick({
     department: true,
     stopName: true,
 });
+
+function StudentFields() {
+  const { control, setValue } = useFormContext();
+  const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    libraries,
+  });
+
+  const onPlaceChanged = () => {
+    if (autocomplete) {
+      const place = autocomplete.getPlace();
+      const address = place.formatted_address || place.name || '';
+      setValue('stopName', address, { shouldValidate: true });
+    }
+  };
+
+  return (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <FormField
+          control={control}
+          name="rollNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>College ID</FormLabel>
+              <FormControl>
+                <Input placeholder="Enrollment No." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={control}
+          name="phoneNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Mobile Number</FormLabel>
+              <FormControl>
+                <Input placeholder="10-digit number" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
+      <FormField
+        control={control}
+        name="department"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Department</FormLabel>
+            <FormControl>
+              <Input placeholder="e.g. Computer Science" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={control}
+        name="stopName"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Requested Bus Stop (Address)</FormLabel>
+            <FormControl>
+              {isLoaded ? (
+                <Autocomplete 
+                  onLoad={(instance) => setAutocomplete(instance)} 
+                  onPlaceChanged={onPlaceChanged}
+                >
+                  <Input 
+                    placeholder="Search for your pickup point..." 
+                    {...field} 
+                    autoComplete="off"
+                  />
+                </Autocomplete>
+              ) : (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground border rounded-md p-2 bg-muted/20">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Loading address services...
+                </div>
+              )}
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </>
+  );
+}
 
 export default function StudentRegisterPage() {
   return (
@@ -79,56 +177,7 @@ export default function StudentRegisterPage() {
               stopName: '',
             }}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField
-                name="rollNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>College ID</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enrollment No." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Mobile Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="10-digit number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              name="department"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Department</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g. Computer Science" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              name="stopName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Requested Bus Stop (Address)</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter your nearby landmark/stop" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <StudentFields />
           </RegisterForm>
         </CardContent>
       </Card>
