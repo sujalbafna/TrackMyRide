@@ -7,7 +7,7 @@ import { Autocomplete, useJsApiLoader } from '@react-google-maps/api';
 import { RegisterForm } from '../register-form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
-import { UserCheck, ChevronLeft, Loader2 } from 'lucide-react';
+import { UserCheck, ChevronLeft, Loader2, MapPinOff } from 'lucide-react';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { userSchema } from '@/app/admin/users/user-form';
@@ -36,10 +36,11 @@ const facultyRegisterSchema = userSchema.pick({
 function FacultyFields() {
   const { control, setValue } = useFormContext();
   const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
-  const { isLoaded } = useJsApiLoader({
+  const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    googleMapsApiKey: apiKey || '',
     libraries,
   });
 
@@ -113,9 +114,23 @@ function FacultyFields() {
                   />
                 </Autocomplete>
               ) : (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground border rounded-md p-2 bg-muted/20">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading address services...
+                <div className="space-y-2">
+                  <Input 
+                    placeholder="Enter your pickup point manually..." 
+                    {...field} 
+                  />
+                  {!apiKey && (
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                      <MapPinOff className="h-3 w-3" />
+                      Location search unavailable. Please type manually.
+                    </div>
+                  )}
+                  {apiKey && !loadError && (
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Loading address suggestions...
+                    </div>
+                  )}
                 </div>
               )}
             </FormControl>

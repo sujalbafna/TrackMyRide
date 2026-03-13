@@ -38,10 +38,9 @@ const AccountActions = ({ row }: { row: any }) => {
             const result = await deleteUser({ uid: user.id });
             if (result.success) {
                 toast({
-                    title: 'Account Deleted',
-                    description: 'The user\'s authentication account has been successfully removed.',
+                    title: 'User Deleted',
+                    description: 'The authentication account and all associated database records have been permanently removed.',
                 });
-                // In a real app, you might want to refetch the user list or update the UI state
             } else {
                 toast({
                     variant: 'destructive',
@@ -68,9 +67,10 @@ const AccountActions = ({ row }: { row: any }) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the authentication account for{' '}
-              <strong>{user.firstName} {user.lastName}</strong>. They will no longer be able to log in.
-              This action cannot be undone. Their data in the database will remain.
+              This will permanently delete the authentication account AND all associated data (attendance, fees, alerts) for{' '}
+              <strong>{user.firstName} {user.lastName}</strong>. 
+              <br /><br />
+              This action cannot be undone and will erase all history for this user from the database.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -87,7 +87,7 @@ const AccountActions = ({ row }: { row: any }) => {
 
       <div className="text-right">
         {isDeleting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 animate-spin ml-auto" />
         ) : (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
