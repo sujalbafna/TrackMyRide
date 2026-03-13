@@ -139,7 +139,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       toast({
         variant: 'destructive',
         title: 'Email Required',
-        description: 'Please enter a valid email address first to reset your password.',
+        description: 'Please enter a valid email address above to reset your password.',
       });
       return;
     }
@@ -150,7 +150,7 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
       await sendPasswordResetEmail(auth, email);
       toast({
         title: 'Reset Email Sent',
-        description: `A password reset link has been sent to ${email}. Please check your inbox.`,
+        description: `A reset link has been sent to ${email}. Please check your Inbox and Spam/Promotions folders. If it doesn't arrive, ensure you have already registered this email.`,
       });
     } catch (error) {
       console.error('Password reset error:', error);
