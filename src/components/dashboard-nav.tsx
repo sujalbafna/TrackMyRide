@@ -7,10 +7,8 @@ import React, { useEffect, useState } from "react";
 import {
   Bell,
   Bus,
-  ChevronLeft,
   CircleUserRound,
   ClipboardCheck,
-  CreditCard,
   Gauge,
   LineChart,
   LogOut,
@@ -37,7 +35,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
@@ -54,14 +52,12 @@ const navItems = {
     { href: "/admin/routes", icon: Milestone, label: "Routes" },
     { href: "/admin/drivers", icon: CircleUserRound, label: "Drivers" },
     { href: "/admin/reports", icon: ClipboardCheck, label: "Reports" },
-    { href: "/admin/fees", icon: CreditCard, label: "Fee Management" },
     { href: "/admin/notifications", icon: Bell, label: "Notifications" },
     { href: "/admin/safety", icon: Siren, label: "Safety Alerts" },
     { href: "/admin/analytics", icon: LineChart, label: "Analytics" },
   ],
   student: [
     { href: "/student", icon: Map, label: "Live Tracking" },
-    { href: "/student/fees", icon: CreditCard, label: "Fees & Payments" },
     { href: "/student/stops", icon: MapPin, label: "My Stop" },
     { href: "/student/profile", icon: User, label: "Profile" },
     { href: "/student/sos", icon: Siren, label: "Emergency SOS" },
@@ -88,13 +84,12 @@ const UserMenu = () => {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const pathname = usePathname();
-    const router = useRouter();
     const auth = useAuth();
     const { toast } = useToast();
     
     const currentRole = pathname.split('/')[1];
 
-    const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(
+    const { data: userProfile } = useDoc<UserProfile>(
         useMemoFirebase(() => (user && !isUserLoading ? doc(firestore, 'users', user.uid) : null), [user, firestore, isUserLoading])
     );
 

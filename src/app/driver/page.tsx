@@ -20,13 +20,14 @@ import {
   Siren,
   Loader2,
   Bus as BusIcon,
-  Map,
+  Navigation,
   Power,
   PowerOff,
   Users,
   Route as RouteIcon,
   CheckCircle2,
   MapPin,
+  ExternalLink,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import Link from 'next/link';
@@ -75,6 +76,13 @@ export default function DriverDashboard() {
     return [...routeStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
   }, [routeStops]);
 
+  const nextStop = useMemo(() => {
+    if (!bus?.currentStopId || !sortedStops.length) return sortedStops[0];
+    const currentIndex = sortedStops.findIndex(s => s.id === bus.currentStopId);
+    if (currentIndex === -1 || currentIndex === sortedStops.length - 1) return null;
+    return sortedStops[currentIndex + 1];
+  }, [bus?.currentStopId, sortedStops]);
+
   const { data: todaysRiders, isLoading: ridersLoading } = useCollection<Attendance>(
     useMemoFirebase(() => (route?.id && firestore ? query(
         collection(firestore, 'attendance'), 
@@ -88,14 +96,7 @@ export default function DriverDashboard() {
     if (!isUserLoading && !user) {
       router.push('/login/driver');
     }
-    if (!isProfileLoading && userProfile && userProfile.userType !== 'driver') {
-        if(userProfile.userType === 'admin') {
-            router.push('/admin');
-        } else {
-            router.push(`/login/${userProfile.userType}`);
-        }
-    }
-  }, [isUserLoading, user, isProfileLoading, userProfile, router]);
+  }, [isUserLoading, user, router]);
   
   const stopLocationSharing = () => {
     if (locationWatchId.current !== null) {
@@ -104,40 +105,33 @@ export default function DriverDashboard() {
     }
     if(isSharingLocation) {
       setIsSharingLocation(false);
-      toast({ title: "Location sharing stopped. / लोकेशन शेयरिंग बंद हो गई है।" });
+      toast({ title: "Location sharing stopped." });
     }
   }
 
   const startLocationSharing = () => {
     if (!navigator.geolocation) {
-      toast({ variant: 'destructive', title: "Geolocation not supported", description: "Your browser does not support location sharing. / आपका ब्राउज़र लोकेशन शेयरिंग का समर्थन नहीं करता है।" });
+      toast({ variant: 'destructive', title: "Geolocation not supported" });
       return;
     }
     if (!bus) {
-      toast({ variant: 'destructive', title: "Bus not assigned", description: "Cannot share location without an assigned bus. / सौंपी गई बस के बिना लोकेशन साझा नहीं की जा सकती।" });
+      toast({ variant: 'destructive', title: "Bus not assigned" });
       return;
     }
 
-    if (locationWatchId.current !== null) {
-      return; // Already watching
-    }
-
     setIsSharingLocation(true);
-    toast({ title: "Starting live location... / लाइव लोकेशन शुरू हो रहा है..." });
+    toast({ title: "Starting live location..." });
 
     locationWatchId.current = navigator.geolocation.watchPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
         if (bus && firestore) {
             const busDocRef = doc(firestore, 'buses', bus.id);
-            
-            // 1. Update basic coordinates
             updateDoc(busDocRef, {
               currentLatitude: latitude,
               currentLongitude: longitude,
             });
 
-            // 2. Automatic Stop Detection Logic
             if (sortedStops.length > 0) {
                 let closestStop = null;
                 let minDistance = Infinity;
@@ -152,24 +146,18 @@ export default function DriverDashboard() {
                     }
                 }
 
-                // If within 150 meters of a stop, automatically mark it as "current"
                 const PROXIMITY_THRESHOLD = 150; 
                 if (closestStop && minDistance < PROXIMITY_THRESHOLD) {
                     if (closestStop.id !== lastUpdatedStopId.current) {
                         updateDoc(busDocRef, { currentStopId: closestStop.id });
                         lastUpdatedStopId.current = closestStop.id;
-                        console.log(`Auto-detected stop arrival: ${closestStop.name}`);
                     }
                 }
             }
         }
       },
       (error) => {
-        let message = "An unknown error occurred. / एक अज्ञात त्रुटि हुई।";
-        if(error.code === error.PERMISSION_DENIED) message = "You must enable GPS and grant location permissions to use this feature. / इस सुविधा का उपयोग करने के लिए आपको जीपीएस सक्षम करना होगा और स्थान की अनुमति देनी होगी।";
-        if(error.code === error.POSITION_UNAVAILABLE) message = "Location information is unavailable. / स्थान की जानकारी उपलब्ध नहीं है।";
-        
-        toast({ variant: 'destructive', title: "Could not get location / लोकेशन प्राप्त नहीं हो सकी", description: message, duration: 10000 });
+        console.error(error);
         stopLocationSharing();
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -194,7 +182,7 @@ export default function DriverDashboard() {
       });
       lastUpdatedStopId.current = sortedStops[0].id;
       startLocationSharing();
-      toast({ title: "Trip Started", description: "Your trip has officially begun. Location will update automatically. / आपकी यात्रा आधिकारिक तौर पर शुरू हो गई है। स्थान स्वतः अपडेट हो जाएगा।" });
+      toast({ title: "Trip Started", description: "Safe driving!" });
     } catch (error) {
       console.error(error);
     }
@@ -210,33 +198,17 @@ export default function DriverDashboard() {
       });
       lastUpdatedStopId.current = null;
       stopLocationSharing();
-      toast({ title: "Trip Ended", description: "The trip has been marked as completed. / यात्रा समाप्त घोषित कर दी गई है।" });
+      toast({ title: "Trip Ended" });
     } catch (error) {
       console.error(error);
     }
   };
 
-  const handleManualMarkStop = async (stopId: string) => {
-    if (!bus || !firestore) return;
-    try {
-      const busDocRef = doc(firestore, 'buses', bus.id);
-      await updateDoc(busDocRef, {
-        currentStopId: stopId,
-      });
-      lastUpdatedStopId.current = stopId;
-      toast({ title: "Manual Update", description: "Stop updated manually. / स्टॉप को मैन्युअल रूप से अपडेट किया गया।" });
-    } catch (error) {
-      console.error(error);
-    }
+  const openExternalNavigation = (stop: Stop) => {
+    if (!stop.latitude || !stop.longitude) return;
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${stop.latitude},${stop.longitude}&travelmode=driving`;
+    window.open(url, '_blank');
   };
-
-  useEffect(() => {
-    return () => {
-      if (locationWatchId.current !== null) {
-          navigator.geolocation.clearWatch(locationWatchId.current);
-      }
-    };
-  }, []);
 
   const isLoading = isUserLoading || isProfileLoading || routeLoading || busLoading || routeStopsLoading || ridersLoading;
   
@@ -255,20 +227,17 @@ export default function DriverDashboard() {
       <main className="p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
-            title={`Welcome, ${userProfile.firstName}`}
-            description="Automatic GPS tracking is active. As you drive, the system will update your progress for all passengers."
+            title={`Hello, ${userProfile.firstName}`}
+            description="Manage your trip and navigation here."
           />
-           <h2 className="text-xl font-semibold mb-2">स्वागत है , {userProfile.firstName}</h2>
-          <p className="text-muted-foreground mb-6">स्वचालित जीपीएस ट्रैकिंग सक्रिय है। जैसे-जैसे आप गाड़ी चलाएंगे, सिस्टम सभी यात्रियों के लिए आपकी प्रगति को अपडेट करेगा।</p>
-
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2 space-y-6 min-w-0">
+            <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
                   <div>
-                    <CardTitle>Your Route: {route?.name || "Not Assigned"}</CardTitle>
-                    <CardDescription>Status: {isTripActive ? 'Auto-tracking active' : 'Waiting to start'}</CardDescription>
+                    <CardTitle>{route?.name || "No Route Assigned"}</CardTitle>
+                    <CardDescription>{isTripActive ? 'Live Tracking Enabled' : 'Ready to start'}</CardDescription>
                   </div>
                   {route && (
                     <div className="flex gap-2">
@@ -285,51 +254,34 @@ export default function DriverDashboard() {
                   )}
                 </CardHeader>
                 <CardContent>
-                  <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
+                  <div className="h-[450px] bg-muted rounded-lg border shadow-inner">
                     <MapView stops={routeStops || []} bus={bus || undefined} />
                   </div>
                 </CardContent>
               </Card>
 
-              {isTripActive && (
-                <Card className='border-primary/50 shadow-md overflow-hidden'>
+              {isTripActive && nextStop && (
+                <Card className='border-primary shadow-lg bg-primary/5'>
                   <CardHeader>
                     <CardTitle className='flex items-center gap-2'>
-                      <MapPin className='text-primary'/>
-                      Current Journey Progress / यात्रा की प्रगति
+                      <Navigation className='text-primary animate-pulse'/>
+                      Next Destination
                     </CardTitle>
-                    <CardDescription>Detection is automatic. Use buttons below only if GPS is inaccurate. / डिटेक्शन स्वचालित है। नीचे दिए गए बटनों का उपयोग केवल तभी करें जब जीपीएस गलत हो।</CardDescription>
+                    <CardDescription>Launch turn-by-turn guidance for your next stop.</CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                      {sortedStops.map((stop, idx) => {
-                        const isReached = bus?.currentStopId === stop.id;
-                        return (
-                          <Button 
-                            key={stop.id} 
-                            variant={isReached ? 'default' : 'outline'}
-                            className={cn(
-                              'justify-start h-auto min-h-[3.5rem] py-2 px-3 w-full overflow-hidden', 
-                              isReached && 'ring-2 ring-primary ring-offset-2'
-                            )}
-                            onClick={() => handleManualMarkStop(stop.id)}
-                          >
-                            <span className='flex-shrink-0 mr-3 bg-muted-foreground/20 w-6 h-6 flex items-center justify-center rounded-full text-[10px] font-bold'>
-                              {idx + 1}
-                            </span>
-                            <div className='flex flex-col items-start min-w-0 flex-1 overflow-hidden'>
-                              <span className='font-bold text-sm truncate w-full text-left'>
-                                {stop.name}
-                              </span>
-                              <span className='text-[10px] opacity-70 truncate w-full text-left'>
-                                {isReached ? 'Bus is currently here' : 'Click to mark manually'}
-                              </span>
-                            </div>
-                            {isReached && <CheckCircle2 className='ml-2 flex-shrink-0 w-4 h-4'/>}
-                          </Button>
-                        )
-                      })}
+                  <CardContent className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+                    <div className='flex items-center gap-3'>
+                        <div className='bg-primary text-primary-foreground w-10 h-10 rounded-full flex items-center justify-center font-bold text-lg'>
+                            { (sortedStops.findIndex(s => s.id === nextStop.id) + 1) }
+                        </div>
+                        <div>
+                            <p className='font-bold text-xl'>{nextStop.name}</p>
+                            <p className='text-sm text-muted-foreground'>Driving route via Navigation SDK</p>
+                        </div>
                     </div>
+                    <Button size="lg" onClick={() => openExternalNavigation(nextStop)} className='w-full sm:w-auto shadow-md'>
+                        <ExternalLink className='mr-2 h-5 w-5'/> Start Navigation
+                    </Button>
                   </CardContent>
                 </Card>
               )}
@@ -337,7 +289,7 @@ export default function DriverDashboard() {
               <Card>
                 <CardHeader className="flex flex-row items-center gap-2">
                     <RouteIcon className="text-primary w-5 h-5"/>
-                    <CardTitle>Trip Timeline / यात्रा समयरेखा</CardTitle>
+                    <CardTitle>Journey Timeline</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <RouteTimeline stops={routeStops || []} currentStopId={bus?.currentStopId} />
@@ -348,57 +300,48 @@ export default function DriverDashboard() {
             <div className="space-y-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Assigned Bus / सौंपी गई बस</CardTitle>
-                        <CardDescription>Your vehicle for this route. / इस मार्ग के लिए आपका वाहन।</CardDescription>
+                        <CardTitle>Assigned Vehicle</CardTitle>
                     </CardHeader>
                     <CardContent className="flex items-center gap-4">
-                        <BusIcon className="w-8 h-8 text-primary flex-shrink-0" />
-                        <div className="min-w-0">
-                            <p className='font-bold text-xl truncate'>{bus?.busNumber || 'Not Assigned'}</p>
-                            <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || 'N/A'}</p>
+                        <BusIcon className="w-10 h-10 text-primary" />
+                        <div>
+                            <p className='font-bold text-2xl'>{bus?.busNumber || 'N/A'}</p>
+                            <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || '0'}</p>
                         </div>
                     </CardContent>
                 </Card>
                  <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Confirmed Passengers</CardTitle>
+                    <CardTitle className="text-sm font-medium">Confirmed Riders</CardTitle>
                     <Users className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">{todaysRiders?.length || 0}</div>
-                    <p className="text-xs text-muted-foreground">passengers riding today</p>
+                    <p className="text-xs text-muted-foreground">passengers for today</p>
                   </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
-                      <CardTitle>Live Location / लाइव लोकेशन</CardTitle>
-                      <CardDescription>GPS sharing is managed automatically during trips.</CardDescription>
+                      <CardTitle>Manual GPS Overrides</CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
-                      <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'default'} disabled={!bus}>
-                          <div className='flex flex-col'>
-                            <span>{isSharingLocation ? 'Stop Sharing' : 'Share Live Location'}</span>
-                            <span className='text-sm font-normal'>{isSharingLocation ? 'शेयरिंग बंद करें' : 'लाइव लोकेशन साझा करें'}</span>
-                          </div>
-                          {isSharingLocation ? <PowerOff className="ml-2" /> : <Power className="ml-2" />}
+                      <Button onClick={handleToggleLocation} variant={isSharingLocation ? 'destructive' : 'outline'} disabled={!bus}>
+                          {isSharingLocation ? <PowerOff className="mr-2 h-4 w-4" /> : <Power className="mr-2 h-4 w-4" />}
+                          {isSharingLocation ? 'Stop Sharing' : 'Force Location Share'}
                       </Button>
-                      <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className={cn('justify-center py-1 text-center h-auto leading-tight', isSharingLocation && 'bg-green-100 text-green-800 border-green-200')}>
-                          {isSharingLocation ? "Location sharing is active. / लोकेशन शेयरिंग सक्रिय है।" : "Location sharing is inactive. / लोकेशन शेयरिंग निष्क्रिय है।"}
+                      <Badge variant={isSharingLocation ? 'secondary' : 'outline'} className='justify-center py-1'>
+                          {isSharingLocation ? "Automatic tracking active" : "Tracking standby"}
                       </Badge>
                     </CardContent>
                 </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Safety / सुरक्षा</CardTitle>
+                  <CardTitle>Security</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Link href="/driver/sos" passHref>
-                    <Button variant="destructive" className="w-full">
-                      <Siren className="mr-2" /> 
-                      <div className='flex flex-col'>
-                        <span>Send Emergency Alert</span>
-                        <span className='text-sm font-normal'>आपातकालीन चेतावनी भेजें</span>
-                      </div>
+                    <Button variant="destructive" className="w-full h-12">
+                      <Siren className="mr-2" /> SEND SOS ALERT
                     </Button>
                   </Link>
                 </CardContent>

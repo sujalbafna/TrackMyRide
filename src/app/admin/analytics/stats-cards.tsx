@@ -1,22 +1,16 @@
 
 'use client';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bus, CreditCard, Milestone, UserProfile, Users, WithId, Fee, Route } from "lucide-react";
-import { useMemo } from "react";
+import { Bus, Milestone, UserProfile, Users, WithId, Route, Siren } from "lucide-react";
 
 interface StatsCardsProps {
     students: UserProfile[];
     buses: WithId<Bus>[];
     routes: WithId<Route>[];
-    fees: WithId<Fee>[];
+    activeAlertsCount: number;
 }
 
-export function StatsCards({ students, buses, routes, fees }: StatsCardsProps) {
-
-    const pendingFees = useMemo(() => {
-        return fees.filter(fee => fee.status === 'pending' || fee.status === 'overdue').length;
-    }, [fees]);
-
+export function StatsCards({ students, buses, routes, activeAlertsCount }: StatsCardsProps) {
     return (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
@@ -26,7 +20,7 @@ export function StatsCards({ students, buses, routes, fees }: StatsCardsProps) {
                 </CardHeader>
                 <CardContent>
                     <div className="text-2xl font-bold">{students.length}</div>
-                    <p className="text-xs text-muted-foreground">{students.length} students registered</p>
+                    <p className="text-xs text-muted-foreground">{students.length} registered students</p>
                 </CardContent>
             </Card>
             <Card>
@@ -51,16 +45,14 @@ export function StatsCards({ students, buses, routes, fees }: StatsCardsProps) {
             </Card>
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Pending Fees</CardTitle>
-                    <CreditCard className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-sm font-medium">SOS Alerts</CardTitle>
+                    <Siren className="h-4 w-4 text-destructive" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">{pendingFees}</div>
-                    <p className="text-xs text-muted-foreground">Outstanding fee payments</p>
+                    <div className="text-2xl font-bold">{activeAlertsCount}</div>
+                    <p className="text-xs text-muted-foreground">Active emergency signals</p>
                 </CardContent>
             </Card>
         </div>
     );
 }
-
-    

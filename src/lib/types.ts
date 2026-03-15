@@ -57,11 +57,6 @@ export type Route = {
     status?: 'Not Started' | 'In Progress' | 'Completed' | 'Cancelled';
 };
 
-export type StopPassenger = {
-  passengerId: string;
-  type: 'pickup' | 'dropoff';
-}
-
 export type Stop = {
     id: string;
     name: string;
@@ -71,35 +66,18 @@ export type Stop = {
     stopOrder?: number;
     latitude?: number;
     longitude?: number;
-    passengers?: StopPassenger[];
-};
-
-export type Booking = {
-  id: string;
-  userId: string;
-  busId: string;
-  routeId: string;
-  boarding_stop: {
-    stop_id: string;
-    place_id?: string;
-    stop_name: string;
-    address?: string;
-  };
-  status: 'Booked' | 'Cancelled';
-  bookingDate: string; // Storing as ISO date string e.g., "2024-10-28"
 };
 
 export type Attendance = {
     id: string;
     userId: string;
-    bookingId: string;
     busId: string;
     routeId: string;
     attendanceDate: string; // "YYYY-MM-DD"
     status: 'Present' | 'Absent';
     tripType?: 'morning' | 'evening';
     intention?: 'riding' | 'not_riding'; // Student/Faculty intention for the day
-    markedBy: string; // UID of faculty/admin/bus_operator who marked present/absent
+    markedBy: string; // UID of faculty/admin/bus_operator
     markedAt: any; // Firestore Timestamp
 };
 
@@ -124,18 +102,6 @@ export type SOSAlert = {
     };
     message?: string;
 };
-
-export type Fee = {
-    id: string;
-    studentId: string;
-    amount: number;
-    description: string;
-    status: 'pending' | 'paid' | 'overdue';
-    createdAt: any; // Firestore Timestamp
-    dueDate: any; // Firestore Timestamp
-    paidAt?: any; // Firestore Timestamp
-    transactionId?: string;
-}
 
 export type Chat = {
   id: string;
