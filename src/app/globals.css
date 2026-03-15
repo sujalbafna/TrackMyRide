@@ -100,3 +100,8 @@
   z-index: 9999 !important;
   pointer-events: auto !important;
 }
+
+/* Hide reCAPTCHA badge while keeping it active */
+.grecaptcha-badge { 
+  visibility: hidden !important; 
+}

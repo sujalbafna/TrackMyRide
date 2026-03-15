@@ -21,14 +21,14 @@ const facultyRegisterSchema = userSchema.pick({
     lastName: true,
     email: true,
     password: true,
-    rollNumber: true, // Used as College ID
     phoneNumber: true,
+    rollNumber: true, // Used as College ID
     department: true,
     stopName: true,
 }).required({
     password: true,
-    rollNumber: true,
     phoneNumber: true,
+    rollNumber: true,
     department: true,
     stopName: true,
 });
@@ -54,34 +54,19 @@ function FacultyFields() {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FormField
-          control={control}
-          name="rollNumber"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>College ID</FormLabel>
-              <FormControl>
-                <Input placeholder="Faculty ID" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={control}
-          name="phoneNumber"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Mobile Number</FormLabel>
-              <FormControl>
-                <Input placeholder="10-digit number" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+      <FormField
+        control={control}
+        name="rollNumber"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>College ID</FormLabel>
+            <FormControl>
+              <Input placeholder="Faculty ID" {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
       <FormField
         control={control}
         name="department"
@@ -186,8 +171,8 @@ export default function FacultyRegisterPage() {
               lastName: '',
               email: '',
               password: '',
-              rollNumber: '',
               phoneNumber: '',
+              rollNumber: '',
               department: '',
               stopName: '',
             }}

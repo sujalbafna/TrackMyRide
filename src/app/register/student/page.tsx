@@ -54,34 +54,19 @@ function StudentFields() {
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <FormField
-          control={control}
-          name="rollNumber"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>College ID</FormLabel>
-              <FormControl>
-                <Input placeholder="Enrollment No." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={control}
-          name="phoneNumber"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Mobile Number</FormLabel>
-              <FormControl>
-                <Input placeholder="10-digit number" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
+      <FormField
+        control={control}
+        name="rollNumber"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>College ID</FormLabel>
+            <FormControl>
+              <Input placeholder="Enrollment No." {...field} />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
       <FormField
         control={control}
         name="department"
@@ -175,7 +160,7 @@ export default function StudentRegisterPage() {
             <User className="w-12 h-12" />
           </div>
           <CardTitle className="text-2xl capitalize">Register as Student</CardTitle>
-          <CardDescription>Fill out the form to request access to the transportation system.</CardDescription>
+          <CardDescription>Fill out the form to request access to the system.</CardDescription>
         </CardHeader>
         <CardContent>
           <RegisterForm
@@ -186,8 +171,8 @@ export default function StudentRegisterPage() {
               lastName: '',
               email: '',
               password: '',
-              rollNumber: '',
               phoneNumber: '',
+              rollNumber: '',
               department: '',
               stopName: '',
             }}
