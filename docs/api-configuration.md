@@ -11,6 +11,7 @@ Navigate to the [Google Cloud Console](https://console.cloud.google.com/), selec
 2.  **Places API** (Required): Used for location search and address autocomplete.
 3.  **Directions API** (Required): Used to calculate paths between stops and show navigation instructions.
 4.  **Geolocation API**: Used to track the bus driver's real-time position.
+5.  **Navigation SDK (Android/iOS)**: Enabled for native-style turn-by-turn guidance.
 
 ### API Key Restrictions (Crucial for Security)
 In the **Google Cloud Console > Keys & Credentials** page, click on your API Key and set the following:
@@ -22,7 +23,7 @@ In the **Google Cloud Console > Keys & Credentials** page, click on your API Key
 
 ### Troubleshooting: "For Development Purposes Only"
 If you see this watermark on your map, check the following:
-1.  **Enable Billing**: Google Maps requires a valid billing account linked to the project, even if you stay within the free tier.
+1.  **Enable Billing**: Google Maps requires a valid billing account linked to the project, even if you stay within the free tier. This is the #1 cause of the watermark.
 2.  **Enable APIs**: Ensure **Maps JavaScript API**, **Directions API**, and **Places API** are all status: "Enabled".
 3.  **Key Restrictions**: If you restricted the key to specific domains, ensure the domain you are testing on (including Firebase App Hosting domains) is added to the allowed list.
 4.  **Environment Variable**: Ensure `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is set in your Firebase App Hosting configuration or your `.env` file.
