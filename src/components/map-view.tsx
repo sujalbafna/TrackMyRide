@@ -12,6 +12,7 @@ interface MapViewProps {
   stops?: WithId<Stop>[];
   bus?: WithId<Bus>;
   userStop?: WithId<Stop>;
+  onNavigationUpdate?: (data: { instruction: string; distance: string } | null) => void;
 }
 
 const containerStyle = {
@@ -36,7 +37,7 @@ const mapOptions = {
 
 const libraries: ("places")[] = ["places"];
 
-export function MapView({ stops = [], bus: initialBus, userStop }: MapViewProps) {
+export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpdate }: MapViewProps) {
   const firestore = useFirestore();
   
   const busRef = useMemoFirebase(
@@ -74,6 +75,7 @@ export function MapView({ stops = [], bus: initialBus, userStop }: MapViewProps)
   useEffect(() => {
     if (!isLoaded || sortedStops.length < 2) {
         setDirectionsResponse(null);
+        if (onNavigationUpdate) onNavigationUpdate(null);
         return;
     }
 
@@ -98,12 +100,32 @@ export function MapView({ stops = [], bus: initialBus, userStop }: MapViewProps)
         optimizeWaypoints: false,
       },
       (result, status) => {
-        if (status === google.maps.DirectionsStatus.OK) {
+        if (status === google.maps.DirectionsStatus.OK && result) {
           setDirectionsResponse(result);
+          
+          // Extract current step info for the navigation overlay
+          // If we have a currentStopId, we find the leg after that stop
+          if (onNavigationUpdate && result.routes[0]?.legs) {
+            const currentStopIndex = currentBus?.currentStopId 
+              ? sortedStops.findIndex(s => s.id === currentBus.currentStopId)
+              : 0;
+            
+            const activeLeg = result.routes[0].legs[currentStopIndex] || result.routes[0].legs[0];
+            const firstStep = activeLeg.steps[0];
+            
+            if (firstStep) {
+              // Strip HTML tags from instruction
+              const cleanInstruction = firstStep.instructions.replace(/<[^>]*>?/gm, '');
+              onNavigationUpdate({
+                instruction: cleanInstruction,
+                distance: firstStep.distance?.text || '-- km'
+              });
+            }
+          }
         }
       }
     );
-  }, [isLoaded, sortedStops]);
+  }, [isLoaded, sortedStops, currentBus?.currentStopId, onNavigationUpdate]);
 
   if (!isLoaded) {
     return (

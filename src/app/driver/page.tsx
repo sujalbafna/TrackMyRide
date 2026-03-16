@@ -37,6 +37,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn, getDistance } from '@/lib/utils';
 import { format } from 'date-fns';
 import { RouteTimeline } from '@/components/route-timeline';
+import { NavigationOverlay } from '@/components/navigation-overlay';
 
 export default function DriverDashboard() {
   const router = useRouter();
@@ -46,6 +47,7 @@ export default function DriverDashboard() {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const [isSharingLocation, setIsSharingLocation] = useState(false);
+  const [navData, setNavData] = useState<{ instruction: string; distance: string } | null>(null);
   const locationWatchId = useRef<number | null>(null);
   const lastUpdatedStopId = useRef<string | null>(null);
 
@@ -233,7 +235,7 @@ export default function DriverDashboard() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <div className="lg:col-span-2 space-y-6">
-              <Card>
+              <Card className="relative overflow-hidden">
                 <CardHeader className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
                   <div>
                     <CardTitle>{route?.name || "No Route Assigned"}</CardTitle>
@@ -253,9 +255,19 @@ export default function DriverDashboard() {
                     </div>
                   )}
                 </CardHeader>
-                <CardContent>
-                  <div className="h-[450px] bg-muted rounded-lg border shadow-inner">
-                    <MapView stops={routeStops || []} bus={bus || undefined} />
+                <CardContent className="relative p-0 h-[500px]">
+                  {/* Navigation Overlay from reference image */}
+                  <NavigationOverlay 
+                    isVisible={isTripActive} 
+                    instruction={navData?.instruction} 
+                    distance={navData?.distance} 
+                  />
+                  <div className="h-full w-full bg-muted shadow-inner">
+                    <MapView 
+                      stops={routeStops || []} 
+                      bus={bus || undefined} 
+                      onNavigationUpdate={setNavData}
+                    />
                   </div>
                 </CardContent>
               </Card>
