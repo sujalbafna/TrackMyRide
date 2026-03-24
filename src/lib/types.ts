@@ -10,6 +10,7 @@ export type UserProfile = {
   emergencyContactName?: string;
   emergencyContactNumber?: string;
   approvalStatus: 'pending' | 'approved' | 'rejected';
+  rejectionReason?: string;
 
   // Student & Faculty specific
   rollNumber?: string; // Also used as College ID

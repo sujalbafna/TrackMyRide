@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -102,14 +103,21 @@ export function LoginPageForm({ role, dashboardPath }: LoginPageFormProps) {
 
         if (role !== 'admin' && userData.approvalStatus !== 'approved') {
             const status = userData.approvalStatus || 'pending';
+            const feedback = userData.rejectionReason;
             await auth.signOut();
-            toast({
-                variant: status === 'pending' ? 'default' : 'destructive',
-                title: status === 'pending' ? 'Approval Pending' : 'Account Rejected',
-                description: status === 'pending' 
-                    ? "Your registration request is still pending administrator approval. Please wait for confirmation." 
-                    : "Your joining request was rejected. Please contact support if you believe this is an error.",
-            });
+            
+            if (status === 'rejected') {
+                toast({
+                    variant: 'destructive',
+                    title: 'Account Rejected',
+                    description: feedback ? `Feedback: ${feedback}` : 'Your joining request was rejected. Please contact support.',
+                });
+            } else {
+                toast({
+                    title: 'Approval Pending',
+                    description: "Your registration request is still pending administrator approval. Please wait for confirmation.",
+                });
+            }
             return;
         }
 

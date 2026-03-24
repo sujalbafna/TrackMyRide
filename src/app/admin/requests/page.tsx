@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -26,6 +27,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function RequestsPage() {
   const firestore = useFirestore();
@@ -33,6 +43,10 @@ export default function RequestsPage() {
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
+  
+  const [rejectingUser, setRejectingUser] = useState<WithId<UserProfile> | null>(null);
+  const [rejectionFeedback, setRejectionReason] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
 
   const requestsRef = useMemoFirebase(
     () => (firestore && user?.uid && !isUserLoading ? query(collection(firestore, 'users'), where('approvalStatus', '==', 'pending')) : null),
@@ -46,7 +60,7 @@ export default function RequestsPage() {
     }
   }, [isUserLoading, user, router]);
 
-  const handleAction = async (userId: string, status: 'approved' | 'rejected') => {
+  const handleAction = async (userId: string, status: 'approved' | 'rejected', feedback?: string) => {
     if (!firestore) return;
 
     try {
@@ -55,13 +69,25 @@ export default function RequestsPage() {
             await updateDoc(userDocRef, { approvalStatus: 'approved' });
             toast({ title: "Request Approved", description: "User has been granted access." });
         } else {
-            await updateDoc(userDocRef, { approvalStatus: 'rejected' });
-            toast({ title: "Request Rejected", description: "The application was declined." });
+            await updateDoc(userDocRef, { 
+                approvalStatus: 'rejected',
+                rejectionReason: feedback || 'No reason provided.'
+            });
+            toast({ title: "Request Rejected", description: "The application was declined with feedback." });
         }
     } catch (error) {
         console.error("Error updating request:", error);
         toast({ variant: 'destructive', title: "Error", description: "Failed to process request." });
     }
+  }
+
+  const confirmRejection = async () => {
+    if (!rejectingUser) return;
+    setIsRejecting(true);
+    await handleAction(rejectingUser.id, 'rejected', rejectionFeedback);
+    setIsRejecting(false);
+    setRejectingUser(null);
+    setRejectionReason('');
   }
 
   const filteredRequests = useMemo(() => {
@@ -147,7 +173,7 @@ export default function RequestsPage() {
                         size="sm"
                         variant="outline" 
                         className="h-8 text-destructive hover:bg-destructive hover:text-white"
-                        onClick={() => handleAction(req.id, 'rejected')}
+                        onClick={() => setRejectingUser(req)}
                     >
                         <X className="w-3.5 h-3.5 mr-1" /> Reject
                     </Button>
@@ -224,6 +250,38 @@ export default function RequestsPage() {
           </Tabs>
         </div>
       </main>
+
+      {/* Rejection Feedback Dialog */}
+      <Dialog open={!!rejectingUser} onOpenChange={(open) => !open && setRejectingUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Application</DialogTitle>
+            <DialogDescription>
+              Provide a reason for rejecting <strong>{rejectingUser?.firstName} {rejectingUser?.lastName}</strong>. 
+              This feedback will be shown to the user when they try to login.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Textarea
+              placeholder="e.g., Invalid College ID provided, Address not in service area..."
+              value={rejectionFeedback}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              rows={4}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRejectingUser(null)}>Cancel</Button>
+            <Button 
+              variant="destructive" 
+              onClick={confirmRejection}
+              disabled={isRejecting || !rejectionFeedback.trim()}
+            >
+              {isRejecting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send & Reject
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarInset>
   );
 }
