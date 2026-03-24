@@ -85,7 +85,7 @@ function StudentFields() {
         name="stopName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Requested Bus Stop (Address)</FormLabel>
+            <FormLabel>Your Address</FormLabel>
             <FormControl>
               {isLoaded ? (
                 <Autocomplete 
