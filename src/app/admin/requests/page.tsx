@@ -9,104 +9,30 @@ import {
 import { collection, query, where, doc, updateDoc } from 'firebase/firestore';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { DashboardHeader } from '@/components/dashboard-header';
-import { Loader2, Check, X, Mail, Phone, MapPin, Building2, CreditCard, ShieldCheck, BusFront } from 'lucide-react';
+import { Loader2, Check, X, Search, Mail, MapPin, User, ShieldCheck, CreditCard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { UserProfile, WithId } from '@/lib/types';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-const RequestCard = ({ user, onAction }: { user: WithId<UserProfile>, onAction: (id: string, status: 'approved' | 'rejected') => void }) => {
-    const isDriver = user.userType === 'driver';
-    const isFaculty = user.userType === 'faculty';
-    const isStudent = user.userType === 'student';
-    const isBuses = user.userType === 'buses';
-
-    return (
-        <Card className="flex flex-col h-full shadow-sm hover:shadow-md transition-shadow">
-            <CardHeader className="pb-2">
-                <div className="flex justify-between items-start">
-                    <div>
-                        <CardTitle className="text-xl">{user.firstName} {user.lastName}</CardTitle>
-                        <Badge variant="outline" className="capitalize mt-1">{user.userType}</Badge>
-                    </div>
-                    <div className="bg-primary/10 p-2 rounded-full text-primary">
-                        {isStudent && <CreditCard className="w-5 h-5" />}
-                        {isFaculty && <Building2 className="w-5 h-5" />}
-                        {isDriver && <ShieldCheck className="w-5 h-5" />}
-                        {isBuses && <BusFront className="w-5 h-5" />}
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent className="flex-grow space-y-3 pt-4 border-t text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                    <Mail className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{user.email}</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                    <Phone className="w-4 h-4 flex-shrink-0" />
-                    <span>{user.phoneNumber || 'Not provided'}</span>
-                </div>
-                
-                {(isStudent || isFaculty) && (
-                    <>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <CreditCard className="w-4 h-4 flex-shrink-0" />
-                            <span>ID: {user.rollNumber || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                            <Building2 className="w-4 h-4 flex-shrink-0" />
-                            <span>Dept: {user.department || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-start gap-2 text-muted-foreground">
-                            <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>Requested Bus Stop: {user.stopName || 'N/A'}</span>
-                        </div>
-                    </>
-                )}
-
-                {(isDriver || isBuses) && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-                        <span>ID Code: {user.employeeCode || 'N/A'}</span>
-                    </div>
-                )}
-
-                {isDriver && (
-                    <div className="flex items-center gap-2">
-                        <Badge variant={user.hasLicense ? "default" : "destructive"}>
-                            {user.hasLicense ? "Valid License" : "No License"}
-                        </Badge>
-                    </div>
-                )}
-            </CardContent>
-            <CardFooter className="grid grid-cols-2 gap-3 pt-4 border-t">
-                <Button 
-                    variant="outline" 
-                    className="text-destructive hover:bg-destructive hover:text-white"
-                    onClick={() => onAction(user.id, 'rejected')}
-                >
-                    <X className="w-4 h-4 mr-2" /> Reject
-                </Button>
-                <Button 
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => onAction(user.id, 'approved')}
-                >
-                    <Check className="w-4 h-4 mr-2" /> Accept
-                </Button>
-            </CardFooter>
-        </Card>
-    );
-}
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export default function RequestsPage() {
   const firestore = useFirestore();
   const router = useRouter();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState('');
 
   const requestsRef = useMemoFirebase(
     () => (firestore && user?.uid && !isUserLoading ? query(collection(firestore, 'users'), where('approvalStatus', '==', 'pending')) : null),
@@ -138,10 +64,22 @@ export default function RequestsPage() {
     }
   }
 
-  const studentRequests = useMemo(() => requests?.filter(r => r.userType === 'student') || [], [requests]);
-  const facultyRequests = useMemo(() => requests?.filter(r => r.userType === 'faculty') || [], [requests]);
-  const driverRequests = useMemo(() => requests?.filter(r => r.userType === 'driver') || [], [requests]);
-  const busesRequests = useMemo(() => requests?.filter(r => r.userType === 'buses') || [], [requests]);
+  const filteredRequests = useMemo(() => {
+    if (!requests) return [];
+    if (!searchQuery) return requests;
+    const q = searchQuery.toLowerCase();
+    return requests.filter(r => 
+        `${r.firstName} ${r.lastName}`.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        r.rollNumber?.toLowerCase().includes(q) ||
+        r.employeeCode?.toLowerCase().includes(q)
+    );
+  }, [requests, searchQuery]);
+
+  const studentRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'student'), [filteredRequests]);
+  const facultyRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'faculty'), [filteredRequests]);
+  const driverRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'driver'), [filteredRequests]);
+  const busesRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'buses'), [filteredRequests]);
 
   const isLoading = requestsLoading || isUserLoading;
 
@@ -153,6 +91,89 @@ export default function RequestsPage() {
     );
   }
 
+  const RequestTable = ({ data, type }: { data: WithId<UserProfile>[], type: string }) => (
+    <div className="rounded-md border bg-card">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[200px]">Name</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>{type === 'driver' || type === 'buses' ? 'Employee/ID Code' : 'College ID'}</TableHead>
+            {(type === 'student' || type === 'faculty') && <TableHead>Department</TableHead>}
+            <TableHead>Address / Pickup</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.length > 0 ? (
+            data.map((req) => (
+              <TableRow key={req.id}>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-2">
+                    <div className="bg-primary/10 p-1.5 rounded-full text-primary">
+                        <User className="w-3.5 h-3.5" />
+                    </div>
+                    {req.firstName} {req.lastName}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                    <Mail className="w-3 h-3" />
+                    {req.email}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5 text-xs">
+                    {type === 'driver' || type === 'buses' ? (
+                        <ShieldCheck className="w-3 h-3 text-muted-foreground" />
+                    ) : (
+                        <CreditCard className="w-3 h-3 text-muted-foreground" />
+                    )}
+                    {req.rollNumber || req.employeeCode || 'N/A'}
+                  </div>
+                </TableCell>
+                {(type === 'student' || type === 'faculty') && (
+                    <TableCell className="text-xs">{req.department || 'N/A'}</TableCell>
+                )}
+                <TableCell>
+                  <div className="flex items-start gap-1.5 text-xs max-w-[200px]">
+                    <MapPin className="w-3 h-3 mt-0.5 text-muted-foreground flex-shrink-0" />
+                    <span className="truncate">{req.stopName || 'N/A'}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                        size="sm"
+                        variant="outline" 
+                        className="h-8 text-destructive hover:bg-destructive hover:text-white"
+                        onClick={() => handleAction(req.id, 'rejected')}
+                    >
+                        <X className="w-3.5 h-3.5 mr-1" /> Reject
+                    </Button>
+                    <Button 
+                        size="sm"
+                        className="h-8 bg-green-600 hover:bg-green-700 text-white"
+                        onClick={() => handleAction(req.id, 'approved')}
+                    >
+                        <Check className="w-3.5 h-3.5 mr-1" /> Accept
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                No pending {type} requests matching your search.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+
   return (
     <SidebarInset>
       <main className="p-4 md:p-6 lg:p-8">
@@ -162,7 +183,22 @@ export default function RequestsPage() {
             description="Review and approve new student, faculty, driver, and terminal accounts."
           />
 
-          <Tabs defaultValue="students" className="mt-6">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="relative flex-1 max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input 
+                    placeholder="Search requests by name, email, or ID..." 
+                    className="pl-10"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
+            </div>
+            <div className="text-xs text-muted-foreground font-medium">
+                Total Pending: {requests?.length || 0}
+            </div>
+          </div>
+
+          <Tabs defaultValue="students">
             <TabsList className="mb-6">
               <TabsTrigger value="students">Students ({studentRequests.length})</TabsTrigger>
               <TabsTrigger value="faculty">Faculty ({facultyRequests.length})</TabsTrigger>
@@ -171,51 +207,19 @@ export default function RequestsPage() {
             </TabsList>
             
             <TabsContent value="students">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {studentRequests.length > 0 ? (
-                        studentRequests.map(req => (
-                            <RequestCard key={req.id} user={req} onAction={handleAction} />
-                        ))
-                    ) : (
-                        <p className="text-center text-muted-foreground py-12 col-span-full">No pending student requests.</p>
-                    )}
-                </div>
+                <RequestTable data={studentRequests} type="student" />
             </TabsContent>
             
             <TabsContent value="faculty">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {facultyRequests.length > 0 ? (
-                        facultyRequests.map(req => (
-                            <RequestCard key={req.id} user={req} onAction={handleAction} />
-                        ))
-                    ) : (
-                        <p className="text-center text-muted-foreground py-12 col-span-full">No pending faculty requests.</p>
-                    )}
-                </div>
+                <RequestTable data={facultyRequests} type="faculty" />
             </TabsContent>
             
             <TabsContent value="drivers">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {driverRequests.length > 0 ? (
-                        driverRequests.map(req => (
-                            <RequestCard key={req.id} user={req} onAction={handleAction} />
-                        ))
-                    ) : (
-                        <p className="text-center text-muted-foreground py-12 col-span-full">No pending driver requests.</p>
-                    )}
-                </div>
+                <RequestTable data={driverRequests} type="driver" />
             </TabsContent>
 
             <TabsContent value="buses">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {busesRequests.length > 0 ? (
-                        busesRequests.map(req => (
-                            <RequestCard key={req.id} user={req} onAction={handleAction} />
-                        ))
-                    ) : (
-                        <p className="text-center text-muted-foreground py-12 col-span-full">No pending terminal requests.</p>
-                    )}
-                </div>
+                <RequestTable data={busesRequests} type="buses" />
             </TabsContent>
           </Tabs>
         </div>
