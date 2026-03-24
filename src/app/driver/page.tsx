@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   MapPin,
   ExternalLink,
+  ArrowUpDown,
 } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard-header';
 import Link from 'next/link';
@@ -75,8 +76,9 @@ export default function DriverDashboard() {
 
   const sortedStops = useMemo(() => {
     if (!routeStops) return [];
-    return [...routeStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
-  }, [routeStops]);
+    const base = [...routeStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+    return bus?.isFlipped ? base.reverse() : base;
+  }, [routeStops, bus?.isFlipped]);
 
   const nextStop = useMemo(() => {
     if (!bus?.currentStopId || !sortedStops.length) return sortedStops[0];
@@ -206,6 +208,21 @@ export default function DriverDashboard() {
     }
   };
 
+  const handleFlipRoute = async () => {
+    if (!bus || !firestore) return;
+    const isFlipped = !bus.isFlipped;
+    try {
+      const busDocRef = doc(firestore, 'buses', bus.id);
+      await updateDoc(busDocRef, { isFlipped });
+      toast({ 
+        title: isFlipped ? "Route Flipped (Evening)" : "Route Default (Morning)",
+        description: "Stop order and markers have been updated."
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const openExternalNavigation = (stop: Stop) => {
     if (!stop.latitude || !stop.longitude) return;
     const url = `https://www.google.com/maps/dir/?api=1&destination=${stop.latitude},${stop.longitude}&travelmode=driving`;
@@ -243,6 +260,14 @@ export default function DriverDashboard() {
                   </div>
                   {route && (
                     <div className="flex gap-2">
+                      <Button 
+                        onClick={handleFlipRoute} 
+                        variant="outline" 
+                        disabled={isTripActive}
+                        title="Reverse order of stops"
+                      >
+                        <ArrowUpDown className="mr-2 h-4 w-4" /> Flip Route
+                      </Button>
                       {!isTripActive ? (
                         <Button onClick={handleStartTrip} size="lg" className="bg-green-600 hover:bg-green-700">
                           <PlayCircle className="mr-2 h-5 w-5" /> Start Trip
@@ -304,7 +329,11 @@ export default function DriverDashboard() {
                     <CardTitle>Journey Timeline</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <RouteTimeline stops={routeStops || []} currentStopId={bus?.currentStopId} />
+                    <RouteTimeline 
+                      stops={routeStops || []} 
+                      currentStopId={bus?.currentStopId} 
+                      busId={bus?.id}
+                    />
                 </CardContent>
               </Card>
             </div>
@@ -319,6 +348,9 @@ export default function DriverDashboard() {
                         <div>
                             <p className='font-bold text-2xl'>{bus?.busNumber || 'N/A'}</p>
                             <p className='text-sm text-muted-foreground'>Capacity: {bus?.capacity || '0'}</p>
+                            <Badge variant="secondary" className="mt-1">
+                              {bus?.isFlipped ? "Route: Flipped" : "Route: Default"}
+                            </Badge>
                         </div>
                     </CardContent>
                 </Card>

@@ -45,6 +45,7 @@ export type Bus = {
   passengerIds?: string[];
   status?: 'idle' | 'on_trip' | 'completed';
   currentStopId?: string;
+  isFlipped?: boolean; // Added for bidirectional route support
 };
 
 export type Route = {

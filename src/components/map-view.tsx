@@ -56,8 +56,9 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
   const [directionsResponse, setDirectionsResponse] = useState<google.maps.DirectionsResult | null>(null);
 
   const sortedStops = useMemo(() => {
-    return [...stops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
-  }, [stops]);
+    const base = [...stops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+    return currentBus?.isFlipped ? base.reverse() : base;
+  }, [stops, currentBus?.isFlipped]);
 
   const center = useMemo(() => {
     if (currentBus?.currentLatitude && currentBus?.currentLongitude) {
@@ -125,7 +126,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         }
       }
     );
-  }, [isLoaded, sortedStops, currentBus?.currentStopId, onNavigationUpdate]);
+  }, [isLoaded, sortedStops, currentBus?.currentStopId, onNavigationUpdate, currentBus?.isFlipped]);
 
   if (!isLoaded) {
     return (

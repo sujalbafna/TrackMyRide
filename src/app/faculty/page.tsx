@@ -384,7 +384,12 @@ export default function FacultyDashboard() {
                         <CardTitle>Route Timeline</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <RouteTimeline stops={routeStops || []} userStopId={userProfile.stopId} currentStopId={bus?.currentStopId} />
+                        <RouteTimeline 
+                          stops={routeStops || []} 
+                          userStopId={userProfile.stopId} 
+                          currentStopId={bus?.currentStopId} 
+                          busId={bus?.id}
+                        />
                     </CardContent>
                 </Card>
               </div>

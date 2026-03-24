@@ -1,21 +1,33 @@
 
 'use client';
 
-import { Stop, WithId } from '@/lib/types';
+import { Stop, WithId, Bus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, MapPin, User, ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 interface RouteTimelineProps {
   stops: WithId<Stop>[];
   currentStopId?: string;
   userStopId?: string;
+  busId?: string;
 }
 
-export function RouteTimeline({ stops, currentStopId, userStopId }: RouteTimelineProps) {
+export function RouteTimeline({ stops, currentStopId, userStopId, busId }: RouteTimelineProps) {
+  const firestore = useFirestore();
+  
+  const busRef = useMemoFirebase(
+    () => (busId ? doc(firestore, 'buses', busId) : null),
+    [firestore, busId]
+  );
+  const { data: bus } = useDoc<Bus>(busRef);
+
   const sortedStops = useMemo(() => {
-    return [...stops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
-  }, [stops]);
+    const base = [...stops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+    return bus?.isFlipped ? base.reverse() : base;
+  }, [stops, bus?.isFlipped]);
 
   const currentStopIndex = useMemo(() => {
     if (!currentStopId) return -1;
@@ -36,7 +48,6 @@ export function RouteTimeline({ stops, currentStopId, userStopId }: RouteTimelin
       <div className="absolute left-[19px] top-4 bottom-10 w-0.5 bg-border z-0" />
 
       {sortedStops.map((stop, index) => {
-        const isLast = index === sortedStops.length - 1;
         const isCurrent = stop.id === currentStopId;
         const isPassed = currentStopIndex > index;
         const isUserStop = stop.id === userStopId;
