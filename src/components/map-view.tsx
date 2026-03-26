@@ -1,4 +1,3 @@
-
 'use client';
 
 import { GoogleMap, useJsApiLoader, MarkerF, DirectionsRenderer } from '@react-google-maps/api';
@@ -16,6 +15,8 @@ interface MapViewProps {
   userStop?: WithId<Stop>;
   onNavigationUpdate?: (data: { instruction: string; distance: string } | null) => void;
 }
+
+const GOOGLE_MAPS_API_KEY = "AIzaSyA_zfRnZdq83nF6g6-LLYR3Uy3AM8wqAZ4";
 
 const containerStyle = {
   width: '100%',
@@ -55,7 +56,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
 
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
     libraries,
   });
 
@@ -117,9 +118,6 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     const validStops = sortedStops.filter(s => s.latitude && s.longitude);
     if (validStops.length === 0) return;
 
-    // Shrinking Line Logic: 
-    // If the trip is active, the origin is the bus's live GPS.
-    // Otherwise, it's the first stop.
     const isTripActive = currentBus?.status === 'on_trip';
     const origin = (isTripActive && busPos) ? busPos : { lat: validStops[0].latitude!, lng: validStops[0].longitude! };
 
@@ -130,7 +128,6 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     const destinationStop = validStops[validStops.length - 1];
     const destination = { lat: destinationStop.latitude!, lng: destinationStop.longitude! };
 
-    // Waypoints: Only show stops that are ahead of the current bus position
     const waypoints = sortedStops
       .filter((stop, index) => {
         const isNotStartOrEnd = stop.id !== destinationStop.id;

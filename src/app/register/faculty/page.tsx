@@ -15,6 +15,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 
 const libraries: ("places")[] = ["places"];
+const GOOGLE_MAPS_API_KEY = "AIzaSyA_zfRnZdq83nF6g6-LLYR3Uy3AM8wqAZ4";
 
 const facultyRegisterSchema = userSchema.pick({
     firstName: true,
@@ -36,11 +37,10 @@ const facultyRegisterSchema = userSchema.pick({
 function FacultyFields() {
   const { control, setValue } = useFormContext();
   const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: apiKey || '',
+    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
     libraries,
   });
 
@@ -104,13 +104,13 @@ function FacultyFields() {
                     placeholder="Enter your pickup point manually..." 
                     {...field} 
                   />
-                  {!apiKey && (
+                  {loadError && (
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                       <MapPinOff className="h-3 w-3" />
                       Location search unavailable. Please type manually.
                     </div>
                   )}
-                  {apiKey && !loadError && (
+                  {!loadError && (
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Loading address suggestions...

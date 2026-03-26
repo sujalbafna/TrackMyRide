@@ -20,6 +20,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { MapView } from '@/components/map-view';
 
 const libraries: ("places")[] = ["places"];
+const GOOGLE_MAPS_API_KEY = "AIzaSyA_zfRnZdq83nF6g6-LLYR3Uy3AM8wqAZ4";
 
 export const routeSchema = z.object({
   name: z.string().min(1, 'Route name is required'),
@@ -68,7 +69,7 @@ export function RouteForm({
 
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
     libraries,
   });
 
