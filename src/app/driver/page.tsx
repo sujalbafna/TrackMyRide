@@ -151,8 +151,12 @@ export default function DriverDashboard() {
                     }
                 }
 
-                // Threshold for "Arrived at Stop" (150 meters)
-                const PROXIMITY_THRESHOLD = 150; 
+                /**
+                 * Threshold for "Arrived at Stop" (500 meters)
+                 * Increased from 150m to 500m to account for GPS accuracy and ensure
+                 * the system updates as the bus approaches the vicinity.
+                 */
+                const PROXIMITY_THRESHOLD = 500; 
                 if (closestStop && minDistance < PROXIMITY_THRESHOLD) {
                     if (closestStop.id !== lastUpdatedStopId.current) {
                         updateDoc(busDocRef, { currentStopId: closestStop.id });

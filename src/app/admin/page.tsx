@@ -150,14 +150,18 @@ export default function AdminDashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Live Bus Monitoring</CardTitle>
+              <CardTitle>Live Fleet Monitoring</CardTitle>
               <CardDescription>
-                Real-time location of all active buses.
+                Real-time location of all active buses with color-coded road paths.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[450px] bg-muted rounded-lg flex items-center justify-center">
-                 <MapView stops={stops || []} />
+              <div className="h-[550px] bg-muted rounded-lg flex items-center justify-center border shadow-inner">
+                 <MapView 
+                    stops={stops || []} 
+                    buses={buses || []} 
+                    routes={routes || []}
+                 />
               </div>
             </CardContent>
           </Card>

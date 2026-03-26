@@ -39,3 +39,24 @@ export function getDistance(lat1: number, lon1: number, lat2: number, lon2: numb
 
   return R * c; // Distance in meters
 }
+
+/**
+ * Generates a consistent professional color for a route based on its ID.
+ */
+export function getRouteColor(id: string) {
+  const colors = [
+    "#3F51B5", // Indigo
+    "#E91E63", // Pink
+    "#4CAF50", // Green
+    "#FF9800", // Orange
+    "#9C27B0", // Purple
+    "#00BCD4", // Cyan
+    "#795548", // Brown
+    "#607D8B", // Blue Grey
+  ];
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return colors[Math.abs(hash) % colors.length];
+}
