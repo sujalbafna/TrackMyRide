@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Stop, WithId, Bus } from '@/lib/types';
@@ -56,7 +55,7 @@ export function RouteTimeline({ stops, currentStopId, userStopId, busId }: Route
           <div key={stop.id} className="relative flex items-start gap-4 pb-8 group">
             {/* Step Node */}
             <div className={cn(
-              "relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-background transition-all duration-300",
+              "relative z-10 flex items-center justify-center w-10 h-10 rounded-full border-2 bg-background transition-all duration-300 shrink-0",
               isCurrent ? "border-primary scale-110 shadow-md ring-4 ring-primary/20" : 
               isPassed ? "border-green-500 bg-green-50" : "border-muted-foreground/30",
               isUserStop && !isCurrent && !isPassed && "border-accent ring-2 ring-accent/20"
