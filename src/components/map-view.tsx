@@ -81,6 +81,41 @@ export function MapView({ stops = [], bus: initialBus, buses = [], routes = [], 
     return { lat: 18.4912, lng: 74.0255 }; 
   }, [busPos, stops, userStop, isFollowMode]);
 
+  /**
+   * Calculates the correct display sequence for stop markers.
+   * If a route is flipped, the numbers (1, 2, 3...) will be applied to the 
+   * reversed list of stops.
+   */
+  const stopDisplayNumbers = useMemo(() => {
+    const numbers: {[stopId: string]: number} = {};
+    
+    // Group all available stops by their route
+    const stopsByRoute: {[routeId: string]: WithId<Stop>[]} = {};
+    stops.forEach(s => {
+      if (s.routeId) {
+        if (!stopsByRoute[s.routeId]) stopsByRoute[s.routeId] = [];
+        stopsByRoute[s.routeId].push(s);
+      }
+    });
+
+    Object.entries(stopsByRoute).forEach(([routeId, routeStops]) => {
+      // Sort them by original stopOrder
+      const sorted = [...routeStops].sort((a, b) => (a.stopOrder || 0) - (b.stopOrder || 0));
+      
+      // Find flip state for this route (checking both singleton bus prop and fleet array)
+      const routeBus = buses.find(b => b.routeId === routeId) || (currentBus?.routeId === routeId ? currentBus : null);
+      const isFlipped = routeBus?.isFlipped || false;
+
+      sorted.forEach((stop, index) => {
+        // If flipped, the first physical stop (index 0) becomes the last stop (length - index)
+        // If not flipped, it's just index + 1
+        numbers[stop.id] = isFlipped ? (sorted.length - index) : (index + 1);
+      });
+    });
+
+    return numbers;
+  }, [stops, buses, currentBus]);
+
   useEffect(() => {
     if (mapRef.current && busPos && isFollowMode) {
       mapRef.current.panTo(busPos);
@@ -229,13 +264,14 @@ export function MapView({ stops = [], bus: initialBus, buses = [], routes = [], 
             const isUserStop = userStop?.id === stop.id;
             const isCurrentBusStop = currentBus?.currentStopId === stop.id;
             const routeColor = stop.routeId ? getRouteColor(stop.routeId) : "#3F51B5";
+            const displayNumber = stopDisplayNumbers[stop.id] || (index + 1);
 
             return (
               <MarkerF
                   key={stop.id}
                   position={{ lat: stop.latitude, lng: stop.longitude }}
                   label={{
-                      text: (stop.stopOrder !== undefined ? stop.stopOrder + 1 : index + 1).toString(),
+                      text: displayNumber.toString(),
                       color: "white",
                       fontWeight: "bold",
                       fontSize: "10px"
