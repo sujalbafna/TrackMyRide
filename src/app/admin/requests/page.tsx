@@ -105,7 +105,7 @@ export default function RequestsPage() {
   const studentRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'student'), [filteredRequests]);
   const facultyRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'faculty'), [filteredRequests]);
   const driverRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'driver'), [filteredRequests]);
-  const busesRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'buses'), [filteredRequests]);
+  const terminalRequests = useMemo(() => filteredRequests.filter(r => r.userType === 'buses'), [filteredRequests]);
 
   const isLoading = requestsLoading || isUserLoading;
 
@@ -118,22 +118,22 @@ export default function RequestsPage() {
   }
 
   const RequestTable = ({ data, type }: { data: WithId<UserProfile>[], type: string }) => (
-    <div className="rounded-md border bg-card">
+    <div className="rounded-md border bg-card shadow-sm overflow-hidden">
       <Table>
-        <TableHeader>
+        <TableHeader className="bg-muted/50">
           <TableRow>
-            <TableHead className="w-[200px]">Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>{type === 'driver' || type === 'buses' ? 'Employee/ID Code' : 'College ID'}</TableHead>
-            {(type === 'student' || type === 'faculty') && <TableHead>Department</TableHead>}
-            <TableHead>Address / Pickup</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="w-[200px] font-bold">Name</TableHead>
+            <TableHead className="font-bold">Email</TableHead>
+            <TableHead className="font-bold">{type === 'driver' || type === 'buses' ? 'ID Code' : 'College ID'}</TableHead>
+            {(type === 'student' || type === 'faculty') && <TableHead className="font-bold">Department</TableHead>}
+            <TableHead className="font-bold">Address</TableHead>
+            <TableHead className="text-right font-bold">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {data.length > 0 ? (
             data.map((req) => (
-              <TableRow key={req.id}>
+              <TableRow key={req.id} className="hover:bg-muted/30 transition-colors">
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-2">
                     <div className="bg-primary/10 p-1.5 rounded-full text-primary">
@@ -164,7 +164,7 @@ export default function RequestsPage() {
                 <TableCell>
                   <div className="flex items-start gap-1.5 text-xs max-w-[200px]">
                     <MapPin className="w-3 h-3 mt-0.5 text-muted-foreground flex-shrink-0" />
-                    <span className="truncate">{req.stopName || 'N/A'}</span>
+                    <span className="truncate">{req.stopName || req.address || 'N/A'}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
@@ -172,13 +172,13 @@ export default function RequestsPage() {
                     <Button 
                         size="sm"
                         variant="outline" 
-                        className="h-8 text-destructive hover:bg-destructive hover:text-white"
+                        className="h-8 text-destructive border-destructive/20 hover:bg-destructive hover:text-white"
                         onClick={() => setRejectingUser(req)}
                     >
                         <X className="w-3.5 h-3.5 mr-1" /> Reject
                     </Button>
                     <Button 
-                        size="sm"
+                        size="sm" 
                         className="h-8 bg-green-600 hover:bg-green-700 text-white"
                         onClick={() => handleAction(req.id, 'approved')}
                     >
@@ -190,8 +190,11 @@ export default function RequestsPage() {
             ))
           ) : (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                No pending {type} requests matching your search.
+              <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                <div className="flex flex-col items-center gap-2">
+                    <Search className="w-8 h-8 opacity-20" />
+                    <p>No pending {type} requests found.</p>
+                </div>
               </TableCell>
             </TableRow>
           )}
@@ -206,30 +209,40 @@ export default function RequestsPage() {
         <div className="max-w-7xl mx-auto">
           <DashboardHeader
             title="Joining Requests"
-            description="Review and approve new student, faculty, driver, and terminal accounts."
+            description="Manage registration applications from students, faculty, and operators."
           />
 
-          <div className="flex items-center justify-between gap-4 mb-6">
-            <div className="relative flex-1 max-w-sm">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
+            <div className="relative flex-1 w-full max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
-                    placeholder="Search requests by name, email, or ID..." 
+                    placeholder="Filter by name, email, or ID..." 
                     className="pl-10"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
             </div>
-            <div className="text-xs text-muted-foreground font-medium">
-                Total Pending: {requests?.length || 0}
+            <div className="flex items-center gap-4">
+                <Badge variant="secondary" className="px-3 py-1">
+                    Pending Total: {requests?.length || 0}
+                </Badge>
             </div>
           </div>
 
-          <Tabs defaultValue="students">
-            <TabsList className="mb-6">
-              <TabsTrigger value="students">Students ({studentRequests.length})</TabsTrigger>
-              <TabsTrigger value="faculty">Faculty ({facultyRequests.length})</TabsTrigger>
-              <TabsTrigger value="drivers">Drivers ({driverRequests.length})</TabsTrigger>
-              <TabsTrigger value="buses">Buses ({busesRequests.length})</TabsTrigger>
+          <Tabs defaultValue="students" className="w-full">
+            <TabsList className="mb-6 w-full md:w-auto justify-start overflow-x-auto h-auto p-1 bg-muted/50 border">
+              <TabsTrigger value="students" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Students ({studentRequests.length})
+              </TabsTrigger>
+              <TabsTrigger value="faculty" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Faculty ({facultyRequests.length})
+              </TabsTrigger>
+              <TabsTrigger value="drivers" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Drivers ({driverRequests.length})
+              </TabsTrigger>
+              <TabsTrigger value="buses" className="data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                Terminals ({terminalRequests.length})
+              </TabsTrigger>
             </TabsList>
             
             <TabsContent value="students">
@@ -245,38 +258,37 @@ export default function RequestsPage() {
             </TabsContent>
 
             <TabsContent value="buses">
-                <RequestTable data={busesRequests} type="buses" />
+                <RequestTable data={terminalRequests} type="buses" />
             </TabsContent>
           </Tabs>
         </div>
       </main>
 
-      {/* Rejection Feedback Dialog */}
       <Dialog open={!!rejectingUser} onOpenChange={(open) => !open && setRejectingUser(null)}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reject Application</DialogTitle>
+            <DialogTitle>Reject Request</DialogTitle>
             <DialogDescription>
-              Provide a reason for rejecting <strong>{rejectingUser?.firstName} {rejectingUser?.lastName}</strong>. 
-              This feedback will be shown to the user when they try to login.
+              Explain why <strong>{rejectingUser?.firstName} {rejectingUser?.lastName}</strong> is being rejected. This feedback will be shown to them.
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <Textarea
-              placeholder="e.g., Invalid College ID provided, Address not in service area..."
+              placeholder="e.g., Please provide a valid college identity card. Address is outside pickup range."
               value={rejectionFeedback}
               onChange={(e) => setRejectionReason(e.target.value)}
               rows={4}
+              className="resize-none"
             />
           </div>
-          <DialogFooter>
+          <DialogFooter className="sm:justify-between">
             <Button variant="ghost" onClick={() => setRejectingUser(null)}>Cancel</Button>
             <Button 
               variant="destructive" 
               onClick={confirmRejection}
               disabled={isRejecting || !rejectionFeedback.trim()}
             >
-              {isRejecting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isRejecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <X className="mr-2 h-4 w-4" />}
               Send & Reject
             </Button>
           </DialogFooter>

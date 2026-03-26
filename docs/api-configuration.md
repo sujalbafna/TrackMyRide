@@ -10,9 +10,12 @@ Navigate to the [Google Cloud Console](https://console.cloud.google.com/), selec
 1.  **Maps JavaScript API** (Required): Used to render the map, markers, and live bus positions.
 2.  **Places API** (Required): Used for location search and address autocomplete.
 3.  **Directions API** (Required): Used to calculate paths between stops and show navigation instructions.
-4.  **Roads API** (Recommended): Used to "Snap to Roads" for smooth, professional tracking that reduces GPS jitter.
+4.  **Roads API** (Highly Recommended): Used to "Snap to Roads" for smooth, professional tracking that reduces GPS jitter and ensures the blue route line stays perfectly on the asphalt.
 5.  **Geolocation API**: Used to track the bus driver's real-time position.
-6.  **Navigation SDK (Android/iOS)**: Enabled for native-style turn-by-turn guidance.
+6.  **Navigation SDK (Android/iOS)**: Enabled for native-style turn-by-turn guidance integration.
+
+### Feature Highlight: Live Route Trimming
+The application implements dynamic route origin logic. When a trip is active, the Directions origin is set to the **live bus position**. As the bus drives, the "blue line" on the map will visibly shrink behind it, mirroring professional navigation apps like Google Maps.
 
 ### API Key Restrictions (Crucial for Security)
 In the **Google Cloud Console > Keys & Credentials** page, click on your API Key and set the following:

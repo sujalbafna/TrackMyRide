@@ -1,3 +1,4 @@
+
 'use client';
 
 import { GoogleMap, useJsApiLoader, MarkerF, DirectionsRenderer } from '@react-google-maps/api';
@@ -23,7 +24,7 @@ const containerStyle = {
 };
 
 const mapOptions = {
-  disableDefaultUI: true, // Use custom controls for a cleaner look
+  disableDefaultUI: true,
   zoomControl: false,
   fullscreenControl: false,
   streetViewControl: false,
@@ -63,7 +64,6 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     return currentBus?.isFlipped ? base.reverse() : base;
   }, [stops, currentBus?.isFlipped]);
 
-  // Current bus position
   const busPos = useMemo(() => {
     if (currentBus?.currentLatitude && currentBus?.currentLongitude) {
       return { lat: currentBus.currentLatitude, lng: currentBus.currentLongitude };
@@ -72,7 +72,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
   }, [currentBus?.currentLatitude, currentBus?.currentLongitude]);
 
   const center = useMemo(() => {
-    if (busPos) return busPos;
+    if (busPos && isFollowMode) return busPos;
     if (userStop?.latitude && userStop?.longitude) {
         return { lat: userStop.latitude, lng: userStop.longitude };
     }
@@ -80,9 +80,8 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         return { lat: sortedStops[0].latitude, lng: sortedStops[0].longitude };
     }
     return { lat: 18.4912, lng: 74.0255 }; 
-  }, [busPos, sortedStops, userStop]);
+  }, [busPos, sortedStops, userStop, isFollowMode]);
 
-  // Auto-follow logic: Update map center when bus moves if Follow Mode is active
   useEffect(() => {
     if (mapRef.current && busPos && isFollowMode) {
       mapRef.current.panTo(busPos);
@@ -97,7 +96,6 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     mapRef.current = null;
   }, []);
 
-  // Detect manual user movement to disable follow mode (like Google Maps)
   const onDrag = () => {
     if (isFollowMode) setIsFollowMode(false);
   };
@@ -113,19 +111,18 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
   useEffect(() => {
     if (!isLoaded || sortedStops.length < 1) {
         setDirectionsResponse(null);
-        if (onNavigationUpdate) onNavigationUpdate(null);
         return;
     }
 
     const validStops = sortedStops.filter(s => s.latitude && s.longitude);
     if (validStops.length === 0) return;
 
-    // --- Dynamic Shrinking Logic ---
-    // Start the origin from the bus's exact location
+    // Shrinking Line Logic: 
+    // If the trip is active, the origin is the bus's live GPS.
+    // Otherwise, it's the first stop.
     const isTripActive = currentBus?.status === 'on_trip';
     const origin = (isTripActive && busPos) ? busPos : { lat: validStops[0].latitude!, lng: validStops[0].longitude! };
 
-    // Waypoints logic: Only include stops that the bus has NOT passed yet
     const currentStopIndex = currentBus?.currentStopId 
       ? sortedStops.findIndex(s => s.id === currentBus.currentStopId)
       : -1;
@@ -133,6 +130,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     const destinationStop = validStops[validStops.length - 1];
     const destination = { lat: destinationStop.latitude!, lng: destinationStop.longitude! };
 
+    // Waypoints: Only show stops that are ahead of the current bus position
     const waypoints = sortedStops
       .filter((stop, index) => {
         const isNotStartOrEnd = stop.id !== destinationStop.id;
@@ -156,7 +154,6 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         destination,
         waypoints,
         travelMode: google.maps.TravelMode.DRIVING,
-        optimizeWaypoints: false,
       },
       (result, status) => {
         if (status === google.maps.DirectionsStatus.OK && result) {
@@ -182,7 +179,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     return (
       <div className="flex h-full w-full items-center justify-center bg-muted">
         <Loader2 className="h-8 w-8 animate-spin" />
-        <p className="ml-2">Loading Map...</p>
+        <p className="ml-2 text-sm">Initializing Maps...</p>
       </div>
     );
   }
@@ -256,18 +253,17 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         )}
       </GoogleMap>
 
-      {/* Recenter / Follow Button */}
       {busPos && (
         <div className="absolute bottom-6 right-6 flex flex-col gap-2">
           <Button
             size="icon"
             variant="secondary"
             className={cn(
-              "rounded-full shadow-lg border-2 h-12 w-12",
-              isFollowMode ? "border-primary bg-primary/10 text-primary" : "border-border bg-white text-muted-foreground"
+              "rounded-full shadow-2xl border-2 h-12 w-12 transition-all duration-300",
+              isFollowMode ? "border-primary bg-primary/10 text-primary scale-110" : "border-border bg-white text-muted-foreground"
             )}
             onClick={handleRecenter}
-            title={isFollowMode ? "Following Bus" : "Recenter on Bus"}
+            title={isFollowMode ? "Tracking Bus" : "Recenter on Bus"}
           >
             {isFollowMode ? <Navigation2 className="h-6 w-6 fill-current" /> : <Target className="h-6 w-6" />}
           </Button>
