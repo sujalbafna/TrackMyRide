@@ -71,25 +71,55 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         return { lat: sortedStops[0].latitude, lng: sortedStops[0].longitude };
     }
     return { lat: 18.4912, lng: 74.0255 }; 
-  }, [currentBus, sortedStops, userStop]);
+  }, [currentBus?.currentLatitude, currentBus?.currentLongitude, sortedStops, userStop]);
 
   useEffect(() => {
-    if (!isLoaded || sortedStops.length < 2) {
+    if (!isLoaded || sortedStops.length < 1) {
         setDirectionsResponse(null);
         if (onNavigationUpdate) onNavigationUpdate(null);
         return;
     }
 
     const validStops = sortedStops.filter(s => s.latitude && s.longitude);
-    if (validStops.length < 2) return;
+    if (validStops.length === 0) return;
 
-    const origin = { lat: validStops[0].latitude!, lng: validStops[0].longitude! };
-    const destination = { lat: validStops[validStops.length - 1].latitude!, lng: validStops[validStops.length - 1].longitude! };
+    // --- Dynamic Origin Logic ---
+    // If the bus is on a trip and has GPS data, start the blue line from the bus itself.
+    // This makes the "line decrease" as the bus moves.
+    const isTripActive = currentBus?.status === 'on_trip';
+    const hasBusGps = !!(currentBus?.currentLatitude && currentBus?.currentLongitude);
     
-    const waypoints = validStops.slice(1, -1).map(stop => ({
-      location: { lat: stop.latitude!, lng: stop.longitude! },
-      stopover: true,
-    }));
+    const origin = (isTripActive && hasBusGps)
+      ? { lat: currentBus.currentLatitude!, lng: currentBus.currentLongitude! }
+      : { lat: validStops[0].latitude!, lng: validStops[0].longitude! };
+
+    // --- Dynamic Waypoints Logic ---
+    // Filter out stops that the bus has already visited/passed.
+    const currentStopIndex = currentBus?.currentStopId 
+      ? sortedStops.findIndex(s => s.id === currentBus.currentStopId)
+      : -1;
+
+    // The destination is always the last stop in the sequence.
+    const destinationStop = validStops[validStops.length - 1];
+    const destination = { lat: destinationStop.latitude!, lng: destinationStop.longitude! };
+
+    // Waypoints are stops between the origin and the destination that haven't been passed.
+    const waypoints = sortedStops
+      .filter((stop, index) => {
+        const isNotStartOrEnd = stop.id !== destinationStop.id;
+        const isUpcoming = index > currentStopIndex;
+        return isNotStartOrEnd && isUpcoming && stop.latitude && stop.longitude;
+      })
+      .map(stop => ({
+        location: { lat: stop.latitude!, lng: stop.longitude! },
+        stopover: true,
+      }));
+
+    // If the bus is already past the last stop, or the origin is the destination, don't render.
+    if (currentStopIndex === sortedStops.length - 1 && isTripActive) {
+        setDirectionsResponse(null);
+        return;
+    }
 
     const directionsService = new google.maps.DirectionsService();
     directionsService.route(
@@ -104,18 +134,12 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         if (status === google.maps.DirectionsStatus.OK && result) {
           setDirectionsResponse(result);
           
-          // Extract current step info for the navigation overlay
-          // If we have a currentStopId, we find the leg after that stop
           if (onNavigationUpdate && result.routes[0]?.legs) {
-            const currentStopIndex = currentBus?.currentStopId 
-              ? sortedStops.findIndex(s => s.id === currentBus.currentStopId)
-              : 0;
-            
-            const activeLeg = result.routes[0].legs[currentStopIndex] || result.routes[0].legs[0];
-            const firstStep = activeLeg.steps[0];
+            // Provide the first step of the remaining journey to the overlay
+            const activeLeg = result.routes[0].legs[0];
+            const firstStep = activeLeg?.steps[0];
             
             if (firstStep) {
-              // Strip HTML tags from instruction
               const cleanInstruction = firstStep.instructions.replace(/<[^>]*>?/gm, '');
               onNavigationUpdate({
                 instruction: cleanInstruction,
@@ -123,10 +147,20 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
               });
             }
           }
+        } else {
+            console.warn("Directions request failed: ", status);
         }
       }
     );
-  }, [isLoaded, sortedStops, currentBus?.currentStopId, onNavigationUpdate, currentBus?.isFlipped]);
+  }, [
+    isLoaded, 
+    sortedStops, 
+    currentBus?.currentStopId, 
+    currentBus?.currentLatitude, 
+    currentBus?.currentLongitude, 
+    currentBus?.status,
+    onNavigationUpdate
+  ]);
 
   if (!isLoaded) {
     return (
@@ -152,7 +186,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
             polylineOptions: {
               strokeColor: "#3F51B5",
               strokeWeight: 6,
-              strokeOpacity: 0.7,
+              strokeOpacity: 0.8,
             },
           }}
         />
@@ -160,9 +194,16 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
 
       {sortedStops.map((stop, index) => {
           if (!stop.latitude || !stop.longitude) return null;
+          
           const isUserStop = userStop?.id === stop.id;
           const isCurrentBusStop = currentBus?.currentStopId === stop.id;
           
+          // Determine if this stop is "passed" based on the index
+          const currentStopIndex = currentBus?.currentStopId 
+            ? sortedStops.findIndex(s => s.id === currentBus.currentStopId)
+            : -1;
+          const isPassed = index < currentStopIndex;
+
           return (
             <MarkerF
                 key={stop.id}
@@ -172,6 +213,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
                     color: "white",
                     fontWeight: "bold"
                 }}
+                opacity={isPassed ? 0.5 : 1}
                 icon={{
                     path: google.maps.SymbolPath.CIRCLE,
                     fillColor: isUserStop ? "#FF9800" : isCurrentBusStop ? "#E91E63" : "#3F51B5",
