@@ -136,6 +136,7 @@ export default function DriverDashboard() {
               currentLongitude: longitude,
             });
 
+            // AUTOMATIC STOP DETECTION LOGIC
             if (sortedStops.length > 0) {
                 let closestStop = null;
                 let minDistance = Infinity;
@@ -150,6 +151,7 @@ export default function DriverDashboard() {
                     }
                 }
 
+                // Threshold for "Arrived at Stop" (150 meters)
                 const PROXIMITY_THRESHOLD = 150; 
                 if (closestStop && minDistance < PROXIMITY_THRESHOLD) {
                     if (closestStop.id !== lastUpdatedStopId.current) {
@@ -281,7 +283,6 @@ export default function DriverDashboard() {
                   )}
                 </CardHeader>
                 <CardContent className="relative p-0 h-[500px]">
-                  {/* Navigation Overlay from reference image */}
                   <NavigationOverlay 
                     isVisible={isTripActive} 
                     instruction={navData?.instruction} 

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { GoogleMap, useJsApiLoader, MarkerF, DirectionsRenderer } from '@react-google-maps/api';
@@ -119,6 +120,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     if (validStops.length === 0) return;
 
     const isTripActive = currentBus?.status === 'on_trip';
+    // ORIGIN: Use bus position if trip is active, otherwise first stop
     const origin = (isTripActive && busPos) ? busPos : { lat: validStops[0].latitude!, lng: validStops[0].longitude! };
 
     const currentStopIndex = currentBus?.currentStopId 
@@ -128,6 +130,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
     const destinationStop = validStops[validStops.length - 1];
     const destination = { lat: destinationStop.latitude!, lng: destinationStop.longitude! };
 
+    // WAYPOINTS: Only include stops that are AFTER the current stop
     const waypoints = sortedStops
       .filter((stop, index) => {
         const isNotStartOrEnd = stop.id !== destinationStop.id;
@@ -139,6 +142,7 @@ export function MapView({ stops = [], bus: initialBus, userStop, onNavigationUpd
         stopover: true,
       }));
 
+    // If we've reached the last stop, don't show a line
     if (currentStopIndex === sortedStops.length - 1 && isTripActive) {
         setDirectionsResponse(null);
         return;
