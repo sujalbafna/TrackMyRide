@@ -91,6 +91,10 @@ export function MapView({ stops = [], bus: initialBus, buses = [], routes = [], 
     mapRef.current = map;
   }, []);
 
+  const onUnmount = useCallback(() => {
+    mapRef.current = null;
+  }, []);
+
   const onDrag = () => {
     if (isFollowMode) setIsFollowMode(false);
   };
