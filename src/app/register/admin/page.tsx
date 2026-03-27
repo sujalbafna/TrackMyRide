@@ -1,4 +1,3 @@
-
 'use client';
 
 import { z } from 'zod';
@@ -39,19 +38,21 @@ export default function AdminRegisterPage() {
         <div className="absolute inset-0 bg-background/60 backdrop-blur-sm"></div>
       </div>
 
-       <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-lg font-semibold text-foreground">
-        <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={32} height={32} />
-        <span>MIT Art, Design & Technology</span>
-      </Link>
-
-       <Button asChild variant="outline" className="absolute top-8 right-8">
-        <Link href="/">
-            <ChevronLeft className="mr-2 h-4 w-4" />
-            Back
+      <div className="absolute top-4 left-4 right-4 md:top-8 md:left-8 md:right-8 flex items-center justify-between z-20 gap-4">
+        <Link href="/" className="flex items-center gap-2 text-sm md:text-lg font-semibold text-foreground overflow-hidden">
+          <Image src="https://i.postimg.cc/9QsnrBdS/cropped-circle-image.png" alt="Logo" width={32} height={32} className="shrink-0" />
+          <span className="truncate">MIT Art, Design & Technology</span>
         </Link>
-      </Button>
 
-      <Card className="w-full max-w-md bg-background/80 backdrop-blur-lg">
+        <Button asChild variant="outline" size="sm" className="shrink-0">
+          <Link href="/">
+              <ChevronLeft className="mr-1 h-4 w-4" />
+              Back
+          </Link>
+        </Button>
+      </div>
+
+      <Card className="w-full max-w-md bg-background/80 backdrop-blur-lg mt-16 md:mt-0">
         <CardHeader className="items-center text-center">
           <div className="p-3 bg-primary/10 rounded-full text-primary mb-2">
             <UserCog className="w-12 h-12" />
